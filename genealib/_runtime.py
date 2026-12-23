@@ -3,11 +3,11 @@
 from contextlib import contextmanager
 from pathlib import Path
 
-from ._viewer import BASE
+from ._viewer import BASE, read_source
 
 SCRIPTS = BASE / "scripts"
 VENDOR = SCRIPTS / "vendor"
-MODULES = ("language_es", "language_ca", "language_ru", "language_el", "language", "gedcom_merge",
+MODULES = ("language_es", "language_ca", "language_ru", "language_el", "language", "gedcom_ansel", "gedcom_merge",
            "gedcom", "gedcom_matches", "tree_search", "kinship_es_ca", "kinship_ru", "kinship_el",
            "tree_kinship", "map_places", "map_atlas", "map_core", "lineage", "tree_navigation", "tree_selection", "tree_batch", "map_batch")
 
@@ -52,8 +52,13 @@ def _engine():
             raise ValueError(message) from None
 
 
+def _decode_ansel(text):
+    with _engine() as engine:
+        return engine.call("decodeAnsel", text)
+
+
 def _inputs(paths):
-    return [path.read_text(encoding="utf-8-sig") for path in paths]
+    return [read_source(path, _decode_ansel) for path in paths]
 
 
 LANGUAGES = ("en", "es", "ca", "ru", "el")

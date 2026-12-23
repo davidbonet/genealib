@@ -1,4 +1,4 @@
-"""Check UTF-8 GEDCOM files using the same parser as the offline viewer."""
+"""Check GEDCOM files using the same parser as the offline viewer."""
 
 import argparse
 from pathlib import Path

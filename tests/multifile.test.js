@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {readGedcom,formatGedcomFacts} = require('../scripts/gedcom.js');
+const decodeAnsel = require('../scripts/gedcom_ansel.js');
 
 const ged = records => '0 HEAD\n1 GEDC\n2 VERS 7.0\n' + records + '\n0 TRLR\n';
 const file = (name, origin, extra = '') => ged(`0 @I1@ INDI
@@ -194,7 +195,7 @@ test('privacy is decided across every copy before exporting translations or rela
 
 function importer() {
   const source = fs.readFileSync(path.join(__dirname,'../scripts/open.js'),'utf8');
-  const context = vm.createContext({readGedcom, TextDecoder, URL:{createObjectURL:f=>'blob:'+f.webkitRelativePath}});
+  const context = vm.createContext({readGedcom, decodeAnsel, TextDecoder, URL:{createObjectURL:f=>'blob:'+f.webkitRelativePath}});
   vm.runInContext(source.slice(0,source.lastIndexOf('startImporter();')),context);
   return context;
 }
@@ -222,6 +223,20 @@ test('folder and flat multi-file selection resolve media per input and fail clea
     e=>e.filename==='broken.gedcom' && /Line 1/.test(e.message));
   await assert.rejects(api.openGedcomFiles([...files,input('invalid.GED',[255])],false),
     e=>e.filename==='invalid.GED' && /UTF-8/.test(e.message));
+});
+
+test('selected ANSEL and UTF-16 files open', async () => {
+  const api = importer();
+  const text = label => person('Zoë /Müller/').replace('0 HEAD','0 HEAD\n1 CHAR '+label);
+  const wide = Buffer.from('\ufeff'+text('UNICODE'),'utf16le');
+  const files = {
+    ansel:Buffer.from(text('ANSEL').replace('ë','\xe8e').replace('ü','\xe8u'),'latin1'),
+    little:wide, big:Buffer.from(wide).swap16()
+  };
+  for (const [name,data] of Object.entries(files)) {
+    const result = await api.openGedcomFiles([input(name+'.ged',data)],false);
+    assert.equal(result.people[0].name,'Zoë Müller',name);
+  }
 });
 
 test('matching events keep each nested note’s citations in either file order', () => {

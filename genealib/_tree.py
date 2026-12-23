@@ -22,7 +22,7 @@ FONTS = {"default": "", "Arial": "Arial, sans-serif", "Georgia": "Georgia, serif
 
 
 def validate(source):
-    """Parse one UTF-8 GEDCOM path or an ordered sequence in strict mode.
+    """Parse one GEDCOM path or an ordered sequence in strict mode.
 
     Returns a dictionary with integer ``people`` and ``families`` counts after
     automatic identifier matching. Checks structure and links. Historical

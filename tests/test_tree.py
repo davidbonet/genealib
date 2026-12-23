@@ -112,6 +112,20 @@ class TreeTests(unittest.TestCase):
             self.assertIn("Filiació dubtosa", svg)
             self.assertRegex(svg, r"\.link\.challenged\{[^}]*stroke:#c12b32[^}]*stroke-dasharray:8 5")
 
+    def test_utf16_and_ansel_match_a_utf8_export(self):
+        file = self.folder / "older.ged"
+        text = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR {}\n0 @A@ INDI\n1 NAME {}\n0 TRLR\n"
+        for label, encoding in (("UTF-8", "utf-8"), ("UNICODE", "utf-16"), ("ANSEL", "latin-1")):
+            with self.subTest(label=label):
+                name = "Zo\xe8e /M\xe8uller/" if label == "ANSEL" else "Zoë /Müller/"
+                file.write_bytes(text.format(label, name).encode(encoding))
+                self.assertEqual(genealib.tree_data(file)["people"][0]["name"], "Zoë Müller")
+                self.assertEqual(genealib.validate(file)["people"], 1)
+        file.write_bytes(text.format("ANSI", "Zoë /Müller/").encode("cp1252"))
+        for read in (genealib.tree_data, genealib.validate):
+            with self.assertRaisesRegex(ValueError, "Try a UTF-8 GEDCOM export"):
+                read(file)
+
     def test_lineages_and_comparison_scopes_select_the_same_people_for_maps(self):
         lines = genealib.tree_data(KENNEDY, focus="Bobby Shriver", scope="chrY-chrMT")
         self.assertEqual(len(lines["lineage"]["paternal"]), 7)

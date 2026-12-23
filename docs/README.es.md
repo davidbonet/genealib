@@ -414,7 +414,7 @@ El padre de Leo y la madre de Ruth son hermanos, así que Leo y Ruth son primos 
 
 ## Abre tu propio árbol
 
-- Arrastra a la vez uno o varios archivos `.ged` o `.gedcom` en UTF-8, o selecciónalos con **Elegir archivos**. El importador reconoce los registros habituales de GEDCOM 7.0, 5.5.1 y 5.5. Primero descomprime las exportaciones y convierte a UTF-8 los archivos con codificaciones antiguas.
+- Arrastra a la vez uno o varios archivos `.ged` o `.gedcom` en UTF-8, UTF-16 o ANSEL, o selecciónalos con **Elegir archivos**. El importador reconoce los registros habituales de GEDCOM 7.0, 5.5.1 y 5.5. Primero descomprime las exportaciones y convierte a UTF-8 los archivos con otras codificaciones.
 - Para incluir fotos y documentos, usa **Abrir carpeta** con los archivos GEDCOM y sus medios vinculados. Las rutas relativas se interpretan desde la carpeta de cada GEDCOM, incluidas las subcarpetas. Si seleccionas los archivos sueltos, ábrelos juntos y usa nombres únicos. Los archivos con nombres ambiguos no estarán disponibles. Se admiten JPEG, PNG, WebP, GIF y PDF. El visor nunca accede a enlaces externos ni a rutas absolutas.
 - Usa **Cerrar árbol** para borrar la sesión actual y elegir otro archivo. El visor mantiene la navegación en memoria. No modifica tus archivos ni guarda el árbol en el navegador.
 

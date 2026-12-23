@@ -1,5 +1,6 @@
 """Shared GEDCOM reader and standalone viewer helpers."""
 
+from codecs import BOM_UTF16_BE, BOM_UTF16_LE
 from filecmp import cmp
 import json
 from pathlib import Path
@@ -14,8 +15,10 @@ if not BASE.is_dir():
 
 READER = """
 const {readGedcom} = require('./gedcom.js');
+const decodeAnsel = require('./gedcom_ansel.js');
 try {
-  const files = JSON.parse(require('node:fs').readFileSync(0, 'utf8'));
+  const files = JSON.parse(require('node:fs').readFileSync(0, 'utf8'))
+    .map(file => file.ansel ? decodeAnsel(file.ansel) : file);
   const tree = readGedcom(files, {filtered:process.argv.includes('filtered'),
     anonymize:process.argv.includes('anonymize'), strict:process.argv.includes('strict')});
   process.stdout.write(JSON.stringify(tree));
@@ -27,6 +30,18 @@ try {
 """
 
 
+def read_source(path, decode_ansel):
+    """Read UTF-8 or UTF-16 text. ``decode_ansel`` gets any other file, one character per byte."""
+    path = Path(path)
+    try:
+        return path.read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError:
+        data = path.read_bytes()
+    if data.startswith((BOM_UTF16_LE, BOM_UTF16_BE)):
+        return data.decode("utf-16")
+    return decode_ansel(data.decode("latin-1"))
+
+
 def read_tree(path, *, filtered=False, anonymize=False, strict=False):
     command = ["node", "-e", READER]
     if anonymize:
@@ -36,7 +51,7 @@ def read_tree(path, *, filtered=False, anonymize=False, strict=False):
     if filtered:
         command.append("filtered")
     paths = [path] if isinstance(path, (str, Path)) else path
-    data = json.dumps([Path(item).read_text(encoding="utf-8") for item in paths], ensure_ascii=False)
+    data = json.dumps([read_source(item, lambda text: {"ansel": text}) for item in paths], ensure_ascii=False)
     try:
         result = subprocess.run(command, cwd=BASE / "scripts", input=data.encode("utf-8"), capture_output=True)
     except FileNotFoundError as error:

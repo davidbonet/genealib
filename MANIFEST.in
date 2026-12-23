@@ -10,6 +10,7 @@ include scripts/language_ca.js
 include scripts/language_ru.js
 include scripts/language_el.js
 include scripts/language.js
+include scripts/gedcom_ansel.js
 include scripts/gedcom_merge.js
 include scripts/gedcom.js
 include scripts/gedcom_matches.js

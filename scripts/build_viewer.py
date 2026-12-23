@@ -29,7 +29,7 @@ PAGE_INFO = {
 }
 MODULES = (
     "language_es", "language_ca", "language_ru", "language_el", "language",
-    "gedcom_merge", "gedcom", "gedcom_matches", "match_dialog", "tree_export", "png_export", "tree_pdf", "family_sheet", "tree_print",
+    "gedcom_ansel", "gedcom_merge", "gedcom", "gedcom_matches", "match_dialog", "tree_export", "png_export", "tree_pdf", "family_sheet", "tree_print",
     "compact", "wildwood", "pedigree", "lineage", "kinship_es_ca", "kinship_ru", "kinship_el", "tree_kinship",
     "tree_search", "tree_navigation", "branch_book", "tree_history", "tree_selection", "reproduce", "map_places", "map_atlas", "map_core", "map_export", "map", "cards",
     "share_paths", "share_drawing", "share_config", "share_image", "tree_records", "viewer", "open",

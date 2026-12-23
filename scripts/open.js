@@ -151,6 +151,19 @@ async function attachDemoMedia(tree, portraits) {
   }
 }
 
+async function gedcomText(file) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const decode = encoding => new TextDecoder(encoding,{fatal:true}).decode(bytes);
+  try {
+    return decode('utf-8');
+  } catch { /* Try UTF-16 and ANSEL. */ }
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return decode('utf-16le');
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return decode('utf-16be');
+  let text = '';
+  for (let i=0; i<bytes.length; i+=8192) text += String.fromCharCode(...bytes.subarray(i,i+8192));
+  return decodeAnsel(text);
+}
+
 async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}) {
   filtered = filtered || anonymize;
   const candidates = files.filter(f => /\.(ged|gedcom)$/i.test(f.name));
@@ -159,7 +172,7 @@ async function openGedcomFiles(files, filtered, review, anonymize = false, sourc
   const inputs = [];
   for (const file of candidates) {
     try {
-      inputs.push(new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()));
+      inputs.push(await gedcomText(file));
     } catch {
       const error = new Error('Unable to open this file. Try a UTF-8 GEDCOM export.');
       error.filename = file.name;

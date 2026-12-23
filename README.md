@@ -412,7 +412,7 @@ Leo’s father and Ruth’s mother are siblings, so Leo and Ruth are first cousi
 
 ## Open your own tree
 
-- Drop one or more UTF-8 `.ged` or `.gedcom` files together, or select them with **Choose files**. The importer understands common GEDCOM 7.0, 5.5.1 and 5.5 records. Unzip compressed exports and convert older encodings to UTF-8 first.
+- Drop one or more UTF-8, UTF-16 or ANSEL `.ged` or `.gedcom` files together, or select them with **Choose files**. The importer understands common GEDCOM 7.0, 5.5.1 and 5.5 records. Unzip compressed exports and convert other encodings to UTF-8 first.
 - For photos and documents, use **Open folder** with the GEDCOM files and their linked media. Relative paths are resolved from each GEDCOM file’s own directory, including subfolders. For a flat selection, include the files together and use unique filenames. Ambiguous filenames stay unavailable. External links and absolute paths are never fetched.
 - Genealib displays JPEG, PNG, WebP and GIF images. You can open a linked PDF in a separate tab or download it. Word and Excel files (DOC, DOCX, XLS, XLSX), HEIC, JPEG 2000 (JP2), JSON and ZIP originals are available for download only. An `OBJE` record can include both an original and a PDF or image for reading.
 - Attach an `OBJE` to a citation to show the page that supports a specific event. When an event citation has no attachment, Genealib also checks its source record. On the source’s `OBJE` link, use `_GENEALIB_ROLE REFERENCE` for material that should appear only when linked explicitly. Use `_GENEALIB_ROLE DOCUMENT` on a scan to display it in the biography and keep the portrait slots available. An explicit `CROP` on a portrait link can still select a face from the scan.
