@@ -2,6 +2,7 @@ name: Test and publish Genealib
 
 on:
   pull_request:
+  workflow_dispatch:
   release:
     types: [published]
 
@@ -15,7 +16,7 @@ jobs:
     uses: ./.github/workflows/docs.yml
 
   build:
-    if: github.event_name == 'pull_request' || github.event.release.prerelease
+    if: github.event_name == 'pull_request' || github.event_name == 'workflow_dispatch' || github.event.release.prerelease
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -55,7 +56,7 @@ jobs:
       - name: Test the viewer and installed wheel
         run: |
           node --test tests/*.test.js
-          python -I -m unittest discover -s tests
+          python -I -m unittest discover -s tests -v
         env:
           GENEALIB_TEST_RENDER: "1"
           GENEALIB_CHROME: google-chrome
