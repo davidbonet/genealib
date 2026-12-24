@@ -46,6 +46,12 @@ jobs:
           fi
           test -f "dist/genealib-$version.tar.gz"
           test -f "dist/genealib-$version-py3-none-any.whl"
+      - name: Install Poppler for PDF export tests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils
+          pdfimages -v
+          pdftotext -v
       - name: Test the viewer and installed wheel
         run: |
           node --test tests/*.test.js
