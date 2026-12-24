@@ -136,7 +136,8 @@ class TreeTests(unittest.TestCase):
         (folder / "shown.jpg").write_bytes(b"shown")
         secret = self.folder / "private.jpg"
         secret.write_bytes(b"hidden")
-        (folder / "link.jpg").symlink_to(secret)
+        if os.name != "nt":  # Windows refuses links without extra rights.
+            (folder / "link.jpg").symlink_to(secret)
         source = self.folder / "tree.ged"
         source.write_text("0 HEAD\n0 @A@ INDI\n1 NAME Person\n"
                           "1 OBJE\n2 FILE shown.jpg\n1 OBJE\n2 FILE ../private.jpg\n"
@@ -243,7 +244,7 @@ class TreeTests(unittest.TestCase):
         target = genealib.export_tree(MYTHOLOGY, self.folder / "theseus.pdf", language="el",
                                       compare=("Poseidon", "Theseus"), scope="nearest",
                                       partners=False, font="Verdana", appendix=True)
-        text = subprocess.check_output(["pdftotext", "-raw", str(target), "-"], encoding="utf-8")
+        text = subprocess.check_output(["pdftotext", "-enc", "UTF-8", "-raw", str(target), "-"], encoding="utf-8")
         self.assertIn("Θησέας", text)
         self.assertIn("Οικογένεια – Ποσειδώνας", text)
         self.assertIn("Αίθρα", text)

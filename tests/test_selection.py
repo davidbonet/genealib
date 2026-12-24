@@ -38,7 +38,8 @@ def run_viewer(page, actions):
       const get = id => document.getElementById(id);
       const pause = () => new Promise(done => setTimeout(done,50));
       await pause();
-      while (get('welcome').hidden && get('tree-controls').inert) await pause();
+      const opening = JSON.parse(get('preload').textContent);
+      while ((opening || get('welcome').hidden) && get('tree-controls').inert) await pause();
       const count = () => document.querySelectorAll('#tree .person').length;
       const send = value => {
         document.body.textContent = 'GenealibFile:' + btoa('<svg>' + unescape(encodeURIComponent(JSON.stringify(value))));
@@ -72,6 +73,21 @@ class SelectionTests(unittest.TestCase):
         pixels = zlib.decompress(b"".join(chunks[b"IDAT"]))
         self.assertEqual(len(pixels), height * (1 + width * 4))
         return width, height, chunks, pixels
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_renderer_waits_for_work_on_other_threads(self):
+        # Like decoding a photo, this leaves the page itself idle for a moment.
+        page = """<!DOCTYPE html><html><body><script>(async () => {
+          const key = await crypto.subtle.importKey('raw',new Uint8Array(1),'PBKDF2',false,['deriveBits']);
+          await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:new Uint8Array(1),iterations:1e6},key,256);
+          document.body.textContent = 'GenealibFile:' + btoa('<svg/>');
+        })()</script></body></html>"""
+        self.assertEqual(_render_page(page, "SVG"), b"<svg/>")
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_renderer_stops_when_the_page_cannot_start(self):
+        with self.assertRaisesRegex(RuntimeError, "Could not render the tree"):
+            _render_page("<!DOCTYPE html><html><body><script>throw Error()</script></body></html>", "SVG")
 
     def test_graphic_rejects_bad_options_before_rendering(self):
         for kwargs in ({"layout": "generations"}, {"layout": "unknown"}, {"compare": ["Leo"]},

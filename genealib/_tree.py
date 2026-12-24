@@ -100,12 +100,21 @@ def _render_page(page, fmt):
     with TemporaryDirectory(prefix="genealib-") as directory:
         folder = Path(directory).resolve()
         source = folder / "tree.html"
-        source.write_text(page, encoding="utf-8")
+        # Chrome prints a page once it has loaded. An open frame keeps this one
+        # loading until the viewer replaces the body with the finished export,
+        # or a script fails while the page is still being read.
+        wait = """<script>{
+          const frame = document.body.appendChild(document.createElement('iframe'));
+          frame.contentDocument.open();
+          addEventListener('error', () => { if (document.readyState === 'loading') frame.remove(); });
+        }</script>"""
+        source.write_text(page.replace("<body>", "<body>" + wait, 1), encoding="utf-8")
         command = [
             exe, "--headless", "--no-first-run", "--no-default-browser-check",
             "--disable-extensions", "--disable-background-networking", "--disable-sync",
             "--user-data-dir=" + str(folder / "profile"), "--window-size=1440,960",
-            "--virtual-time-budget=60000", "--dump-dom", source.as_uri(),
+            # Edge can restart itself on Windows, which loses the printed page.
+            "--edge-skip-compat-layer-relaunch", "--dump-dom", source.as_uri(),
         ]
         try:
             run = subprocess.run(command, capture_output=True, timeout=180)
