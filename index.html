@@ -174,7 +174,10 @@ width:100%;background:none;border:0;padding:0;text-align:left;color:#234d36}
 }
 #compare-controls{display:grid;grid-template-columns:1fr 1fr minmax(21rem,1.3fr);align-items:start;gap:10px 14px;
 padding-block:12px;font-size:1rem}
-.compare-person{min-width:0;display:grid;gap:6px}
+.compare-person,.compare-scope{min-width:0;display:grid;gap:6px}
+.compare-ancestors{display:flex;align-items:center;gap:8px;min-height:var(--control-height);cursor:pointer}
+.compare-ancestors:has(:disabled){color:#68776f;cursor:default}
+#compare-ancestors{flex:none;width:1rem;height:1rem;margin:0;accent-color:#315b46}
 #tree-controls .compare-person select:disabled{opacity:.55}
 #tree-controls .compare-person select:has(option:not([value=none]):checked){border-color:#50785f;background:#eef6ee}
 #compare-status{grid-column:1/-1;display:flex;align-items:baseline;gap:6px;overflow-wrap:anywhere;font-size:1.0625rem}
@@ -409,7 +412,7 @@ dialog form{position:sticky;top:0;display:flex;justify-content:flex-end;padding:
 }
 @media(max-width:60rem){
   #compare-controls{grid-template-columns:repeat(2,minmax(0,1fr))}
-  #compare-controls > label{grid-column:1/-1}
+  .compare-scope{grid-column:1/-1}
   #compare-status{flex-direction:column;align-items:stretch}
   #compare-collapse{align-self:flex-start;margin:0}
 }
@@ -2011,21 +2014,26 @@ For more information on this, and how to apply and follow the GNU AGPL, see
       </select>
     </span>
   </div>
-  <label for="compare-scope">Scope
-    <span class="direct-select">
-      <select id="compare-scope" class="direct-choice" aria-controls="tree">
-        <option value="all-paths" selected>All paths to shared ancestors</option>
-        <option value="nearest">Closest common ancestors</option>
-        <option value="shared-direct">Shared direct line</option>
-        <option value="shared-direct-1">Shared line + 1</option>
-        <option value="shared-direct-2">Shared line + 2</option>
-        <option value="shared-direct-3">Shared line + 3</option>
-        <option value="shared-direct-4">Shared line + 4</option>
-        <option value="shared-direct-5">Shared line + 5</option>
-        <optgroup id="shared-ancestors" label="Through one shared ancestor" hidden></optgroup>
-      </select>
-    </span>
-  </label>
+  <div class="compare-scope">
+    <label for="compare-scope">Scope
+      <span class="direct-select">
+        <select id="compare-scope" class="direct-choice" aria-controls="tree">
+          <option value="all-paths" selected>All paths to shared ancestors</option>
+          <option value="nearest">Closest common ancestors</option>
+          <option value="shared-direct">Shared direct line</option>
+          <option value="shared-direct-1">Shared line + 1</option>
+          <option value="shared-direct-2">Shared line + 2</option>
+          <option value="shared-direct-3">Shared line + 3</option>
+          <option value="shared-direct-4">Shared line + 4</option>
+          <option value="shared-direct-5">Shared line + 5</option>
+          <optgroup id="shared-ancestors" label="Through one shared ancestor" hidden></optgroup>
+        </select>
+      </span>
+    </label>
+    <label class="compare-ancestors" title="Follow the parents of each shared ancestor as far back as the tree goes.">
+      <input type="checkbox" id="compare-ancestors" aria-controls="tree" disabled> Show earlier generations
+    </label>
+  </div>
   <div id="compare-status" hidden>
     <span id="compare-heading">Person 2 relative to person 1 –</span>
     <ol id="compare-relationships" aria-labelledby="compare-heading" aria-live="polite"></ol>
@@ -3659,6 +3667,8 @@ const spanishText = {
   'Descendants of person 2':'Descendientes de la persona 2',
   'No extra descendants':'Sin añadir descendientes',
   'Children only':'Solo hijos',
+  'Show earlier generations':'Mostrar generaciones anteriores',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Sigue las líneas de cada antepasado común hasta donde llegue el árbol.',
   'All descendants':'Todos los descendientes',
   'All paths to shared ancestors':'Todas las vías a los antepasados comunes',
   'Shared direct line':'Línea directa común',
@@ -4281,6 +4291,8 @@ const catalanText = {
   'Descendants of person 2':'Descendents de la persona 2',
   'No extra descendants':'Sense afegir descendents',
   'Children only':'Només fills',
+  'Show earlier generations':'Mostra les generacions anteriors',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Segueix les línies de cada avantpassat comú fins on arribi l’arbre.',
   'All descendants':'Tots els descendents',
   'All paths to shared ancestors':'Tots els camins fins als avantpassats comuns',
   'Shared direct line':'Línia directa comuna',
@@ -4876,6 +4888,8 @@ const russianText = {
   'Descendants of person 2':'Потомки человека 2',
   'No extra descendants':'Не добавлять потомков',
   'Children only':'Только дети',
+  'Show earlier generations':'Показать предыдущие поколения',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Проследить родословную каждого общего предка до самых ранних поколений в древе.',
   'All descendants':'Все потомки',
   'All paths to shared ancestors':'Все пути к общим предкам', 'Shared direct line':'Общая прямая линия',
   'Person 2 relative to person 1 –':'Кем второй человек приходится первому –',
@@ -5344,6 +5358,8 @@ const greekText = {
   'Descendants of person 2':'Απόγονοι του ατόμου 2',
   'No extra descendants':'Χωρίς επιπλέον απογόνους',
   'Children only':'Μόνο παιδιά',
+  'Show earlier generations':'Εμφάνιση παλαιότερων γενεών',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Ακολουθήστε τη γραμμή κάθε κοινού προγόνου μέχρι την παλαιότερη καταγεγραμμένη γενιά.',
   'All descendants':'Όλοι οι απόγονοι',
   'All paths to shared ancestors':'Όλες οι διαδρομές προς κοινούς προγόνους',
   'Shared direct line':'Κοινή ευθεία γραμμή',
@@ -13852,6 +13868,11 @@ function greatPrefix(count, half = false) {
   return (half ? 'half ' : '') + numericOrdinal(count) + ' great-';
 }
 
+// Prefer two known parent links to an explicit grandparent shortcut.
+function hasIntermediateParent(graph,grandparent,child) {
+  return graph.birthParents.get(child)?.some(parent => graph.birthParents.get(parent)?.includes(grandparent));
+}
+
 // Index each reachable person once, even if many lines of descent lead to them.
 // A parent's height is always lower than their child's in an acyclic pedigree.
 function ancestryPaths(person, graph, includeFamily = false) {
@@ -13871,8 +13892,7 @@ function ancestryPaths(person, graph, includeFamily = false) {
       child.parents.push({parent, steps, kind, order:String.fromCharCode(child.parents.length)});
     }
     for (const [parent, steps] of graph.parents.get(child.id) || []) {
-      // An explicit grandparent may duplicate two documented parent links.
-      if (steps === 2 && graph.birthParents.get(child.id)?.some(id => graph.birthParents.get(id)?.includes(parent))) continue;
+      if (steps === 2 && hasIntermediateParent(graph,parent,child.id)) continue;
       add(parent, steps);
     }
     if (includeFamily) {
@@ -15069,7 +15089,7 @@ function sharedPathDiagram(a, b, view, addEdge) {
   return true;
 }
 
-function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor) {
+function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, extendAncestors = false) {
   const people = new Set([first, second]);
   const common = new Set();
   const sides = new Map();
@@ -15100,7 +15120,26 @@ function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor) {
   const relationships = selectRoutes(summaries);
   const labels = distinctKinshipLabels(relationships);
   const view = {people, common, sides, ancestors, through, relationships, labels};
+  // Only extend the meeting points drawn by this scope. Keep the original
+  // common set, relationship labels and route counts even when lines rejoin.
+  function earlierGenerations() {
+    const pending = new Set(common);
+    let available = false;
+    for (const child of pending) {
+      for (const [parent,steps] of graph.parents.get(child) || []) {
+        if (parent.startsWith('siblings-') || (steps === 2 && hasIntermediateParent(graph,parent,child))) continue;
+        pending.add(parent);
+        if (edges.has([parent,child,steps].join(','))) continue;
+        if (!extendAncestors) return true;
+        available = true;
+        addEdge(parent,child,steps);
+      }
+    }
+    return available;
+  }
   function result(description = labels.map(label => label.description).join(' – ')) {
+    view.canExtendAncestors = earlierGenerations();
+    view.extendedAncestors = view.canExtendAncestors && extendAncestors;
     view.edges = Array.from(edges.values());
     view.description = description;
     return view;
@@ -15149,8 +15188,7 @@ function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor) {
       for (const [child, steps] of graph.children.get(id) || []) {
         if (extended) {
           if (!distances.has(child)) continue;
-          // Prefer the two parent-child links when the intermediate parent is documented.
-          if (steps === 2 && graph.birthParents.get(child)?.some(parent => graph.birthParents.get(parent)?.includes(id))) continue;
+          if (steps === 2 && hasIntermediateParent(graph,id,child)) continue;
         } else if (distances.get(child) !== distances.get(id) - steps) continue;
         addEdge(id, child, steps);
         pending.add(child);
@@ -15849,6 +15887,7 @@ function selectionFlags(preset, name) {
   if (preset.language !== 'en') flags.language = preset.language;
   if (preset.compare) flags.compare = preset.compare.map(name);
   else if (preset.anchor) flags.focus = name(preset.anchor);
+  if (preset.compare_ancestors) flags.compare_ancestors = true;
   if (preset.compare_descendants) flags.compare_descendants = preset.compare_descendants;
   if (preset.scope.startsWith('via-')) flags.through = name(preset.scope.slice(4));
   else if (preset.anchor) flags.scope = preset.scope;
@@ -18547,7 +18586,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
       chosen.second = snapshot.second;
       chosen.third = null;
       get('third-on').checked = get('include').checked = false;
-      layout.value = snapshot.second && !snapshot.includeDescendants ? 'generations' : 'tree';
+      layout.value = snapshot.second && !snapshot.extendedComparison ? 'generations' : 'tree';
       get('partner').checked = Boolean(partners[layout.value]);
       get('width').value = snapshot.width;
       if (!previous) get('photos').checked = snapshot.portraits;
@@ -19002,6 +19041,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const compareRelationships = document.querySelector('#compare-relationships');
   const compareCollapse = document.querySelector('#compare-collapse');
   const compareScope = document.querySelector('#compare-scope');
+  const compareAncestors = document.getElementById('compare-ancestors');
   const compareOptions = [null, null];
   const descendantControls = ['first','second'].map(side => document.getElementById('compare-'+side+'-descendants'));
   let selected = model.initialPerson || '', visiblePeople = null, tracing = false;
@@ -19927,10 +19967,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }, option => !visiblePeople || visiblePeople.has(option.value),
   searching => viewPicker.value === 'detailed' && (searching || !visiblePeople));
 
-  function currentComparison(requested = compareScope.value, descendants = descendantControls.map(control => control.value)) {
+  function currentComparison(requested = compareScope.value, descendants = descendantControls.map(control => control.value),
+    extendAncestors = compareAncestors.checked) {
     const [first, second] = compareOptions;
     if (!first || !second) return null;
-    const result = compareKinship(first.value, second.value, fullGraph, second.dataset.sex, requested, personName);
+    const result = compareKinship(first.value, second.value, fullGraph, second.dataset.sex, requested, personName, extendAncestors);
+    compareAncestors.checked = result.extendedAncestors;
+    compareAncestors.disabled = !result.canExtendAncestors;
     descendantControls.forEach((control,i) => {
       const id = compareOptions[i].value;
       control.value = descendants[i] || 'none';
@@ -19954,17 +19997,20 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (!compareScope.value) compareScope.value = 'all-paths';
     return result;
   }
-  function showComparison(requested, descendants) {
-    const result = currentComparison(requested,descendants);
+  function showComparison(requested, descendants, extendAncestors) {
+    const result = currentComparison(requested,descendants,extendAncestors);
     if (result) return changeScope(compareOptions[0], compareOptions[1].value, 'compare', result);
   }
   const comparePickers = Array.from(compareControls.querySelectorAll('.person-search'), (group, index) =>
     wirePersonPicker(group, () => compareOptions[index], option => {
-      if (compareOptions[index] !== option) descendantControls[index].value = 'none';
+      if (compareOptions[index] !== option) {
+        descendantControls[index].value = 'none';
+        compareAncestors.checked = false;
+      }
       compareOptions[index] = option;
       return showComparison();
     }));
-  compareScope.onchange = () => showComparison();
+  compareScope.onchange = compareAncestors.onchange = () => showComparison();
   for (const control of descendantControls) control.onchange = () => showComparison();
   if (model.demoComparison) {
     const example = document.getElementById('demo-paths');
@@ -19975,7 +20021,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       comparePickers.forEach(picker => picker.sync());
       showPartners.checked = false;
       viewPicker.value = 'basic';
-      await showComparison('via-' + model.initialPerson,[]);
+      await showComparison('via-' + model.initialPerson,[],false);
       viewport.focus({preventScroll:true});
       branchStatus.scrollIntoView({block:'start'});
     };
@@ -20244,7 +20290,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const renderGraphic = wireShareImages(model,fullGraph,peopleOptions,wirePersonPicker,() => ({
     first:comparison ? compareOptions[0].value : selected || branchOption?.value,
     second:comparison ? compareOptions[1].value : null,
-    includeDescendants:Boolean(comparison?.descendants),
+    extendedComparison:Boolean(comparison?.descendants || comparison?.extendedAncestors),
     context:displayGraph || lineage,
     selection:displayGraph || (lineage ? lineageGraph(lineage) : computeBranch(null,'branch',false)),
     width:widthSlider.value, portraits:document.getElementById('show-portraits').checked
@@ -20367,7 +20413,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
     allCardRelationships: allCardRelationships.checked,
     portraits:portraitPreference, arms:showArms.checked,
     recent: recent.checked, partners: showPartners.checked, compare: comparison && compareOptions.map(o => o.value),
-    compareScope: comparison && compareScope.value, compareDescendants:comparison?.descendants
+    compareScope: comparison && compareScope.value, compareDescendants:comparison?.descendants,
+    compareAncestors:comparison?.extendedAncestors
   });
   async function restoreView(state, frame) {
     mainPicker.close();
@@ -20393,7 +20440,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (state.compare) {
       compareOptions.splice(0, 2, ...state.compare.map(id => peopleOptions.get(id)));
       comparePickers.forEach(picker => picker.close());
-      await showComparison(state.compareScope,state.compareDescendants || []);
+      await showComparison(state.compareScope,state.compareDescendants || [],Boolean(state.compareAncestors));
       if (state.selected && state.selected !== selected) selectPerson(svg.querySelector('#' + CSS.escape(state.selected)));
     } else {
       await changeScope(peopleOptions.get(state.id), state.selected, state.scope, null, state.directDegree,state);
@@ -20416,7 +20463,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
         compareOptions.splice(0, 2, anchor, peopleOptions.get(id));
         setCompareVisible(true);
         comparePickers.forEach(picker => picker.close());
-        await showComparison('all-paths',[]);
+        await showComparison('all-paths',[],false);
         (compareStatus.hidden ? branchStatus : compareStatus).scrollIntoView({block: 'start'});
       }
     };
@@ -20444,6 +20491,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return {
       language:viewerLanguage, anchor:branchOption?.value, compare:comparison && compareOptions.map(o => o.value),
       scope:comparison ? compareScope.value : expandedDirect ? 'direct-'+directDegree : branchOption ? scope : 'full',
+      ...(comparison?.extendedAncestors && {compare_ancestors:true}),
       ...(comparison?.descendants && {compare_descendants:comparison.descendants}),
       ...(directionalScope(scope) && {generations:generationLimit,expand:expandedLines}),
       recent:recent.checked, partners:showPartners.checked, layout:layoutPicker.value, view:viewPicker.value,
@@ -20498,7 +20546,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       setCompareVisible(true);
       compareOptions.splice(0,2,...preset.compare.map(id => peopleOptions.get(id)));
       comparePickers.forEach(picker => picker.close());
-      await showComparison(preset.scope,preset.compare_descendants || []);
+      await showComparison(preset.scope,preset.compare_descendants || [],Boolean(preset.compare_ancestors));
     } else {
       const degree = preset.scope.startsWith('direct-') ? Number(preset.scope.at(-1)) : 0;
       await changeScope(peopleOptions.get(preset.anchor),preset.anchor || '',

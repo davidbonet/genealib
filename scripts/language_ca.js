@@ -276,6 +276,8 @@ const catalanText = {
   'Descendants of person 2':'Descendents de la persona 2',
   'No extra descendants':'Sense afegir descendents',
   'Children only':'Només fills',
+  'Show earlier generations':'Mostra les generacions anteriors',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Segueix les línies de cada avantpassat comú fins on arribi l’arbre.',
   'All descendants':'Tots els descendents',
   'All paths to shared ancestors':'Tots els camins fins als avantpassats comuns',
   'Shared direct line':'Línia directa comuna',

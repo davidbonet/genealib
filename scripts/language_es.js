@@ -278,6 +278,8 @@ const spanishText = {
   'Descendants of person 2':'Descendientes de la persona 2',
   'No extra descendants':'Sin añadir descendientes',
   'Children only':'Solo hijos',
+  'Show earlier generations':'Mostrar generaciones anteriores',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Sigue las líneas de cada antepasado común hasta donde llegue el árbol.',
   'All descendants':'Todos los descendientes',
   'All paths to shared ancestors':'Todas las vías a los antepasados comunes',
   'Shared direct line':'Línea directa común',

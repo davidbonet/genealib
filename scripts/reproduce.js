@@ -130,6 +130,7 @@ function selectionFlags(preset, name) {
   if (preset.language !== 'en') flags.language = preset.language;
   if (preset.compare) flags.compare = preset.compare.map(name);
   else if (preset.anchor) flags.focus = name(preset.anchor);
+  if (preset.compare_ancestors) flags.compare_ancestors = true;
   if (preset.compare_descendants) flags.compare_descendants = preset.compare_descendants;
   if (preset.scope.startsWith('via-')) flags.through = name(preset.scope.slice(4));
   else if (preset.anchor) flags.scope = preset.scope;

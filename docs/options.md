@@ -21,6 +21,7 @@ Use these with `tree`, `view`, `graphic` and `map` and the corresponding Python 
 | `--language` | `language` | `en` by default. Also `es` (Spanish), `ca` (Catalan), `ru` (Russian) and `el` (Greek). Affects labels, translated records and searches. Also accepted for prompts. |
 | `--focus PERSON` | `focus` | One branch. Default scope becomes `branch`. |
 | `--compare FIRST SECOND` | `compare=(first, second)` | Second relative to first. Default becomes `all-paths`. Mutually exclusive with focus. |
+| `--compare-ancestors` | `compare_ancestors=True` | Off by default. Follow every earlier generation above each shared ancestor on the selected paths. With `through`, follow only that ancestor. |
 | `--compare-descendants FIRST SECOND` | `compare_descendants=(first, second)` | For each person in `compare` order, add `none` (default), `children` or `all` descendants. The comparison and path counts stay the same. |
 | `--scope` | `scope` | Explicit selection from the table below. |
 | `--through PERSON` | `through` | For a comparison, trace both paths to a specific shared ancestor. Omit scope. |
@@ -111,7 +112,7 @@ Use `genealib graphic` or `export_graphic` with local Chrome or Chromium. Choose
 
 | CLI | Python | Meaning and default |
 | --- | --- | --- |
-| `--layout` | `layout` | `tree` follows the viewer selection. With a pair, the default is `generations`. Passing `--compare-descendants` selects the `tree` layout. Use `paths` for all connections, `branches` to simplify one ancestral family, or `records` to show documentary evidence. Passing rows selects `records` by default. |
+| `--layout` | `layout` | `tree` follows the viewer selection. With a pair, the default is `generations`. Passing `--compare-ancestors` or `--compare-descendants` selects the `tree` layout. Use `paths` for all connections, `branches` to simplify one ancestral family, or `records` to show documentary evidence. Passing rows selects `records` by default. |
 | `--config DRAFT.json` | `config` | Reopen a draft with its original language, IDs and settings. Python also accepts a dictionary. Use the same input order, matching, privacy edition and media. Only the four text fields below can override the saved graphic. |
 | `--title`, `--subtitle`, `--summary`, `--note` | `title`, `subtitle`, `summary`, `note` | Replace the suggested title, subtitle, callout and source note. Up to 160 characters for the title and 360 for each other field. |
 | `--compare`, `--through` | `compare`, `through` | A pair is required for generations, paths and branches. Optionally restrict paths to a shared ancestor. Use a single focus or a pair for automatic record selection. |

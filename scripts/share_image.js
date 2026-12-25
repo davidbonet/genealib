@@ -386,7 +386,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
       chosen.second = snapshot.second;
       chosen.third = null;
       get('third-on').checked = get('include').checked = false;
-      layout.value = snapshot.second && !snapshot.includeDescendants ? 'generations' : 'tree';
+      layout.value = snapshot.second && !snapshot.extendedComparison ? 'generations' : 'tree';
       get('partner').checked = Boolean(partners[layout.value]);
       get('width').value = snapshot.width;
       if (!previous) get('photos').checked = snapshot.portraits;

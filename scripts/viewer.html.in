@@ -374,21 +374,26 @@ svg.monochrome .joint,svg.monochrome text{fill:#222}
       </select>
     </span>
   </div>
-  <label for="compare-scope">Scope
-    <span class="direct-select">
-      <select id="compare-scope" class="direct-choice" aria-controls="tree">
-        <option value="all-paths" selected>All paths to shared ancestors</option>
-        <option value="nearest">Closest common ancestors</option>
-        <option value="shared-direct">Shared direct line</option>
-        <option value="shared-direct-1">Shared line + 1</option>
-        <option value="shared-direct-2">Shared line + 2</option>
-        <option value="shared-direct-3">Shared line + 3</option>
-        <option value="shared-direct-4">Shared line + 4</option>
-        <option value="shared-direct-5">Shared line + 5</option>
-        <optgroup id="shared-ancestors" label="Through one shared ancestor" hidden></optgroup>
-      </select>
-    </span>
-  </label>
+  <div class="compare-scope">
+    <label for="compare-scope">Scope
+      <span class="direct-select">
+        <select id="compare-scope" class="direct-choice" aria-controls="tree">
+          <option value="all-paths" selected>All paths to shared ancestors</option>
+          <option value="nearest">Closest common ancestors</option>
+          <option value="shared-direct">Shared direct line</option>
+          <option value="shared-direct-1">Shared line + 1</option>
+          <option value="shared-direct-2">Shared line + 2</option>
+          <option value="shared-direct-3">Shared line + 3</option>
+          <option value="shared-direct-4">Shared line + 4</option>
+          <option value="shared-direct-5">Shared line + 5</option>
+          <optgroup id="shared-ancestors" label="Through one shared ancestor" hidden></optgroup>
+        </select>
+      </span>
+    </label>
+    <label class="compare-ancestors" title="Follow the parents of each shared ancestor as far back as the tree goes.">
+      <input type="checkbox" id="compare-ancestors" aria-controls="tree" disabled> Show earlier generations
+    </label>
+  </div>
   <div id="compare-status" hidden>
     <span id="compare-heading">Person 2 relative to person 1 –</span>
     <ol id="compare-relationships" aria-labelledby="compare-heading" aria-live="polite"></ol>

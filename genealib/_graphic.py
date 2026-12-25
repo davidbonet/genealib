@@ -40,7 +40,8 @@ def _rows(rows, kind):
 
 
 def export_graphic(source, output, *, config=None, layout=None, focus=None, compare=None, through=None,
-                   compare_descendants=None, scope=None, generations=None, expand=(), recent=False, partners=None, third=None,
+                   compare_descendants=None, compare_ancestors=False, scope=None, generations=None, expand=(),
+                   recent=False, partners=None, third=None,
                    route=None, me=None, mask=None, include_me=False, width=None, photos=None,
                    title=None, subtitle=None, summary=None, note=None, cards=None, records=None,
                    language=None, matches=(), filtered=False, anonymize=False, hide_addresses=False, media=None):
@@ -49,7 +50,8 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
     Pass a GEDCOM path or ordered sequence and a destination ending in .png
     (350 dpi), .svg, .pdf or .json. Return the resulting pathlib.Path.
     With a comparison the default layout is "generations". Passing
-    ``compare_descendants`` as in ``tree_data`` selects the "tree" layout.
+    ``compare_ancestors=True`` or ``compare_descendants`` as in ``tree_data``
+    selects the "tree" layout.
     Without a comparison the default is "tree".
     Select "paths" for all routes, "branches" for one ancestral family
     or "records" for documentary evidence. Route numbers start at one, as in
@@ -86,16 +88,16 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
             raise ValueError("Choose a Genealib graphic draft (version 1).")
         if any(v is not None for v in (layout, focus, compare, through, compare_descendants,
                                        scope, generations, partners, third,
-                                       route, me, mask, width, photos, cards, records)) or expand or recent or include_me:
+                                       route, me, mask, width, photos, cards, records)) or expand or recent or include_me or compare_ancestors:
             raise ValueError("Use the draft's selection and layout with config. Only text overrides are supported.")
         settings = dict(settings)
         language = language or settings.get("language")
         if language != settings.get("language"):
             raise ValueError("Use the draft's language.")
     else:
-        if compare_descendants is not None:
+        if compare_descendants is not None or compare_ancestors:
             if layout not in (None, "tree") or records is not None:
-                raise ValueError("Use compare_descendants with the tree layout.")
+                raise ValueError("Use compare_descendants and compare_ancestors only with the tree layout.")
             layout = "tree"
         layout = layout or ("records" if records is not None else "generations" if compare else "tree")
         if layout not in GRAPHICS:
@@ -139,7 +141,7 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
                 raise ValueError(f"Invalid graphic {key}.")
             settings[key] = value
     options = _selection(language or "en", matches, focus, compare, through, scope, partners, recent,
-                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants)
+                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors)
     options["graphic"] = settings
     tree, _ = _prepare_tree(paths, options, media, destination=output)
     tree["preset"].update(render=fmt, layout="standard", view="detailed", font="", width=100,

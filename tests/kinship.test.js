@@ -444,6 +444,32 @@ test('condensed comparisons keep distinct intermediate relatives in each languag
   });
 });
 
+test('earlier generations follow only the selected meeting points and deduplicate rejoining lines', () => {
+  const id = name => 'person-'+name;
+  const graph = api.makeKinshipGraph([
+    ['top','left',1],['top','right',1],['left','a',1],['right','a',1],['top','a',2],
+    ['older','b',2],['a','one',1],['b','one',1],['a','two',1],['b','two',1],
+    ['unrelated','one',1],['a','sibling',1]
+  ].map(([parent,child,n]) => [id(parent),id(child),n]).concat([['siblings-0',id('top'),1]]));
+  const compare = (scope,extend) => api.compareKinship(id('one'),id('two'),graph,'U',scope,id => id,extend);
+  const via = 'via-'+id('a');
+  for (const scope of ['all-paths','nearest',via]) {
+    const base = compare(scope,false), extended = compare(scope,true);
+    assert.ok(base.canExtendAncestors && !base.extendedAncestors);
+    assert.ok(extended.extendedAncestors);
+    assert.deepEqual([...base.common],[...extended.common]);
+    assert.deepEqual([...base.ancestors],[...extended.ancestors]);
+    assert.deepEqual(base.pathCounts,extended.pathCounts);
+    assert.equal(base.description,extended.description);
+    const earlier = scope === via ? ['left','right','top'] : ['left','right','older','top'];
+    assert.deepEqual(new Set(extended.people),new Set([...base.people,...earlier.map(id)]));
+    assert.equal(extended.edges.length,base.edges.length+(scope === via ? 4 : 5));
+    assert.ok(!extended.edges.some(([a,b]) => a === id('top') && b === id('a')));
+  }
+  assert.ok(!compare('shared-direct',true).canExtendAncestors);
+  assert.ok(!api.compareKinship(id('one'),id('absent'),graph,'U','all-paths',undefined,true).canExtendAncestors);
+});
+
 test('a focused comparison counts separate trails even when they have the same label', () => {
   const {compare,id} = fixture({a:M,b:F,c:M,d:F,e:M,f:M,g:F,h:M,i:F,j:M},[
     ['a','b',['c','d','e']],['c',null,['f']], [null,'d',['g']], ['f','g',['h']],

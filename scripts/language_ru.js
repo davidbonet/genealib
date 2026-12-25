@@ -249,6 +249,8 @@ const russianText = {
   'Descendants of person 2':'Потомки человека 2',
   'No extra descendants':'Не добавлять потомков',
   'Children only':'Только дети',
+  'Show earlier generations':'Показать предыдущие поколения',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Проследить родословную каждого общего предка до самых ранних поколений в древе.',
   'All descendants':'Все потомки',
   'All paths to shared ancestors':'Все пути к общим предкам', 'Shared direct line':'Общая прямая линия',
   'Person 2 relative to person 1 –':'Кем второй человек приходится первому –',

@@ -84,6 +84,30 @@ Look for the aunt and cousin relationships. `all-relationships` changes what fit
 - `shared-direct` follows the shared line. Add `-1` through `-5` for wider layers of relatives.
 - `through` selects a particular meeting point. Omit `scope` for this call. Read `comparison.ancestors` on the initial comparison and resolve the IDs against the full import.
 
+### Show earlier generations
+
+In **Compare two people**, turn on **Show earlier generations** under **Scope**. Genealib follows the parents of each shared ancestor on the selected paths, then their parents, and so on. The checkbox is available when there are earlier generations to add. The relationship, meeting points and path counts stay the same.
+
+For example, John F. Kennedy and Robert F. Kennedy share two parents. Compare the brothers with **Show partners** off. The initial view shows four people. **Show earlier generations** adds the Kennedy and Fitzgerald lines above their parents. You can also [show children](#show-children-below-either-person) on either side.
+
+```sh
+genealib tree examples/kennedy/kennedy.ged \
+  --compare "John F. Kennedy" "Robert F. Kennedy" --compare-ancestors \
+  --no-partners -o local/earlier-generations.html
+```
+
+To follow just one line, choose the shared ancestor under **Scope**. In Python, use `through` with `compare_ancestors=True`.
+
+```python
+import genealib
+
+result = genealib.tree_data("examples/kennedy/kennedy.ged",
+                            compare=("John F. Kennedy", "Robert F. Kennedy"),
+                            through="Rose Fitzgerald Kennedy", compare_ancestors=True, partners=False)
+names = {person["name"] for person in result["people"]}
+assert "John Francis Fitzgerald" in names and "P. J. Kennedy" not in names
+```
+
 ### Show children below either person
 
 Under each name in **Compare two people**, choose **Children only** for one generation or **All descendants** for every recorded generation. **No extra descendants** restores the original selection on that side. People already on a connecting path stay visible. The relationship and route counts still describe the two people you chose.
@@ -107,7 +131,7 @@ names = {person["name"] for person in result["people"]}
 assert "Leo Bellmere" in names and "Ruth Mercer" not in names
 ```
 
-With descendants added, **Create graphic** opens on **Current tree** so the preview and export include them.
+With earlier generations or descendants added, **Create graphic** opens on **Current tree** so the preview and export include them.
 
 ### Count independent routes
 

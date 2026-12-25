@@ -270,6 +270,8 @@ const greekText = {
   'Descendants of person 2':'Απόγονοι του ατόμου 2',
   'No extra descendants':'Χωρίς επιπλέον απογόνους',
   'Children only':'Μόνο παιδιά',
+  'Show earlier generations':'Εμφάνιση παλαιότερων γενεών',
+  'Follow the parents of each shared ancestor as far back as the tree goes.':'Ακολουθήστε τη γραμμή κάθε κοινού προγόνου μέχρι την παλαιότερη καταγεγραμμένη γενιά.',
   'All descendants':'Όλοι οι απόγονοι',
   'All paths to shared ancestors':'Όλες οι διαδρομές προς κοινούς προγόνους',
   'Shared direct line':'Κοινή ευθεία γραμμή',

@@ -157,6 +157,16 @@ class CommandTests(unittest.TestCase):
         self.run_cli("map", SPAIN, "--century", 18, "--decade", 1760, "-o", svg, code=2)
 
     @unittest.skipUnless(find_spec("py_mini_racer"), "Install the package for tree reports.")
+    def test_earlier_shared_ancestors(self):
+        args = ["tree", ROOT / "examples/kennedy/kennedy.ged", "--compare", "John F. Kennedy",
+                "Robert F. Kennedy", "--no-partners", "--through", "Rose Fitzgerald Kennedy"]
+        report = json.loads(self.run_cli(*args, "--compare-ancestors"))
+        self.assertEqual(report["comparison"], json.loads(self.run_cli(*args))["comparison"])
+        names = {p["name"] for p in report["people"]}
+        self.assertIn("John Francis Fitzgerald", names)
+        self.assertNotIn("P. J. Kennedy", names)
+
+    @unittest.skipUnless(find_spec("py_mini_racer"), "Install the package for tree reports.")
     def test_comparison_descendants(self):
         args = ["tree", ROOT / "examples/demo.ged", "--compare", "Martin Bellmere", "Nora Bellmere",
                 "--no-partners", "--compare-descendants", "none", "children"]

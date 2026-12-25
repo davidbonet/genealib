@@ -16,7 +16,7 @@ The signatures below come from the installed package. See [report fields](report
 | Arguments | What to pass |
 | --- | --- |
 | `source`, `output`, `media` | Use paths. Only `source` can take a sequence. `media` names a directory. The suffix of `output` selects the format. |
-| `focus`, `compare`, `compare_descendants`, `through`, `expand`, `partners`, `scope`, `generations` | [Selection options](options.md#selection). Person selectors are strings. Pass a pair for `compare`. In the same order, set `compare_descendants` to two values chosen from `"none"`, `"children"` and `"all"`. Use an ordered sequence for multiple expansions. Leave `partners=None` for the scope default. |
+| `focus`, `compare`, `compare_ancestors`, `compare_descendants`, `through`, `expand`, `partners`, `scope`, `generations` | [Selection options](options.md#selection). Person selectors are strings. Pass a pair for `compare`. Use `compare_ancestors=True` to extend the shared lines back as far as the tree goes. In the same order, set `compare_descendants` to two values chosen from `"none"`, `"children"` and `"all"`. Use an ordered sequence for multiple expansions. Leave `partners=None` for the scope default. |
 | `matches` | A [matching policy](options.md#multiple-files) or a list of pairs of file-qualified GEDCOM keys. |
 | `find`, `search`, `search_scope`, `filtered`, `anonymize`, `selection_only` | [Tree query and privacy settings](options.md#tree-search-and-privacy). Text filters take strings. Use Python booleans for switches. |
 | Layout, content and printing | [Tree export options](options.md#tree-appearance-and-export) include an integer width percentage, case-sensitive font name, boolean switches and [print modes](options.md#print-layouts). |

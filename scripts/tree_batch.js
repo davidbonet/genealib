@@ -63,8 +63,9 @@ function batchInput(inputs, config, report) {
     labelGraph = diagram.graph || graph;
     const eligible = recent ? new Set(tree.people.filter(p => p.withoutDeath).map(p => p.id)) : null;
     if (compare) {
-      comparison = compareKinship(...compare,graph,byId.get(compare[1]).sex,scope,name);
+      comparison = compareKinship(...compare,graph,byId.get(compare[1]).sex,scope,name,config.compare_ancestors);
       if (through && !comparison.through) throw new Error('Choose an ancestor shared by both people.');
+      if (comparison.extendedAncestors) preset.compare_ancestors = true;
       if (config.compare_descendants) preset.compare_descendants = config.compare_descendants;
       drawing = withComparisonDescendants(comparison,compare,preset.compare_descendants,labelGraph,families);
     } else if (line) {

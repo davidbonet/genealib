@@ -11,10 +11,11 @@ from ._runtime import LANGUAGES, SCRIPTS, VENDOR, _engine, _paths, _selection, _
 def _options(*, century=None, decade=None, event=None, language="en", bounds=None,
              person=None, reference=None, generation=None, search="", place=None,
              matches=(), exclude=(), detailed=True, focus=None, compare=None, through=None, compare_descendants=None,
-             scope=None, partners=None, recent=False, generations=None, expand=(), hide_addresses=False):
+             compare_ancestors=False, scope=None, partners=None, recent=False, generations=None, expand=(),
+             hide_addresses=False):
     selection = _selection(language, matches, focus, compare, through, scope, partners, recent,
                            generations=generations, expand=expand, hide_addresses=hide_addresses,
-                           compare_descendants=compare_descendants)
+                           compare_descendants=compare_descendants, compare_ancestors=compare_ancestors)
     if century == "unknown":
         century = "?"
     if century not in (None, "?") and (type(century) is not int or not 1 <= century <= 100):
@@ -107,7 +108,8 @@ def _render(engine, pins, options, fmt):
 def export_map(source, output, *, title=None, bounds=None, century=None, decade=None,
                event=None, person=None, reference=None, generation=None, place=None,
                search="", language="en", coordinates=None, matches=(), detailed=True,
-               focus=None, compare=None, through=None, compare_descendants=None, scope=None, partners=None, recent=False,
+               focus=None, compare=None, through=None, compare_descendants=None, compare_ancestors=False,
+               scope=None, partners=None, recent=False,
                generations=None, expand=(), hide_addresses=False):
     """Write a local .svg, .pdf or interactive .html page from one GEDCOM or a sequence of GEDCOMs.
 
@@ -120,7 +122,8 @@ def export_map(source, output, *, title=None, bounds=None, century=None, decade=
     select ancestors of ``reference``. Supply ``coordinates`` as a JSON path or
     row list. Set ``detailed=False`` to hide rivers, regions and town labels.
     For comparisons, ``compare_descendants`` selects additional people
-    in the same order as ``compare``, as in ``tree_data``.
+    in the same order as ``compare``, as in ``tree_data``. Use
+    ``compare_ancestors=True`` to include the shared ancestors’ earlier generations.
     Set ``hide_addresses=True`` to omit event addresses and their citations
     from embedded data. Places and coordinates remain visible.
 
@@ -140,7 +143,7 @@ def export_map(source, output, *, title=None, bounds=None, century=None, decade=
                        search=search, place=place, matches=matches, detailed=detailed,
                        focus=focus, compare=compare, through=through, scope=scope, partners=partners, recent=recent,
                        generations=generations, expand=expand, hide_addresses=hide_addresses,
-                       compare_descendants=compare_descendants)
+                       compare_descendants=compare_descendants, compare_ancestors=compare_ancestors)
     inputs = _inputs(paths)
     with _engine() as engine:
         if title is None:

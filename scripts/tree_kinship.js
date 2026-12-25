@@ -234,6 +234,11 @@ function greatPrefix(count, half = false) {
   return (half ? 'half ' : '') + numericOrdinal(count) + ' great-';
 }
 
+// Prefer two known parent links to an explicit grandparent shortcut.
+function hasIntermediateParent(graph,grandparent,child) {
+  return graph.birthParents.get(child)?.some(parent => graph.birthParents.get(parent)?.includes(grandparent));
+}
+
 // Index each reachable person once, even if many lines of descent lead to them.
 // A parent's height is always lower than their child's in an acyclic pedigree.
 function ancestryPaths(person, graph, includeFamily = false) {
@@ -253,8 +258,7 @@ function ancestryPaths(person, graph, includeFamily = false) {
       child.parents.push({parent, steps, kind, order:String.fromCharCode(child.parents.length)});
     }
     for (const [parent, steps] of graph.parents.get(child.id) || []) {
-      // An explicit grandparent may duplicate two documented parent links.
-      if (steps === 2 && graph.birthParents.get(child.id)?.some(id => graph.birthParents.get(id)?.includes(parent))) continue;
+      if (steps === 2 && hasIntermediateParent(graph,parent,child.id)) continue;
       add(parent, steps);
     }
     if (includeFamily) {
@@ -1451,7 +1455,7 @@ function sharedPathDiagram(a, b, view, addEdge) {
   return true;
 }
 
-function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor) {
+function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, extendAncestors = false) {
   const people = new Set([first, second]);
   const common = new Set();
   const sides = new Map();
@@ -1482,7 +1486,26 @@ function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor) {
   const relationships = selectRoutes(summaries);
   const labels = distinctKinshipLabels(relationships);
   const view = {people, common, sides, ancestors, through, relationships, labels};
+  // Only extend the meeting points drawn by this scope. Keep the original
+  // common set, relationship labels and route counts even when lines rejoin.
+  function earlierGenerations() {
+    const pending = new Set(common);
+    let available = false;
+    for (const child of pending) {
+      for (const [parent,steps] of graph.parents.get(child) || []) {
+        if (parent.startsWith('siblings-') || (steps === 2 && hasIntermediateParent(graph,parent,child))) continue;
+        pending.add(parent);
+        if (edges.has([parent,child,steps].join(','))) continue;
+        if (!extendAncestors) return true;
+        available = true;
+        addEdge(parent,child,steps);
+      }
+    }
+    return available;
+  }
   function result(description = labels.map(label => label.description).join(' – ')) {
+    view.canExtendAncestors = earlierGenerations();
+    view.extendedAncestors = view.canExtendAncestors && extendAncestors;
     view.edges = Array.from(edges.values());
     view.description = description;
     return view;
@@ -1531,8 +1554,7 @@ function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor) {
       for (const [child, steps] of graph.children.get(id) || []) {
         if (extended) {
           if (!distances.has(child)) continue;
-          // Prefer the two parent-child links when the intermediate parent is documented.
-          if (steps === 2 && graph.birthParents.get(child)?.some(parent => graph.birthParents.get(parent)?.includes(id))) continue;
+          if (steps === 2 && hasIntermediateParent(graph,id,child)) continue;
         } else if (distances.get(child) !== distances.get(id) - steps) continue;
         addEdge(id, child, steps);
         pending.add(child);

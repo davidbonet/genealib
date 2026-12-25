@@ -744,6 +744,8 @@ Choose a person and select **Show branch**. Cards describe each person relative 
 
 **Through one shared ancestor** lists people where two lines of descent first meet. A path stops at that meeting, so earlier generations appear only if another pair of paths reaches them independently. Choosing a name narrows the diagram and its relationship labels to that branch. The numbers beside the two people count distinct paths to the selected ancestor, even when several paths have the same relationship label. Showing partners adds context without changing the counts.
 
+To trace both sides of a shared couple further back, turn on **Show earlier generations** under **Scope**. Select one shared ancestor to follow only that person’s lines. [Try it with the Kennedy brothers](docs/user_guide/relationships.md#show-earlier-generations).
+
 To show another generation, choose **Children only** under either or both names. Choose **All descendants** to follow a branch further. The relationship still describes the original pair. [Try it with Martin and Nora Bellmere](docs/user_guide/relationships.md#show-children-below-either-person).
 
 When no common ancestor is recorded, **All paths to shared ancestors** shows every equally short route through recorded family links, including partners. **Closest common ancestors** selects one shortest route. Turn off **Show partners** to hide extra partners while keeping everyone on the selected routes. Compare Henry VIII and Charles Brandon in the British tree. Brandon married Henry’s sister Mary Tudor. You can follow the siblings through either parent, Henry VII or Elizabeth of York.

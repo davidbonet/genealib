@@ -179,6 +179,71 @@ class SelectionTests(unittest.TestCase):
             genealib.export_graphic(DEMO, output, config=case)
 
 
+    def test_earlier_shared_ancestors_match_separate_branches(self):
+        source = ROOT / "examples/kennedy/kennedy.ged"
+        pair = ("John F. Kennedy", "Robert F. Kennedy")
+        settings = dict(compare=pair, partners=False, compare_descendants=("children", "none"))
+        base = genealib.tree_data(source, **settings)
+        roots = base["comparison"]["ancestors"]
+        self.assertEqual(len(roots), 2)
+
+        def ids(report):
+            return {p["id"] for p in report["people"]}
+
+        lines = {root: ids(genealib.tree_data(source, focus=root, scope="ancestors", generations="all",
+                                             partners=False)) for root in roots}
+        for through in (None, *roots):
+            original = genealib.tree_data(source, through=through, **settings)
+            options = dict(**settings, through=through, compare_ancestors=True)
+            expanded = genealib.tree_data(source, **options)
+            self.assertEqual(expanded["comparison"], original["comparison"])
+            wanted = ids(original).union(*(lines.values() if through is None else [lines[through]]))
+            self.assertGreater(len(wanted), len(ids(original)))
+            self.assertEqual(ids(expanded), wanted)
+            self.assertEqual(ids(genealib.map_data(source, **options)), wanted)
+        for kwargs in (dict(compare_ancestors=True), dict(compare=pair, compare_ancestors="false")):
+            with self.assertRaisesRegex(ValueError, "compare_ancestors"):
+                genealib.tree_data(source, **kwargs)
+        with self.assertRaisesRegex(ValueError, "tree layout"):
+            genealib.export_graphic(source, self.folder / "pair.svg", compare=pair,
+                                    compare_ancestors=True, layout="paths")
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_earlier_shared_ancestors_in_viewer_history_and_exports(self):
+        source = ROOT / "examples/kennedy/kennedy.ged"
+        options = dict(compare=("John F. Kennedy", "Robert F. Kennedy"), compare_ancestors=True, partners=False)
+        limited = genealib.export_tree(source, self.folder / "limited.html", selection_only=True, **options).read_text()
+        expected = len(payload(limited)["people"])
+        self.assertGreater(expected, 4)
+        self.assertEqual(run_viewer(limited, "send(count());"), expected)
+        page = genealib.export_tree(source, self.folder / "pair.html", **options).read_text()
+        result = run_viewer(page, """
+            const box = get('compare-ancestors');
+            const state = () => [count(),box.checked,box.disabled];
+            const steps = [state()];
+            box.checked = false;
+            await box.onchange();
+            steps.push(state());
+            await get('tree-back').onclick();
+            steps.push(state());
+            get('copy-tree').click();
+            const cli = get('code-cli').value, python = get('code-python').value;
+            get('code-panel').close();
+            get('open-share').click();
+            await pause();
+            send({steps,cli,python,mode:get('share-layout').value,preview:get('share-preview').textContent});
+        """)
+        opened = [expected, True, False]
+        self.assertEqual(result["steps"], [opened, [4, False, False], opened])
+        self.assertIn("--compare-ancestors", result["cli"])
+        self.assertIn("compare_ancestors=True", result["python"])
+        self.assertEqual(result["mode"], "tree")
+        svg = genealib.export_graphic(source, self.folder / "extended.svg", **options).read_text()
+        # Names can wrap across separate text elements in both drawings.
+        for drawing in (result["preview"], re.sub(r"<[^>]+>", "", svg)):
+            self.assertIn("JohnFrancisFitzgerald", drawing.replace(" ", ""))
+            self.assertIn("P.J.Kennedy", drawing.replace(" ", ""))
+
     def test_compare_descendants_per_person_and_shared_children(self):
         pair = ("Martin Bellmere", "Nora Bellmere")
         report = genealib.tree_data(DEMO, compare=pair, partners=False)
