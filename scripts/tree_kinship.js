@@ -1269,6 +1269,37 @@ function branchKinshipScope(anchor, graph, families,
   };
 }
 
+// Add context below either endpoint after computing the relationship. Reuse
+// directional selection so parent sets and grandparent links keep their meaning.
+function withComparisonDescendants(base, pair, choices, graph, families) {
+  if (!choices || choices.every(mode => mode === 'none')) return base;
+  const people = new Set(base.people);
+  const edges = new Map(base.edges.map(edge => [edge.join(','),edge]));
+  const added = new Set();
+  for (const [index,mode] of choices.entries()) {
+    if (mode === 'none') continue;
+    const branch = branchKinshipScope(pair[index],graph,families,
+      {mode:'descendants',generations:mode === 'children' ? 1 : 'all'});
+    for (const edge of branch.edges) {
+      const [parent,child,steps] = edge;
+      if (!steps || !branch.direction.visible.has(parent)) continue;
+      people.add(child);
+      added.add(child);
+      edges.set(edge.join(','),edge);
+    }
+  }
+  // If the pair are co-parents, a child added on one side still belongs
+  // to both parents. A one-parent family must keep its single link.
+  for (const [parents,children] of families) {
+    if (parents.length !== 2 || !parents.every(id => pair.includes(id))) continue;
+    for (const child of children) {
+      if (!added.has(child)) continue;
+      for (const parent of parents) edges.set([parent,child,1].join(','),[parent,child,1]);
+    }
+  }
+  return {...base,people,edges:[...edges.values()]};
+}
+
 function withDocumentedPartners(base, families, eligible = null) {
   const people = new Set(base.people);
   const edges = new Map(base.edges.map(edge => [edge.join(','), edge]));

@@ -59,6 +59,7 @@ def _inputs(paths):
 LANGUAGES = ("en", "es", "ca", "ru", "el")
 LINES = ("chrY", "chrMT", "chrY-chrMT")
 DIRECTIONS = ("ancestors", "descendants")
+COMPARE_DESCENDANTS = ("none", "children", "all")
 BRANCHES = ("branch", "blood-branch", "direct", *("direct-" + str(i) for i in range(1, 6)), *DIRECTIONS, *LINES)
 COMPARISONS = ("all-paths", "nearest", "shared-direct", *("shared-direct-" + str(i) for i in range(1, 6)))
 
@@ -68,7 +69,8 @@ def _pair(values):
 
 
 def _selection(language, matches, focus, compare, through, scope, partners, recent,
-               filtered=False, anonymize=False, generations=None, expand=(), hide_addresses=False):
+               filtered=False, anonymize=False, generations=None, expand=(), hide_addresses=False,
+               compare_descendants=None):
     if language not in LANGUAGES:
         raise ValueError("Language must be en, es, ca, ru or el.")
     if matches == "none":
@@ -86,6 +88,11 @@ def _selection(language, matches, focus, compare, through, scope, partners, rece
             raise ValueError("Choose either a shared ancestor or a comparison scope.")
     elif through or (scope and scope not in (BRANCHES if focus else ('full',))):
         raise ValueError("Use focus with a branch or lineage, or compare two people.")
+    if compare_descendants is not None:
+        if not compare or not _pair(compare_descendants) or any(v not in COMPARE_DESCENDANTS for v in compare_descendants):
+            raise ValueError("Use compare_descendants with a comparison and two choices of none, children or all.")
+        if all(v == "none" for v in compare_descendants):
+            compare_descendants = None
     if recent and (compare or scope in LINES or scope in DIRECTIONS or (scope or "").startswith("direct-")):
         raise ValueError("Recent only applies to full trees, branches and direct lines.")
     if isinstance(expand, str):
@@ -97,5 +104,6 @@ def _selection(language, matches, focus, compare, through, scope, partners, rece
     if generations is not None and generations != "all" and (type(generations) is not int or generations < 1):
         raise ValueError("Use a positive number of generations or 'all'.")
     return dict(language=language, matches=matches, focus=focus, compare=compare, through=through,
+                compare_descendants=compare_descendants,
                 generations=generations, expand=expand, hide_addresses=hide_addresses,
                 scope=scope, partners=partners, recent=recent, filtered=filtered, anonymize=anonymize)

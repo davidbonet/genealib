@@ -96,7 +96,7 @@ function exportCode(kind, source, settings, format) {
     else if (key === 'matches') {
       if (value === 'all') args.push('--match-all');
       else for (const pair of value) args.push('--match',...pair.map(shellArgument));
-    } else if (key === 'compare' || key === 'bounds') args.push(flag,...value.flat().map(shellArgument));
+    } else if (key === 'compare' || key === 'compare_descendants' || key === 'bounds') args.push(flag,...value.flat().map(shellArgument));
     else for (const item of [].concat(value)) {
       if (String(item).startsWith('-')) args.push(flag+'='+shellArgument(item));
       else args.push(flag,shellArgument(item));
@@ -130,6 +130,7 @@ function selectionFlags(preset, name) {
   if (preset.language !== 'en') flags.language = preset.language;
   if (preset.compare) flags.compare = preset.compare.map(name);
   else if (preset.anchor) flags.focus = name(preset.anchor);
+  if (preset.compare_descendants) flags.compare_descendants = preset.compare_descendants;
   if (preset.scope.startsWith('via-')) flags.through = name(preset.scope.slice(4));
   else if (preset.anchor) flags.scope = preset.scope;
   if (preset.recent) flags.recent = true;

@@ -332,29 +332,47 @@ svg.monochrome .joint,svg.monochrome text{fill:#222}
   </div>
 </div>
 <div id="compare-controls" role="group" aria-label="Compare people" hidden>
-  <div class="person-search">
-    <label for="compare-first">Person 1</label>
-    <div class="person-search-field">
-      <input id="compare-first" role="combobox" aria-autocomplete="list" aria-controls="compare-first-results"
-             aria-expanded="false" autocomplete="off" spellcheck="false">
-      <button type="button" aria-label="Toggle list for person 1"
-              aria-controls="compare-first-results" aria-expanded="false" tabindex="-1"></button>
+  <div class="compare-person">
+    <div class="person-search">
+      <label for="compare-first">Person 1</label>
+      <div class="person-search-field">
+        <input id="compare-first" role="combobox" aria-autocomplete="list" aria-controls="compare-first-results"
+               aria-expanded="false" autocomplete="off" spellcheck="false">
+        <button type="button" aria-label="Toggle list for person 1"
+                aria-controls="compare-first-results" aria-expanded="false" tabindex="-1"></button>
+      </div>
+      <div class="person-suggestions" hidden>
+        <p role="status"></p><ul id="compare-first-results" role="listbox" aria-label="Results for person 1"></ul>
+      </div>
     </div>
-    <div class="person-suggestions" hidden>
-      <p role="status"></p><ul id="compare-first-results" role="listbox" aria-label="Results for person 1"></ul>
-    </div>
+    <span class="direct-select">
+      <select id="compare-first-descendants" class="direct-choice" aria-label="Descendants of person 1" aria-controls="tree" disabled>
+        <option value="none">No extra descendants</option>
+        <option value="children">Children only</option>
+        <option value="all">All descendants</option>
+      </select>
+    </span>
   </div>
-  <div class="person-search">
-    <label for="compare-second">Person 2</label>
-    <div class="person-search-field">
-      <input id="compare-second" role="combobox" aria-autocomplete="list" aria-controls="compare-second-results"
-             aria-expanded="false" autocomplete="off" spellcheck="false">
-      <button type="button" aria-label="Toggle list for person 2"
-              aria-controls="compare-second-results" aria-expanded="false" tabindex="-1"></button>
+  <div class="compare-person">
+    <div class="person-search">
+      <label for="compare-second">Person 2</label>
+      <div class="person-search-field">
+        <input id="compare-second" role="combobox" aria-autocomplete="list" aria-controls="compare-second-results"
+               aria-expanded="false" autocomplete="off" spellcheck="false">
+        <button type="button" aria-label="Toggle list for person 2"
+                aria-controls="compare-second-results" aria-expanded="false" tabindex="-1"></button>
+      </div>
+      <div class="person-suggestions" hidden>
+        <p role="status"></p><ul id="compare-second-results" role="listbox" aria-label="Results for person 2"></ul>
+      </div>
     </div>
-    <div class="person-suggestions" hidden>
-      <p role="status"></p><ul id="compare-second-results" role="listbox" aria-label="Results for person 2"></ul>
-    </div>
+    <span class="direct-select">
+      <select id="compare-second-descendants" class="direct-choice" aria-label="Descendants of person 2" aria-controls="tree" disabled>
+        <option value="none">No extra descendants</option>
+        <option value="children">Children only</option>
+        <option value="all">All descendants</option>
+      </select>
+    </span>
   </div>
   <label for="compare-scope">Scope
     <span class="direct-select">

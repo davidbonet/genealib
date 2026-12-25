@@ -314,6 +314,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const compareCollapse = document.querySelector('#compare-collapse');
   const compareScope = document.querySelector('#compare-scope');
   const compareOptions = [null, null];
+  const descendantControls = ['first','second'].map(side => document.getElementById('compare-'+side+'-descendants'));
   let selected = model.initialPerson || '', visiblePeople = null, tracing = false;
   const count = document.querySelector('#tree-count');
   function fullCount() {
@@ -1037,7 +1038,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (disableRecent) recent.checked = false;
     const scoped = Boolean(option || recent.checked);
     showPartners.disabled = !scoped;
-    displayGraph = comparison || expandedDirect;
+    displayGraph = comparison ? withComparisonDescendants(comparison,compareOptions.map(o => o.value),
+      comparison.descendants,diagramView.graph,diagramView.families) : expandedDirect;
     if (!displayGraph && scoped && !lineage) {
       displayGraph = computeBranch(root, scope, recent.checked);
     }
@@ -1236,10 +1238,17 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }, option => !visiblePeople || visiblePeople.has(option.value),
   searching => viewPicker.value === 'detailed' && (searching || !visiblePeople));
 
-  function currentComparison(requested = compareScope.value) {
+  function currentComparison(requested = compareScope.value, descendants = descendantControls.map(control => control.value)) {
     const [first, second] = compareOptions;
     if (!first || !second) return null;
     const result = compareKinship(first.value, second.value, fullGraph, second.dataset.sex, requested, personName);
+    descendantControls.forEach((control,i) => {
+      const id = compareOptions[i].value;
+      control.value = descendants[i] || 'none';
+      const hasChildren = fullGraph.children.has(id) || (!result.through && fullGraph.familyChildren.has(id));
+      control.disabled = !hasChildren && control.value === 'none';
+    });
+    if (descendants.some(mode => mode !== 'none')) result.descendants = descendants;
     const group = document.getElementById('shared-ancestors');
     const ids = Array.from(result.ancestors).filter(id => peopleOptions.has(id));
     const names = new Map();
@@ -1256,16 +1265,18 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (!compareScope.value) compareScope.value = 'all-paths';
     return result;
   }
-  function showComparison(requested) {
-    const result = currentComparison(requested);
+  function showComparison(requested, descendants) {
+    const result = currentComparison(requested,descendants);
     if (result) return changeScope(compareOptions[0], compareOptions[1].value, 'compare', result);
   }
   const comparePickers = Array.from(compareControls.querySelectorAll('.person-search'), (group, index) =>
     wirePersonPicker(group, () => compareOptions[index], option => {
+      if (compareOptions[index] !== option) descendantControls[index].value = 'none';
       compareOptions[index] = option;
       return showComparison();
     }));
   compareScope.onchange = () => showComparison();
+  for (const control of descendantControls) control.onchange = () => showComparison();
   if (model.demoComparison) {
     const example = document.getElementById('demo-paths');
     example.hidden = false;
@@ -1275,7 +1286,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       comparePickers.forEach(picker => picker.sync());
       showPartners.checked = false;
       viewPicker.value = 'basic';
-      await showComparison('via-' + model.initialPerson);
+      await showComparison('via-' + model.initialPerson,[]);
       viewport.focus({preventScroll:true});
       branchStatus.scrollIntoView({block:'start'});
     };
@@ -1544,6 +1555,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const renderGraphic = wireShareImages(model,fullGraph,peopleOptions,wirePersonPicker,() => ({
     first:comparison ? compareOptions[0].value : selected || branchOption?.value,
     second:comparison ? compareOptions[1].value : null,
+    includeDescendants:Boolean(comparison?.descendants),
     context:displayGraph || lineage,
     selection:displayGraph || (lineage ? lineageGraph(lineage) : computeBranch(null,'branch',false)),
     width:widthSlider.value, portraits:document.getElementById('show-portraits').checked
@@ -1666,7 +1678,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     allCardRelationships: allCardRelationships.checked,
     portraits:portraitPreference, arms:showArms.checked,
     recent: recent.checked, partners: showPartners.checked, compare: comparison && compareOptions.map(o => o.value),
-    compareScope: comparison && compareScope.value
+    compareScope: comparison && compareScope.value, compareDescendants:comparison?.descendants
   });
   async function restoreView(state, frame) {
     mainPicker.close();
@@ -1692,7 +1704,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (state.compare) {
       compareOptions.splice(0, 2, ...state.compare.map(id => peopleOptions.get(id)));
       comparePickers.forEach(picker => picker.close());
-      await showComparison(state.compareScope);
+      await showComparison(state.compareScope,state.compareDescendants || []);
       if (state.selected && state.selected !== selected) selectPerson(svg.querySelector('#' + CSS.escape(state.selected)));
     } else {
       await changeScope(peopleOptions.get(state.id), state.selected, state.scope, null, state.directDegree,state);
@@ -1713,10 +1725,9 @@ async function mountViewer(model, edition, source, template, guided = false) {
       more: labels.length > 1 && relationshipsButton(anchor.value, id, labels),
       async compare() {
         compareOptions.splice(0, 2, anchor, peopleOptions.get(id));
-        compareScope.value = 'all-paths';
         setCompareVisible(true);
         comparePickers.forEach(picker => picker.close());
-        await showComparison();
+        await showComparison('all-paths',[]);
         (compareStatus.hidden ? branchStatus : compareStatus).scrollIntoView({block: 'start'});
       }
     };
@@ -1744,6 +1755,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return {
       language:viewerLanguage, anchor:branchOption?.value, compare:comparison && compareOptions.map(o => o.value),
       scope:comparison ? compareScope.value : expandedDirect ? 'direct-'+directDegree : branchOption ? scope : 'full',
+      ...(comparison?.descendants && {compare_descendants:comparison.descendants}),
       ...(directionalScope(scope) && {generations:generationLimit,expand:expandedLines}),
       recent:recent.checked, partners:showPartners.checked, layout:layoutPicker.value, view:viewPicker.value,
       hide_addresses:hideAddresses.checked,
@@ -1797,7 +1809,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       setCompareVisible(true);
       compareOptions.splice(0,2,...preset.compare.map(id => peopleOptions.get(id)));
       comparePickers.forEach(picker => picker.close());
-      await showComparison(preset.scope);
+      await showComparison(preset.scope,preset.compare_descendants || []);
     } else {
       const degree = preset.scope.startsWith('direct-') ? Number(preset.scope.at(-1)) : 0;
       await changeScope(peopleOptions.get(preset.anchor),preset.anchor || '',

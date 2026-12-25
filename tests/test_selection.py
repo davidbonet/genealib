@@ -179,6 +179,74 @@ class SelectionTests(unittest.TestCase):
             genealib.export_graphic(DEMO, output, config=case)
 
 
+    def test_compare_descendants_per_person_and_shared_children(self):
+        pair = ("Martin Bellmere", "Nora Bellmere")
+        report = genealib.tree_data(DEMO, compare=pair, partners=False)
+        base = {p["name"] for p in report["people"]}
+        for choices, extra in [(("none", "none"), set()), (("children", "none"), {"Leo Bellmere"}),
+                               (("none", "all"), {"Ruth Mercer"}),
+                               (("children", "children"), {"Leo Bellmere", "Ruth Mercer"})]:
+            settings = dict(compare=pair, partners=False, compare_descendants=choices)
+            expanded = genealib.tree_data(DEMO, **settings)
+            self.assertEqual(expanded["comparison"], report["comparison"])
+            for view in (expanded, genealib.map_data(DEMO, **settings)):
+                self.assertEqual({p["name"] for p in view["people"]}, base | extra)
+        via = dict(compare=pair, through="Arthur Bellmere", partners=False)
+        before = genealib.tree_data(DEMO, **via)
+        after = genealib.tree_data(DEMO, **via, compare_descendants=("children", "children"))
+        self.assertEqual(before["comparison"], after["comparison"])
+        self.assertEqual(len(after["people"]), len(before["people"]) + 2)
+        parents = dict(compare=("Arthur Bellmere", "Edith Harrow"), partners=False)
+        one_side = genealib.tree_data(DEMO, **parents, compare_descendants=("children", "none"))
+        self.assertEqual(len(one_side["edges"]), 5)
+        for depth, size in (("children", 4), ("all", 6)):
+            shared = genealib.tree_data(DEMO, **parents, compare_descendants=(depth, depth))
+            self.assertEqual(len(shared["people"]), size)
+            self.assertEqual(len(set(map(tuple, shared["edges"]))), len(shared["edges"]))
+            self.assertEqual(len(shared["edges"]), size + 1)
+        for bad in [dict(compare_descendants=("children", "all")), dict(compare=pair, compare_descendants="all"),
+                    dict(compare=pair, compare_descendants=("none", "parents"))]:
+            with self.assertRaisesRegex(ValueError, "compare_descendants"):
+                genealib.tree_data(DEMO, **bad)
+        with self.assertRaisesRegex(ValueError, "tree layout"):
+            genealib.export_graphic(DEMO, self.folder / "pair.svg", compare=pair, layout="generations",
+                                    compare_descendants=("all", "none"))
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_comparison_descendants_in_history_selection_and_graphic(self):
+        settings = dict(compare=("Martin Bellmere", "Nora Bellmere"), partners=False,
+                        compare_descendants=("children", "none"))
+        page = genealib.export_tree(DEMO, self.folder / "pair.html", **settings).read_text()
+        result = run_viewer(page, """
+            const second = get('compare-second-descendants');
+            const state = () => [count(),get('compare-first-descendants').value,second.value];
+            const steps = [state()];
+            second.value = 'all';
+            await second.onchange();
+            steps.push(state());
+            await get('tree-back').onclick();
+            steps.push(state());
+            await get('tree-forward').onclick();
+            steps.push(state());
+            get('copy-tree').click();
+            const cli = get('code-cli').value;
+            get('code-panel').close();
+            get('open-share').click();
+            await pause();
+            send({steps,cli,mode:get('share-layout').value,preview:get('share-preview').textContent});
+        """)
+        self.assertEqual(result["steps"], [[5, "children", "none"], [6, "children", "all"]] * 2)
+        self.assertIn("--compare-descendants children all", result["cli"])
+        self.assertEqual(result["mode"], "tree")
+        self.assertIn("Leo Bellmere", result["preview"])
+        self.assertIn("Ruth Mercer", result["preview"])
+        page = genealib.export_tree(DEMO, self.folder / "limited.html", **settings, selection_only=True).read_text()
+        self.assertEqual(len(payload(page)["people"]), 5)
+        self.assertEqual(run_viewer(page, "send(count());"), 5)
+        svg = genealib.export_graphic(DEMO, self.folder / "pair.svg", **settings).read_text()
+        self.assertIn("Leo Bellmere", svg)
+        self.assertNotIn("Ruth Mercer", svg)
+
     def test_direction_and_individual_extensions_match_map_selection(self):
         report = genealib.tree_data(SPAIN, focus="Felipe VI", scope="ancestors")
         self.assertEqual(report["generations"], 3)

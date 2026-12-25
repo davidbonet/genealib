@@ -65,7 +65,8 @@ function batchInput(inputs, config, report) {
     if (compare) {
       comparison = compareKinship(...compare,graph,byId.get(compare[1]).sex,scope,name);
       if (through && !comparison.through) throw new Error('Choose an ancestor shared by both people.');
-      drawing = comparison;
+      if (config.compare_descendants) preset.compare_descendants = config.compare_descendants;
+      drawing = withComparisonDescendants(comparison,compare,preset.compare_descendants,labelGraph,families);
     } else if (line) {
       const people = new Map(options.map(o => [o.value,o]));
       if (scope === 'chrY' && !canTraceY(people.get(anchor))) throw new Error('Y tracing is unavailable for this person.');

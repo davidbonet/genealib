@@ -8,7 +8,7 @@ import webbrowser
 
 from ._graphic import GRAPHICS, export_graphic
 from ._map import export_map, map_coordinate_prompt, map_data
-from ._runtime import BRANCHES, COMPARISONS, LANGUAGES
+from ._runtime import BRANCHES, COMPARISONS, COMPARE_DESCENDANTS, LANGUAGES
 from ._viewer import write_page
 from ._tree import CONTENTS, FONTS, LAYOUTS, PRINT_MODES, SEARCH_SCOPES, VIEWS, export_tree, tree_data, validate, view
 
@@ -34,6 +34,7 @@ def _json(path, payload):
 
 def _selection(args):
     return dict(language=args.language, matches=args.match_mode or args.match, focus=args.focus, compare=args.compare,
+                compare_descendants=args.compare_descendants,
                 through=args.through, partners=args.partners, recent=args.recent, scope=args.scope,
                 generations=args.generations, expand=args.expand, hide_addresses=args.hide_addresses)
 
@@ -114,6 +115,8 @@ def _selectors(command):
     pair = group.add_mutually_exclusive_group()
     pair.add_argument("--focus", help="Select a branch by name or person ID.")
     pair.add_argument("--compare", nargs=2, metavar=("FIRST", "SECOND"), help="Compare two people.")
+    group.add_argument("--compare-descendants", nargs=2, choices=COMPARE_DESCENDANTS, metavar=("FIRST", "SECOND"),
+                       help="Add descendants for each compared person in order (none, children or all).")
     group.add_argument("--scope", choices=("full", *BRANCHES, *COMPARISONS),
                        help="Default is branch for --focus, all-paths for --compare and full otherwise.")
     group.add_argument("--through", help="Compare through a specific shared ancestor.")
@@ -166,7 +169,7 @@ def _graphic_options(command):
     command.add_argument("-o", "--output", required=True, type=Path,
                          help="Save a .png (350 dpi), .svg, .pdf or editable .json draft.")
     command.add_argument("--config", type=Path, help="Reopen a JSON draft with the same tree and media.")
-    command.add_argument("--layout", choices=GRAPHICS, help="Default is generations with --compare, tree otherwise.")
+    command.add_argument("--layout", choices=GRAPHICS, help="Defaults to generations for pairs, tree with --compare-descendants or no pair.")
     command.add_argument("--third", help="Third descendant in the generations layout.")
     command.add_argument("--route", type=int, help="Path or family number, starting at 1 as in the editor.")
     command.add_argument("--me", help="Reference person for masking.")

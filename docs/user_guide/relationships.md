@@ -84,6 +84,31 @@ Look for the aunt and cousin relationships. `all-relationships` changes what fit
 - `shared-direct` follows the shared line. Add `-1` through `-5` for wider layers of relatives.
 - `through` selects a particular meeting point. Omit `scope` for this call. Read `comparison.ancestors` on the initial comparison and resolve the IDs against the full import.
 
+### Show children below either person
+
+Under each name in **Compare two people**, choose **Children only** for one generation or **All descendants** for every recorded generation. **No extra descendants** restores the original selection on that side. People already on a connecting path stay visible. The relationship and route counts still describe the two people you chose.
+
+In the fictional tree, compare Martin and Nora Bellmere. Adding children on both sides shows Leo and Ruth below their parents. They share grandparents. Turn off **Show partners** to keep just the two lines.
+
+```sh
+genealib tree examples/demo.ged --compare "Martin Bellmere" "Nora Bellmere" \
+  --compare-descendants children children --no-partners -o local/siblings.html
+```
+
+You can also expand only one side. This example follows all of Martin’s descendants and leaves Nora’s side unchanged.
+
+```python
+import genealib
+
+pair = ("Martin Bellmere", "Nora Bellmere")
+result = genealib.tree_data("examples/demo.ged", compare=pair,
+                            compare_descendants=("all", "none"), partners=False)
+names = {person["name"] for person in result["people"]}
+assert "Leo Bellmere" in names and "Ruth Mercer" not in names
+```
+
+With descendants added, **Create graphic** opens on **Current tree** so the preview and export include them.
+
 ### Count independent routes
 
 On [Genealib](https://genealib.com/en/), combine the British and Spanish monarchies and choose **Five paths from Queen Victoria**. Switch to **Detailed** and turn off **Compact layout** to see all 22 people on separate branches. Follow the three lines down to Felipe VI and the two down to Charles III.

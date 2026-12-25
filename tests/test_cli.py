@@ -157,6 +157,15 @@ class CommandTests(unittest.TestCase):
         self.run_cli("map", SPAIN, "--century", 18, "--decade", 1760, "-o", svg, code=2)
 
     @unittest.skipUnless(find_spec("py_mini_racer"), "Install the package for tree reports.")
+    def test_comparison_descendants(self):
+        args = ["tree", ROOT / "examples/demo.ged", "--compare", "Martin Bellmere", "Nora Bellmere",
+                "--no-partners", "--compare-descendants", "none", "children"]
+        names = {p["name"] for p in json.loads(self.run_cli(*args))["people"]}
+        self.assertIn("Ruth Mercer", names)
+        self.assertNotIn("Leo Bellmere", names)
+        self.run_cli(*args[:-1], code=2)
+
+    @unittest.skipUnless(find_spec("py_mini_racer"), "Install the package for tree reports.")
     def test_keyword_scope_for_reports_and_interactive_trees(self):
         args = ["tree", ROOT / "examples/demo.ged", "--focus", "Leo Bellmere", "--scope", "direct",
                 "--search", "first cousin"]

@@ -84,8 +84,11 @@ width:100%;background:none;border:0;padding:0;text-align:left;color:#234d36}
   #tree .person[data-word-match] > rect{fill:#ffe28f;stroke:#a25900;stroke-width:3;vector-effect:non-scaling-stroke}
   #tree .person[data-word-match].selected > rect{fill:#ffc85f;stroke:#743400;stroke-width:5}
 }
-#compare-controls{display:grid;grid-template-columns:1fr 1fr minmax(21rem,1.3fr);align-items:end;gap:10px 14px;
+#compare-controls{display:grid;grid-template-columns:1fr 1fr minmax(21rem,1.3fr);align-items:start;gap:10px 14px;
 padding-block:12px;font-size:1rem}
+.compare-person{min-width:0;display:grid;gap:6px}
+#tree-controls .compare-person select:disabled{opacity:.55}
+#tree-controls .compare-person select:has(option:not([value=none]):checked){border-color:#50785f;background:#eef6ee}
 #compare-status{grid-column:1/-1;display:flex;align-items:baseline;gap:6px;overflow-wrap:anywhere;font-size:1.0625rem}
 #compare-heading,#compare-collapse{flex:none}
 #compare-relationships{margin:0;padding:0;list-style:none;min-width:0;max-height:clamp(10rem,28vh,18rem);overflow:auto}

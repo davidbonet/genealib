@@ -43,7 +43,8 @@ def _search_options(search, search_scope):
 
 
 def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=False,
-              focus=None, scope=None, compare=None, through=None, partners=None, recent=False,
+              focus=None, scope=None, compare=None, through=None, compare_descendants=None,
+              partners=None, recent=False,
               generations=None, expand=(), find="", search="", search_scope="all", hide_addresses=False):
     """Return the selection, relationships, events, biographies and match suggestions.
 
@@ -52,7 +53,9 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
     GEDCOM translations. Recognized English dates such as ``May 14, 1839``
     are formatted and compared like GEDCOM dates. Search names with ``find``
     before passing an exact name or report ID to ``focus`` or a pair to
-    ``compare``. For ancestors or descendants choose a positive generation
+    ``compare``. With a pair, ``compare_descendants`` accepts two choices
+    of ``"none"``, ``"children"`` or ``"all"``, one per person in order.
+    For ancestors or descendants choose a positive generation
     count (default 3) or ``"all"``. Expand visible people in order.
 
     The result is a JSON-compatible dictionary. A keyword search covers the
@@ -67,7 +70,7 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
         OSError: An input file cannot be read.
     """
     options = _selection(language, matches, focus, compare, through, scope, partners, recent,
-                         filtered, anonymize, generations, expand, hide_addresses)
+                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants)
     options.update(_search_options(search, search_scope))
     with _engine() as engine:
         return engine.call("batchTree", _inputs(_paths(source)), dict(options, find=find), True)
@@ -203,6 +206,7 @@ def _prepare_tree(paths, options, media, destination=None):
 
 
 def export_tree(source, output, *, focus=None, compare=None, through=None, scope=None,
+                compare_descendants=None,
                 partners=None, recent=False, filtered=False, anonymize=False, matches=(),
                 language="en", layout="standard", view="detailed", width=100, font="default",
                 compact=True, rounded=False, diagonal=False, junction_dots=False, align_tips=False,
@@ -216,6 +220,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
     selects the format. Returns the destination as a ``pathlib.Path`` after
     writing it. Existing exports can be replaced. Set ``width`` to a
     percentage from 60 to 500 in steps of 5 to adjust branch spacing.
+    With a comparison, use ``compare_descendants=("children", "all")``
+    to add the first person's children and all descendants of the second.
 
     HTML includes the whole privacy edition unless ``selection_only=True``.
     Set ``hide_addresses=True`` to omit event addresses and their citations
@@ -258,7 +264,7 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
     if print_mode == "families" and content == "profiles":
         raise ValueError("Family pages support tree, shown or portraits.")
     options = _selection(language, matches, focus, compare, through, scope, partners, recent,
-                         filtered, anonymize, generations, expand, hide_addresses)
+                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants)
     options["selection_only"] = selection_only
     search_options = _search_options("" if selection_only else search, search_scope)
     tree, source_info = _prepare_tree(paths, options, media, destination=output)
