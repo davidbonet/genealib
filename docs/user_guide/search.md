@@ -89,7 +89,7 @@ pair = genealib.tree_data(myths, language="el", compare=("Zeus", "Ήρα"))
 print(pair["comparison"]["description"])
 ```
 
-Some myths give a figure different parents. The example records alternatives in the notes and marks disputed child links with `STAT CHALLENGED`. Those links are excluded from the relationships in the diagram. See the [sources and choices for Greek Mythology](https://github.com/davidbonet/genealib/blob/main/examples/mythology/CREDITS.md).
+Some myths give a figure different parents. The example records alternatives in the notes and marks disputed child links with `STAT CHALLENGED`. The private tree shows those links as red dashes and excludes them from kinship calculations. See the [sources and choices for Greek Mythology](https://github.com/davidbonet/genealib/blob/main/examples/mythology/CREDITS.md).
 
 ## Isolate the Labyrinth story
 

@@ -281,7 +281,7 @@ Busca `Calíope` o `Καλλιόπη` para abrir la ficha que comparten las nuev
 
 Para ver la familia del Minotauro, escribe `Pasífae` en **Buscar persona** y selecciona su nombre. Pulsa **Descendientes** para ver a los dos hijos que aparecen en este árbol, Ariadna y el Minotauro. Después activa **Mostrar parejas** y pulsa **Ajustar rama** para ver a los siete personajes.
 
-Los nombres están en los cinco idiomas. Los relatos están en inglés y griego e incluyen episodios de violencia e incesto. El diagrama sigue una versión de cada genealogía. Las notas recogen otras versiones, marcadas con `STAT CHALLENGED` en el archivo para excluirlas del cálculo del parentesco. [Fuentes y créditos de las imágenes](../examples/mythology/CREDITS.md)
+Los nombres están en los cinco idiomas. Los relatos están en inglés y griego e incluyen episodios de violencia e incesto. Una línea roja discontinua indica una filiación dudosa (`STAT CHALLENGED`). Las notas explican las versiones alternativas. Genealib las excluye del cálculo del parentesco. [Fuentes y créditos de las imágenes](../examples/mythology/CREDITS.md)
 
 ### Explora la familia Kennedy
 

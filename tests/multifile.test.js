@@ -430,6 +430,71 @@ test('reference sheets stay at their source until a citation selects them', () =
   assert.deepEqual(result.people[0].notes[0].media.map(m=>m.path),['sheet.jpg']);
 });
 
+test('biographies prefer the cited passage, then the event, then other attachments in any folder', async () => {
+  const api = importer();
+  api.ui = text => text;
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../scripts/cards.js'),'utf8'),api);
+  const source = ged(`0 @P@ INDI
+1 NAME Test
+1 OBJE @A@
+1 OBJE @B@
+1 OBJE @C@
+1 OBJE @D@
+2 _PROFILE_ONLY Y
+1 BIRT
+2 DATE 1881
+2 SOUR @S@
+3 OBJE @A@
+3 OBJE @B@
+1 EDUC Medical school
+2 OBJE
+3 FILE class.jpg
+1 NOTE Graduation
+2 SOUR @S@
+3 OBJE @A@
+1 DEAT Y
+2 SOUR @S@
+3 OBJE @B@
+0 @S@ SOUR
+1 TITL Register
+0 @A@ OBJE
+1 FILE scans/a.jpg
+1 _GENEALIB_ROLE DOCUMENT
+0 @B@ OBJE
+1 FILE scans/b.jpg
+1 _GENEALIB_ROLE DOCUMENT
+0 @C@ OBJE
+1 FILE loose.jpg
+1 _GENEALIB_ROLE DOCUMENT
+0 @D@ OBJE
+1 FILE head.jpg`);
+  const files = [input('folder/test.ged',source),...['scans/a','scans/b','loose','class','head']
+    .map(x => input('folder/'+x+'.jpg','image','image/jpeg'))];
+  const tree = await api.openGedcomFiles(files,false);
+  const person = tree.people[0];
+  const profile = api.biography(person,tree.archive.events);
+  assert.deepEqual(Array.from(profile.notes,n=>[n.text,Array.from(n.media,m=>m.path)]),[
+    ['Graduation',['scans/a.jpg']],['✳ 1881',['scans/b.jpg']],
+    ['Education Medical school',['class.jpg']],['Other documents',['loose.jpg']]]);
+  assert.deepEqual(Array.from(profile.notes[1].refs),['Register']);
+  assert.equal(profile.portraits.length,0);
+  assert.deepEqual(Array.from(api.cardImages(person,true,true),m=>m.path),['head.jpg']);
+  assert.equal(person.notes.length,1);
+  const filtered = await api.openGedcomFiles(files,true);
+  assert.equal(api.hasBiography(filtered.people[0]),false);
+});
+
+test('header slots stay independent of additional photos and downloadable documents', () => {
+  const {biography} = vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../scripts/cards.js'),'utf8')+
+    '\n;({biography})',{ui:text=>text});
+  const pictures = ['a','b','c','d','d'].map(url=>({url}));
+  const profile = biography({notes:[],media:[...pictures,{url:'shield',role:'arms'},
+    {url:'book',pdf:true},{url:'original',downloadOnly:'docx'},{url:'private',profileOnly:true}]});
+  assert.deepEqual(Array.from(profile.portraits,i=>i.url),['a','b','c','shield']);
+  assert.deepEqual(Array.from(profile.notes,n=>[n.text,Array.from(n.media,i=>i.url)]),
+    [['Photographs',['d']],['Other documents',['book','original']]]);
+});
+
 test('citation images stay on their own biography, marriage or family note', async () => {
   const api = importer();
   const source = ged(`0 @P@ INDI
@@ -482,4 +547,18 @@ test('a shared media record keeps complementary file titles, captions and source
     assert.equal(item.caption,'Original print');
     assert.deepEqual(item.refs.sort(),['Source a','Source b']);
   }
+});
+
+test('graphic cards default to a direct portrait and keep document choices in draft order', () => {
+  const source = fs.readFileSync(path.join(__dirname,'../scripts/share_image.js'),'utf8');
+  const pick = vm.runInNewContext(source+'\n;graphicPortraitIndex');
+  const scan = {role:'document'}, shield = {role:'arms'}, note = {}, portrait = {crop:[1,2,3,4]};
+  const choices = [scan,shield,portrait,note];
+  assert.equal(pick(choices,[scan,shield,portrait]),'2');
+  assert.equal(pick(choices,[scan,shield]),'');
+  assert.equal(pick([scan],[scan]),'');
+  assert.equal(pick([note,portrait],[portrait]),'1');
+  assert.equal(pick([portrait,scan],[portrait,scan]),'0');
+  assert.equal(pick([],[]),'');
+  assert.deepEqual(choices,[scan,shield,portrait,note]);
 });

@@ -8,7 +8,7 @@ Choose what the recipient should be able to explore before choosing an output fo
 | --- | --- |
 | Regular tree HTML, including `view` | Entire imported edition. A branch, keyword or comparison sets the initial view. |
 | Tree HTML with `--selection-only` | People in the selected diagram and associated records. The initial keyword is cleared. A selection of the full tree still contains the full tree. |
-| Tree PDF or SVG | The diagram includes visible portraits and shields by default. Choose **Tree only** (`--content tree`) to omit images. Review any appendix, credits and metadata too. |
+| Tree PDF or SVG | The diagram includes visible portraits and shields by default. Choose **Tree only** (`--content tree`) to omit card images. For a text-only appendix, also clear **Include images and documents** (`--no-appendix-images`). Review any appendix, credits and metadata too. |
 | **Create graphic** | The preview's labels, custom text, re-encoded images and any associated demo credits. No original GEDCOM, address fields or biography appendix. |
 | Graphic draft (JSON) | Local identifiers, layout, card edits, document text and image choices for one graphic. Keep this file private. |
 | Tree JSON | Matching records, relationships, facts, notes, citations and other [report fields](../reports.md). Keyword searches can reach outside a branch. Match suggestions can involve people beyond the results. |
@@ -35,6 +35,8 @@ In **Current tree**, **All paths to shared ancestors** and **Key branches**, mov
 In **Present documentary evidence**, select the people whose records you want to show. Genealib starts with one distinct document image per person when available, including images attached to citations. It skips automatic selection when names or images are hidden. The editor keeps separate drafts for different pairs while the tree is open.
 
 If you see an empty preview, choose **Add record** and enter text or select a thumbnail. To load local images, open the folder containing the GEDCOM and its media. PDFs and missing files cannot be used as thumbnails. The download buttons become available once a row contains text or an image.
+
+Person cards start with the first available portrait linked to that person. A card without a portrait starts with no image. You can still select a scan or another illustration manually.
 
 Select a card in the preview or open **Edit person cards** to change its name, caption or thumbnail. Add a title, subtitle, callout and source note. Changes stay in the editor and leave the family file untouched.
 

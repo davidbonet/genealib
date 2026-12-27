@@ -296,14 +296,21 @@ function dateText(raw, translate) {
     .replace(/^BET (.+) AND (.+)$/, (_,a,b) => translate('between') + ' ' + a + translate(' and ') + b);
 }
 
+const streetHintLatin = /(?:^|[\s(])c\/|carrer|avinguda|passeig|travess?era|travess?[íiÍI]a|passatge|calle|avenida|paseo|pla[çÇz]a|\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/i;
+const streetHintGreekCyrillic = /[\u0370-\u052f]/;
+
 // Free text can repeat an address using a different spelling, even on a
 // different event. Recognize common street labels in the viewer languages.
 function mentionsStreet(text) {
-  return /(?:^|[\s(])c\//i.test(text)
+  const hasLatin = streetHintLatin.test(text);
+  const hasGreekCyrillic = streetHintGreekCyrillic.test(text);
+  if (!hasLatin && !hasGreekCyrillic) return false;
+  return (hasLatin && (/(?:^|[\s(])c\//i.test(text)
     || /(?:^|[^\p{L}])(?:carrer|avinguda|passeig|travess?era|travess?[íi]a|passatge|calle|avenida|paseo)(?!\p{L})/iu.test(text)
-    || /(?:^|[^\p{L}])(?:ул\.|улица|проспект|οδός|οδού|λεωφόρος)(?!\p{L})/iu.test(text)
     || /\b(?:plaça|plaza)\s+[^.\n;]{0,60}\d/iu.test(text)
-    || /\b\d+\w?\s+[\p{L}\d .’'-]{1,60}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/iu.test(text);
+    || (/\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/i.test(text)
+      && /\b\d+\w?\s+[\p{L}\d .’'-]{1,60}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/iu.test(text))))
+    || (hasGreekCyrillic && /(?:^|[^\p{L}])(?:ул\.|улица|проспект|οδός|οδού|λεωφόρος)(?!\p{L})/iu.test(text));
 }
 
 // Apply before formatting cards, search indexes and exports. Keep originals
@@ -390,6 +397,7 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
     record.basic = [];
     record.places = [];
     record.facts = [];
+    delete record.dateOnly;
     delete record.ancestorGroups;
     delete record.marriages;
   }
@@ -407,10 +415,19 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
     const date = event.date = rawDate ? dateText(rawDate, translate) : phrase;
     const caption = ({BIRT:'✳', DEAT:'†'})[tag] || type;
     const vital = ['BIRT','DEAT','MARR'].includes(tag);
-    if (vital && date) record.basic.push(caption + ' ' + date);
+    // Keep card strings searchable. Index the exception by event row, as
+    // two identical labels can have different evidence for the place.
+    function addFact(field, ...lines) {
+      if (event.confirmedPlace && place && date?.includes('≈')) {
+        const dates = record.dateOnly ??= {};
+        (dates[field] ??= {})[record[field].length] = date;
+      }
+      record[field].push(...lines);
+    }
+    if (vital && date) addFact('basic', caption + ' ' + date);
     if ((vital || tag === 'MARC' || tag === 'RESI') && (date || place)) {
       const line = caption + ' ' + [date,place].filter(Boolean).join(', ');
-      record.places.push(line);
+      addFact('places', line);
       if (family && (tag === 'MARR' || tag === 'MARC')) (record.marriages ??= []).push(line);
     }
     const data = [value, date, place, address].filter(Boolean);
@@ -424,7 +441,7 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
     if (!family && tag === 'FACT' && /^ancestors$/i.test(customType) && data.length) {
       // A description with an unspecified number of generations is not a parent link.
       (record.ancestorGroups ??= []).push(data.join('\n'));
-    } else if (tag !== 'NAME') record.facts.push(...lines);
+    } else if (tag !== 'NAME') addFact('facts', ...lines);
     else if (event.alias && line !== record.name) record.facts.push(translate('Also known as') + ' – ' + line);
     if (!family && (tag === 'BIRT' || tag === 'DEAT') && date) (years[owner] ??= {})[tag] ??= date;
   }
@@ -545,7 +562,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         valueOfTag(first(link,'DATA'),'TEXT')].filter(Boolean).join(', ');
     }).filter(Boolean))];
   }
-  function media(node, includeCitations = false, gallery) {
+  function media(node, includeCitations = false, gallery, eventIndex) {
     const links = tagged(node,'OBJE');
     const direct = new Set(links);
     if (includeCitations) {
@@ -573,17 +590,20 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       const object = resolve(link), crop = first(link,'CROP');
       // Events often cite the same register on several facts. Deduplicate
       // inherited attachments by object identity within this record only.
-      if (gallery && !crop) {
-        if (!direct.has(link) && gallery.has(object)) return [];
-        gallery.add(object);
+      if (gallery && !crop && !direct.has(link) && gallery.has(object)) {
+        // A document linked to the person as well as the citation keeps
+        // the first event that explains it, even after a JSON round trip.
+        for (const item of gallery.get(object)) item.eventIndex ??= eventIndex;
+        return [];
       }
       const role = valueOfTag(link,'_GENEALIB_ROLE') || valueOfTag(object,'_GENEALIB_ROLE');
-      return tagged(object,'FILE').map(file => {
+      const items = tagged(object,'FILE').map(file => {
         const title = first(link,'TITL') || first(file,'TITL') || first(object,'TITL');
         const note = first(link,'NOTE') || first(link,'SNOTE') || first(object,'NOTE') || first(object,'SNOTE');
         const caption = note && resolve(note);
         const item = {path:file.value, title:title?.value || '', caption:caption?.value || '', refs:citations(object),
           crop:crop && ['LEFT','TOP','WIDTH','HEIGHT'].map(tag => Number(valueOfTag(crop,tag)))};
+        if (eventIndex !== undefined) item.eventIndex = eventIndex;
         if (role === 'ARMS') item.role = 'arms';
         else if (!crop && (role === 'DOCUMENT' || !direct.has(link))) item.role = 'document';
         if (valueOfTag(link,'_PROFILE_ONLY') === 'Y') item.profileOnly = true;
@@ -596,13 +616,17 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         translatedField(item,'caption',caption);
         return item;
       });
+      if (gallery && !crop && !gallery.has(object)) gallery.set(object,items);
+      return items;
     });
   }
   function details(record, ids, owner = ids[0]) {
     const result = {basic:[], places:[], facts:[], notes:[], media:[]};
     if (filtered) return result;
-    const gallery = new Set();
-    result.media = media(record,false,gallery);
+    const gallery = new Map();
+    result.media = media(record,true,gallery);
+    // Count only this owner's events. A branch export can omit other owners.
+    let eventIndex = 0;
     function note(item) {
       const source = resolve(item);
       if (source.value) {
@@ -624,6 +648,11 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         event.alias = node !== first(record,'NAME');
         if (event.alias) event.nameForms = formsOf(node,n => personName(n,true));
       } else translatedField(event,'value',node);
+      // Multi-file imports prefix local pointers with the file number.
+      if (tagged(location,'SNOTE').some(link => link.reference &&
+          (multiple ? link.value.replace(/^@\d+:/,'@') : link.value) === '@LLOC_CONFIRMAT@')) {
+        event.confirmedPlace = true;
+      }
       translatedField(event,'place',location);
       translatedField(event,'customType',first(node,'TYPE'));
       if (tag === 'DEAT') {
@@ -633,7 +662,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       if (tag === 'ADOP') adoptionEvents.set(node,event);
       events.push(event);
       for (const child of node.children) if (child.tag === 'NOTE' || child.tag === 'SNOTE') note(child);
-      result.media.push(...media(node,true,gallery));
+      result.media.push(...media(node,true,gallery,eventIndex++));
     }
     return result;
   }
@@ -695,7 +724,8 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
   for (const [key] of byKey) {
     const record = records.get(key);
     for (const link of tagged(record,'FAMC')) {
-      if (pedigreeKinds([link]).has('adoptive')) placement(link.value,key);
+      // A disputed FAMC can stand alone, without a reciprocal CHIL.
+      if (pedigreeKinds([link]).has('adoptive') || (!filtered && disputed(link))) placement(link.value,key);
     }
     for (const node of assertedEvents(record,'BIRT')) {
       for (const link of tagged(node,'FAMC')) placement(link.value,key);
@@ -741,7 +771,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         }
       }
     }
-    const children = [], biological = [], parentSets = {};
+    const children = [], challenged = [], biological = [], parentSets = {};
     const placementsHere = placements.get(family.key);
     const members = new Set(tagged(family,'CHIL').map(link => link.value));
     for (const key of placementsHere?.keys() || []) members.add(key);
@@ -750,7 +780,14 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       if (!person || partners.includes(person.id)) continue;
       const record = records.get(key);
       const matches = tagged(record,'FAMC').filter(n => n.value === family.key);
-      if (matches.some(disputed)) continue;
+      if (matches.some(disputed)) {
+        // Keep hypotheses separate from accepted placements, even for
+        // children with a second, documented set of birth parents.
+        const statuses = matches.flatMap(link => tagged(link,'STAT').map(s => s.value.toUpperCase()));
+        if (!filtered && statuses.includes('CHALLENGED') &&
+            statuses.every(s => s === 'CHALLENGED' || s === 'PROVEN')) challenged.push(person.id);
+        continue;
+      }
       const kinds = pedigreeKinds(matches);
       if (assertedEvents(record,'BIRT').some(event => tagged(event,'FAMC').some(link => link.value === family.key))) {
         kinds.add('birth');
@@ -795,12 +832,13 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
     // A family record can describe a wedding at a known place even if
     // neither partner has an individual record. Keep it in the archive.
     if (hidden || (filtered && partners.length + children.length < 2)) continue;
-    if (!partners.length && !children.length && !family.children.some(
+    if (!partners.length && !children.length && !challenged.length && !family.children.some(
       node => Object.hasOwn(eventNames,node.tag) && valueOfTag(node,'PLAC'))) continue;
     if (!anonymize && !parents.length && biological.length > 1) {
       for (const id of biological) links.push(['siblings-' + families.length,id,1]);
     }
     addFamily(partners,children,family);
+    if (challenged.length) families.at(-1).challenged = challenged;
     // Drawing hints belong to this partner in this family. Keep the ordinary
     // parent claims, family links and relationship calculations intact.
     if (partners.length === 2) for (const parent of parents) {

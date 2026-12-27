@@ -9,6 +9,7 @@
 <style id="tree-styles">
 .link{stroke-linecap:square;fill:none;stroke:#647e6d;stroke-width:2.5}.link.union{stroke:#365d49;stroke-width:3}
 .link.rounded{stroke-linecap:round}
+.link.challenged{stroke:#c12b32;stroke-width:3;stroke-linecap:butt;stroke-dasharray:8 5}
 .link.grandparent{stroke:#795684;stroke-width:2.5;stroke-dasharray:6 4}
 .link.paternal{stroke:#365d49}.link.maternal{stroke:#795684}
 .kinship-label{font-size:12px;fill:#67446f}
@@ -34,11 +35,11 @@ svg:not(.monochrome) .person.pedigree:is(.kinship-reference,[data-kinship]) > re
 .tree-font .name,.tree-font .family-question,.tree-font .card-info{font-family:inherit}
 .pedigree .name{font-size:17px}
 .approximate{fill:#923e2d}
-svg.monochrome .link{stroke:#555}
+svg.monochrome .link:not(.challenged){stroke:#555}
 svg.white-background .person,svg.monochrome .person,svg.monochrome .export-background{fill:white}
 svg.monochrome .person rect{stroke:#555}
 svg.white-background .bridge-gap,svg.monochrome .bridge-gap{stroke:white}
-svg.monochrome .joint,svg.monochrome text{fill:#222}
+svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
 </style>
 <style>
 {{styles}}
@@ -471,6 +472,7 @@ svg.monochrome .joint,svg.monochrome text{fill:#222}
           <button type="button" class="save-button" id="save-as" aria-expanded="false" aria-controls="save-options">Save as</button>
           <div class="save-options" id="save-options" role="group" aria-labelledby="save-as" hidden>
             <label class="export-appendix" hidden><input type="checkbox" id="export-appendix" autocomplete="off"> Append biographies</label>
+            <label class="export-appendix" hidden><input type="checkbox" id="appendix-images" autocomplete="off" checked> Include images and documents</label>
             <button type="button" id="save-pdf">PDF</button>
             <button type="button" id="save-svg">SVG</button>
             <button type="button" id="save-png">PNG (350 dpi)</button>
@@ -535,6 +537,7 @@ svg.monochrome .joint,svg.monochrome text{fill:#222}
   <span class="kinship-sample kinship-ancestor">Green – direct ancestors</span>
   <span class="kinship-sample kinship-descendant">Purple – direct descendants</span>
   <span class="kinship-sample kinship-blood">Blue – other blood relatives</span>
+  <span class="kinship-sample kinship-challenged" hidden>Uncertain parentage</span>
   <span>Darker green indicates more expected shared autosomal DNA</span>
 </p>
 <p id="pdf-status" role="status" hidden></p>

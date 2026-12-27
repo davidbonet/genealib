@@ -19,12 +19,15 @@ function selectionTree(tree, ids, media = item => item) {
   for (const [index,f] of tree.families.entries()) {
     const partners = f.partners.filter(kept);
     const children = f.children.filter(id => kept(id) && (!f.parentSets?.[id] || f.parentSets[id].some(kept)));
-    if (partners.length + children.length < 2) continue;
+    const challenged = (f.challenged || []).filter(kept);
+    if (partners.length + children.length + challenged.length < 2) continue;
     // A parent's removal must not leave the couple's marriage details,
     // photos or partner-specific notes in a single-parent record.
     const complete = partners.length === f.partners.length && partners.length > 0;
     const family = complete ? record(f) : {id:f.id,notes:[],media:[],basic:[],places:[],facts:[]};
     if (complete) familyEvents.add(f.id);
+    if (challenged.length) family.challenged = challenged;
+    else delete family.challenged;
     if (!partners.length && !f.partners.length) siblings.set('siblings-'+index,'siblings-'+families.length);
     const sets = children.filter(id => f.parentSets?.[id]);
     if (sets.length) family.parentSets = Object.fromEntries(sets.map(id => [id,f.parentSets[id].filter(kept)]));

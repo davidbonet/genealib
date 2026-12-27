@@ -81,7 +81,8 @@ def _tree(args):
         if not args.output:
             return
     options.update(layout=args.layout, view=args.view, width=args.width, font=args.font, selection_only=args.selection_only,
-                   content=args.content, media=args.media, appendix=args.appendix, portraits=args.portraits, arms=args.arms,
+                   content=args.content, media=args.media, appendix=args.appendix, appendix_images=args.appendix_images,
+                   portraits=args.portraits, arms=args.arms,
                    compact=args.compact, rounded=args.rounded, diagonal=args.diagonal,
                    junction_dots=args.junction_dots, align_tips=args.align_tips,
                    oldest_at_bottom=args.oldest_at_bottom, mirror=args.mirror,
@@ -158,6 +159,8 @@ def _display(command):
     group.add_argument("--arms", action=argparse.BooleanOptionalAction, default=True,
                        help="Show tagged coats of arms on cards and in the default PDF and SVG exports.")
     group.add_argument("--appendix", action="store_true", help="Append biographies to a detailed tree export.")
+    group.add_argument("--appendix-images", action=argparse.BooleanOptionalAction, default=True,
+                       help="Include linked illustrations in the biography appendix (default).")
     for flag in ("compact", "kinship-colors"):
         group.add_argument("--" + flag, action=argparse.BooleanOptionalAction, default=True)
     for flag in ("rounded", "diagonal", "junction-dots", "align-tips", "oldest-at-bottom", "mirror",

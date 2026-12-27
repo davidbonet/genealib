@@ -53,64 +53,79 @@ function downloadTree(file, filename) {
 function treeProfileFamilies(families, graph) {
   if (!graph) return families;
   const edges = new Set(graph.edges.map(edge => edge.join(',')));
-  return families.filter(({partners, children}, index) => {
+  return families.filter(({partners, children, challenged}, index) => {
+    const members = challenged ? children.concat(challenged) : children;
     if (!partners.length) {
       // These headings name every sibling. Don't expose an omitted child.
-      return graph.people.has('siblings-' + index) && children.every(id => graph.people.has(id));
+      return graph.people.has('siblings-' + index) && members.every(id => graph.people.has(id));
     }
     if (partners.length === 2) {
       if (graph.unions) return graph.unions.has(index);
       const [a,b] = partners;
       if (edges.has([a,b,0].join(',')) || edges.has([b,a,0].join(','))) return true;
     }
-    return children.some(child => partners.every(parent => edges.has([parent,child,1].join(','))));
+    return members.some(child => partners.every(parent => edges.has([parent,child,1].join(','))));
   });
 }
 
-function treeProfiles(drawing, families, graph) {
-  const ids = [
-    ...Array.from(drawing.querySelectorAll('.person[id] .gallery-link'), link => link.hash.slice(1)),
-    ...treeProfileFamilies(families, graph).filter(family => family.notes.length).map(family => family.id)
-  ];
+// Resolve only the people and relationships in the exported drawing.
+function selectedBiographies(drawing, model, graph) {
+  const ids = new Set(Array.from(drawing.querySelectorAll('.person[id] .gallery-link'),
+    link => link.hash.slice('#profile-'.length)));
+  for (const family of treeProfileFamilies(model.families,graph)) ids.add(family.id);
+  return Array.from(ids,id => model.biographies.get(id)).filter(profile => profile?.notes.length);
+}
+
+function treeProfiles(selected, includeImages) {
   const profiles = [];
-  for (const id of new Set(ids)) {
-    const section = document.getElementById(id);
-    if (!section) continue;
+  for (const profile of selected) {
     const blocks = [];
-    for (const element of section.querySelectorAll('p.description')) {
-      const note = element.cloneNode(true);
-      const references = note.querySelector('small');
-      references?.remove();
-      blocks.push({text: note.textContent.trim(), references: references?.textContent.trim()});
+    for (const note of profile.notes) {
+      const figures = [];
+      if (includeImages) for (const item of note.media) {
+        if (!item.url) continue;
+        const url = item.pdf || item.downloadOnly ? null : item.preview || item.url;
+        const caption = [photoTitle(item),item.caption,!item.demo && item.refs.join(' – ')].filter(Boolean).join('\n');
+        const jpeg = url === item.url && attachmentFiles.get(item)?.type === 'image/jpeg';
+        figures.push({url,caption,jpeg});
+      }
+      if (note.attachment && !figures.length) continue;
+      blocks.push({text:note.text,references:note.refs.join(' – '),figures});
     }
-    if (blocks.length) {
-      const title = section.querySelector('summary').textContent;
-      profiles.push({name: id.startsWith('family-') ? uiBeforeName('Family group of ', title) : title, blocks});
-    }
+    if (blocks.length) profiles.push({name:profile.title,blocks});
   }
   return namedPeopleFirst(profiles, profile => profile.name);
 }
 
-function treeImageData(image, url, demo, scan = false) {
+function treeImageData(image, url, demo, scan = false, jpeg = false) {
   // Preserve compressed originals when possible. Very large data URLs can
   // overflow svg2pdf's parser, especially after flattening a cropped photo.
   if (!demo && /^data:image\/(?:jpeg|png);base64,/i.test(url) && url.length <= 2 * 1024 * 1024) return url;
   const {naturalWidth: width, naturalHeight: height} = image;
-  const scale = scan ? 1 : Math.min(1, 768 / Math.max(width, height));
+  // Keep larger, readable JPEGs for local appendix pages. Re-encode them
+  // without metadata and keep the alpha channel of transparent illustrations.
+  const scale = scan ? 1 : Math.min(1, (jpeg ? 1440 : 768) / Math.max(width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
   // Use small JPEGs for the opaque demo portraits. PDF has no native WebP encoding.
   if (demo) return canvas.toDataURL('image/jpeg', scan ? 0.92 : 0.85);
-  return url.startsWith('data:image/jpeg') ? canvas.toDataURL('image/jpeg', 0.9) : canvas.toDataURL('image/png');
+  return jpeg || url.startsWith('data:image/jpeg') ? canvas.toDataURL('image/jpeg', 0.87) : canvas.toDataURL('image/png');
 }
 
-async function prepareTreeImages(drawing, includeDescriptions, credits, documents) {
+async function prepareTreeImages(drawing, includeDescriptions, credits, documents, profiles = []) {
   const urls = new Set(Array.from(drawing.querySelectorAll('image'), image => image.getAttribute('href')));
   const arms = new Set(Array.from(drawing.querySelectorAll('image[data-arms]'), image => image.getAttribute('href')));
   if (includeDescriptions) {
     for (const image of drawing.querySelectorAll('.card-info img')) urls.add(image.getAttribute('src'));
+  }
+  const jpegs = new Set();
+  for (const profile of profiles) for (const block of profile.blocks) {
+    for (const figure of block.figures) {
+      if (figure.url) urls.add(figure.url);
+      if (figure.jpeg) jpegs.add(figure.url);
+    }
   }
   const images = new Map();
   for (const url of urls) {
@@ -127,7 +142,7 @@ async function prepareTreeImages(drawing, includeDescriptions, credits, document
     // Heraldry needs transparency around the shield in both PDF and SVG.
     const format = arms.has(url) ? 'PNG' : 'JPEG';
     const credit = credits?.get(url)?.replace(/WebP (thumbnail|document)$/, '$& to ' + format);
-    const data = treeImageData(image, url, Boolean(credit) && !arms.has(url), Boolean(scan));
+    const data = treeImageData(image, url, Boolean(credit) && !arms.has(url), Boolean(scan), jpegs.has(url));
     images.set(url, {data, credit, width: image.naturalWidth, height: image.naturalHeight});
   }
   return images;
@@ -223,6 +238,7 @@ function vectorizeDisclosures(drawing, layoutDisclosures, images, fontFamily) {
       // Measure the export copy without viewer controls. Keep the hidden summary
       // in place so the browser doesn't create a default disclosure heading.
       for (const action of details.querySelectorAll('.card-action')) action.hidden = true;
+      for (const row of details.querySelectorAll('.illustrated-note.folded')) row.classList.remove('folded');
       details.open = true;
       if (fontFamily) details.style.fontFamily = fontFamily;
       for (const img of details.querySelectorAll('img[src]')) {
@@ -367,7 +383,7 @@ function treeCardLines(text, context, limit, keepParentheses = false) {
     .map(line => ({text:line, width:measure(line)}));
 }
 
-function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth) {
+function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth, images) {
   const gap = 34;
   const columns = Math.min(profiles.length, Math.max(1, Math.floor((width - 22) / (columnWidth + gap))));
   const left = (width - columns * columnWidth - (columns - 1) * gap) / 2;
@@ -401,6 +417,18 @@ function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth) {
       for (const block of profile.blocks) {
         paragraph(block.text, 14, 20, '#253b32');
         paragraph(block.references, 12, 17, '#526659');
+        for (const figure of block.figures || []) {
+          const picture = images?.get(figure.url);
+          if (picture) {
+            const scale = Math.min(1,(columnWidth-12)/picture.width,515/picture.height);
+            const width = picture.width*scale, height = picture.height*scale;
+            drawing.append(treeSvgElement('image', {x:x+(columnWidth-12-width)/2,
+              y, width, height, href:picture.data}));
+            y += height + 17;
+          }
+          paragraph(figure.caption,12,17,'#526659');
+          y += 8;
+        }
         y += 8;
       }
       bottoms[column] = y + 22;
@@ -477,8 +505,10 @@ function treeExportDrawing(source, images, legend, family, profiles = []) {
   if (entries) {
     const key = treeSvgElement('g', {class: 'export-kinship-legend',
       transform: 'translate(' + legendX + ' ' + legendY + ')'});
-    for (const {text, color, swatchX, x, y} of entries) {
-      if (color) key.append(treeSvgElement('rect', {x: swatchX, y: y - 7, width: 17, height: 5, rx: 2, fill: color}));
+    for (const {text, color, swatchX, x, y, dashed} of entries) {
+      if (dashed) key.append(treeSvgElement('line',{x1:swatchX,x2:swatchX+17,y1:y-5,y2:y-5,
+        stroke:color,'stroke-width':3,'stroke-dasharray':'4 2.5'}));
+      else if (color) key.append(treeSvgElement('rect', {x: swatchX, y: y - 7, width: 17, height: 5, rx: 2, fill: color}));
       key.append(treeSvgElement('text', {x, y, 'font-size': 13, fill: color ? '#24392c' : '#526659'}, text));
     }
     drawing.append(key);
@@ -487,7 +517,7 @@ function treeExportDrawing(source, images, legend, family, profiles = []) {
   copyTreeVectors(source, diagram, images);
   drawing.append(diagram);
   if (profiles.length) {
-    const totalHeight = appendTreeSvgProfiles(drawing, width, height + 45, profiles, columnWidth);
+    const totalHeight = appendTreeSvgProfiles(drawing, width, height + 45, profiles, columnWidth, images);
     drawing.setAttribute('viewBox', '0 0 ' + width + ' ' + totalHeight);
     drawing.setAttribute('height', totalHeight);
     background.setAttribute('height', totalHeight);

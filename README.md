@@ -279,7 +279,7 @@ Search for `Calliope` or `Καλλιόπη` to open one card for all nine Muses.
 
 To see the family at the heart of the Labyrinth story, type `Pasiphae` in **Find a person** and select **Pasiphaë**. Click **Descendants** to see her two children in this tree, Ariadne and the Minotaur. Then turn on **Show partners** and click **Fit branch** to see all seven figures.
 
-Names are available in all five languages. The stories are in English and Greek and include violence and incest. The diagram follows one version of each lineage. The notes describe alternatives, marked with `STAT CHALLENGED` in the file so they do not count toward kinship. [Sources and image credits](examples/mythology/CREDITS.md)
+Names are available in all five languages. The stories are in English and Greek and include violence and incest. Red dashed lines show alternative parentage recorded with `STAT CHALLENGED`. The notes explain the different accounts. Genealib excludes these alternatives from kinship calculations. [Sources and image credits](examples/mythology/CREDITS.md)
 
 ### Explore the Kennedy family
 
@@ -415,7 +415,7 @@ Leo’s father and Ruth’s mother are siblings, so Leo and Ruth are first cousi
 - Drop one or more UTF-8 `.ged` or `.gedcom` files together, or select them with **Choose files**. The importer understands common GEDCOM 7.0, 5.5.1 and 5.5 records. Unzip compressed exports and convert older encodings to UTF-8 first.
 - For photos and documents, use **Open folder** with the GEDCOM files and their linked media. Relative paths are resolved from each GEDCOM file’s own directory, including subfolders. For a flat selection, include the files together and use unique filenames. Ambiguous filenames stay unavailable. External links and absolute paths are never fetched.
 - Genealib displays JPEG, PNG, WebP and GIF images. You can open a linked PDF in a separate tab or download it. Word and Excel files (DOC, DOCX, XLS, XLSX), HEIC, JPEG 2000 (JP2), JSON and ZIP originals are available for download only. An `OBJE` record can include both an original and a PDF or image for reading.
-- Attach an `OBJE` to a citation to show the page that supports a specific event. When an event citation has no attachment, Genealib also checks its source record. On the source’s `OBJE` link, use `_GENEALIB_ROLE REFERENCE` for material that should appear only when linked explicitly. Use `_GENEALIB_ROLE DOCUMENT` on a scan to keep it in the gallery and out of the portrait slots. An explicit `CROP` on a portrait link can still select a face from the scan.
+- Attach an `OBJE` to a citation to show the page that supports a specific event. When an event citation has no attachment, Genealib also checks its source record. On the source’s `OBJE` link, use `_GENEALIB_ROLE REFERENCE` for material that should appear only when linked explicitly. Use `_GENEALIB_ROLE DOCUMENT` on a scan to display it in the biography and keep the portrait slots available. An explicit `CROP` on a portrait link can still select a face from the scan.
 - Use **Close tree** to clear the current session and choose another file. The viewer keeps navigation in memory. It does not edit your files or store your tree in the browser.
 
 ### Use one group photo on several cards
@@ -460,6 +460,10 @@ Measure in pixels from the top left of the original image. `LEFT` counts to the 
 For your own photo, change `FILE` and the coordinates, then use **Open folder** to load the GEDCOM and the photo together. Add more `1 OBJE` links to show up to three photos on a card. Anyone who can open the photo can see the whole image, including people outside the crop.
 
 ### Add a scan to a biography or marriage
+
+Open **Details** on a person’s card for the illustrated biography. **Full biography** opens the same passages in a wider view. Select an image to enlarge it. **Show more** reveals the rest of a group of more than four attachments on a card.
+
+A page linked in several places appears with the note that cites it first. Otherwise it appears with its event. Extra photos and other documents follow the passages. Distinct crops and captions stay separate. These rules work with any folder layout.
 
 Put an image link under a note’s source citation (`NOTE → SOUR → OBJE`) to illustrate that paragraph. Add another `3 OBJE` under the same citation for a second image. To show a document between two partners, link it directly to `MARR` in their family record.
 
@@ -535,6 +539,8 @@ Select a card or search for a name. Drag to pan and use the zoom controls to cha
 **Compare two people** shows relationships and common ancestors. The paternal and maternal line controls follow unambiguous recorded parent roles. Kinship colors and expected shared DNA are estimates derived from the recorded relationships. Adoptive links are excluded from birth lineage calculations. If a person is also a biological relative, that separate path still contributes to the estimate.
 
 Trees and diagram exports show each person once, with solid lines to both birth and adoptive families. The chromosome buttons always follow birth lines.
+
+In the private tree, a **red dashed line** marks uncertain parentage. To record it, add `2 STAT CHALLENGED` under the child’s `1 FAMC` link. When only one sibling has uncertain parentage, only the branch to that child is dashed. These links appear in diagrams and stay out of relationship comparisons and DNA estimates. `STAT DISPROVEN` links remain hidden.
 
 When separate records identify a child's birth parents without a recorded partnership, their lines meet below the parents. One centered line leads to the child or to a bar shared by siblings. This works in all three layouts, whether the records come from one file or several. The original family records stay separate.
 
@@ -677,9 +683,9 @@ Use **Font** beside **Tree width** to choose Arial, Georgia, Times New Roman or 
 
 SVG keeps text editable. You can search and select PDF text with any font. For custom fonts, Genealib pairs each high-resolution label image with a searchable text layer. The font choice also applies to **Tree by family (one page)**. **One page per family** and **Book of biographies** keep their own typography.
 
-PDF, SVG and PNG default to **As shown**. They include the portraits and shields visible on the cards. Choose **Tree only** to omit images, **Tree with portraits** for portraits without shields, or **Portraits and biographies** to include both kinds of images and the biographies.
+PDF, SVG and PNG default to **As shown**. They include the portraits and shields visible on the cards. Choose **Tree only** to omit images from the diagram, **Tree with portraits** for portraits without shields, or **Portraits and biographies** to include both kinds of images and the biographies.
 
-Open **Save as** and choose **PDF**, **SVG**, **PNG (350 dpi)** or **HTML**. In **Detailed** view with **As shown** or **Tree only** selected, you can check **Append biographies** before choosing **PDF**, **SVG** or **PNG** to include profiles and notes below the tree. This checkbox starts off and does not affect **Print PDF**. The kinship legend aligns with the leftmost card on screen and in all three formats. It sits above the tree by default and below it when **Oldest at bottom** is on. Check the selection, filename and contents before sharing.
+Open **Save as** and choose **PDF**, **SVG**, **PNG (350 dpi)** or **HTML**. In **Detailed** view with **As shown** or **Tree only** selected, you can check **Append biographies** before choosing **PDF**, **SVG** or **PNG** to include profiles and notes below the tree. The appendix starts off and does not affect **Print PDF**. With linked media available, **Include images and documents** starts on. Clear it for a text-only appendix. The appendix can include images even with **Tree only** selected. Both illustrated exports include the images behind **Show more**. The kinship legend aligns with the leftmost card on screen and in all three formats. It sits above the tree by default and below it when **Oldest at bottom** is on. Check the selection, filename and contents before sharing.
 
 ### Create a graphic
 

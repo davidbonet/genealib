@@ -14,10 +14,20 @@ function lineageDiagram(tree, graph) {
   return {graph:birthGraph, ...diagramFamilies(tree, birthGraph)};
 }
 
-function diagramFamilies(tree, birthGraph = null) {
+function diagramFamilies(tree, birthGraph = null, includeChallenged = !birthGraph) {
   // Preserve family indices for union facts. A child linked to just one
   // partner gets a separate descent from that adult, even with partners on.
   const singles = new Map(), parentGroups = new Map();
+  function connect(child, parents, partners, members) {
+    if (!parentGroups.has(child)) parentGroups.set(child,[]);
+    parentGroups.get(child).push(parents);
+    if (parents.length === partners.length) members.push(child);
+    else {
+      const [parent] = parents;
+      if (!singles.has(parent)) singles.set(parent,new Set());
+      singles.get(parent).add(child);
+    }
+  }
   const families = tree.families.map(({partners,children,parentSets}, index) => {
     const members = [];
     for (const child of children) {
@@ -28,17 +38,33 @@ function diagramFamilies(tree, birthGraph = null) {
       let parents = parentSets?.[child] || partners;
       if (birthGraph) parents = parents.filter(id => birthGraph.birthParents.get(child)?.includes(id));
       if (!parents.length) continue;
-      if (!parentGroups.has(child)) parentGroups.set(child,[]);
-      parentGroups.get(child).push(parents);
-      if (parents.length === partners.length) members.push(child);
-      else {
-        const [parent] = parents;
-        if (!singles.has(parent)) singles.set(parent,new Set());
-        singles.get(parent).add(child);
-      }
+      connect(child,parents,partners,members);
     }
     return [partners,members];
   });
+  // The drawing can follow a challenged FAMC. Never add it to the
+  // relationship graph used for kinship, comparisons or DNA paths.
+  const challenged = new Map();
+  if (includeChallenged) for (const [index, family] of tree.families.entries()) {
+    if (!family.challenged) continue;
+    const [partners, members] = families[index];
+    for (const child of family.challenged) {
+      // An alternative couple can share one already established parent.
+      // Draw just the new link in that case, preserving the proven stroke.
+      const groups = parentGroups.get(child) || [];
+      const parents = partners.filter(id => !groups.some(group => group.includes(id)));
+      if (partners.length && !parents.length) continue;
+      if (!challenged.has(child)) challenged.set(child,new Set());
+      const links = challenged.get(child);
+      if (!partners.length) {
+        links.add('siblings-' + index);
+        members.push(child);
+        continue;
+      }
+      for (const parent of parents) links.add(parent);
+      connect(child,parents,partners,members);
+    }
+  }
   for (const [parent,children] of singles) families.push([[parent],[...children]]);
   // Two one-parent records can supply complementary birth links. Join
   // their descents only in the drawing. The original families still
@@ -52,7 +78,7 @@ function diagramFamilies(tree, birthGraph = null) {
     const rest = groups.filter(group => group.length !== 1 || ![father,mother].includes(group[0]));
     parentGroups.set(id,[[father,mother],...rest]);
   }
-  return {families, parentGroups};
+  return {families, parentGroups, challenged};
 }
 
 function makeKinshipGraph(links, stepParentLinks = [], parentRoles = () => undefined, relations = null) {
@@ -298,15 +324,17 @@ function parentPaths(path) {
 }
 
 function* sharedAncestryPaths(first, second, graph, labelsOnly, excluded, limit = Infinity) {
-  const start = node => ({node, order:'', trail:[], depth:0, lastStep:0});
   if (first.cyclic || second.cyclic) {
+    const start = node => ({node, order:'', trail:[], depth:0, lastStep:0});
     // Inconsistent or circular family records have no topological order.
     function expand(index) {
       const paths = new Map(), pending = [start(index.start)];
+      let count = 0;
       for (const path of pending) {
         const id = path.node.id;
         if (!paths.has(id)) paths.set(id, []);
         paths.get(id).push(path);
+        if (++count > limit && Number.isFinite(limit)) throw new RangeError('Too many ancestry paths');
         pending.push(...parentPaths(path));
       }
       return paths;
@@ -314,92 +342,237 @@ function* sharedAncestryPaths(first, second, graph, labelsOnly, excluded, limit 
     const a = expand(first), b = expand(second);
     if (first.start.id !== second.start.id && a.get(second.start.id)?.some(p => !p.kind)
       && b.get(first.start.id)?.some(p => !p.kind)) return;
+    let yielded = 0;
     for (const [id, paths] of a) {
       for (const left of paths) for (const right of b.get(id) || []) {
-        if (!left.trail.some(p => right.trail.includes(p))) yield [id, left, right];
+        if (!left.trail.some(p => right.trail.includes(p))) {
+          if (yielded++ >= limit) throw new RangeError('Too many ancestry paths');
+          yield [id, left, right];
+        }
       }
     }
     return;
   }
 
+  const lang = viewerLanguage;
+  const checkSex = labelsOnly && (lang === 'es' || lang === 'ca' || lang === 'el');
+  const ZERO = 1n << 64n;
+  const SELF_MEET = {
+    min:0, max:0, minA:Infinity, maxA:-Infinity, minB:Infinity, maxB:-Infinity,
+    mask:ZERO, maskA:0n, maskB:0n, stayA:true, stayB:true
+  };
+
   // Cache which pairs can meet before expanding paths. This avoids traversing
   // the same unrelated branch thousands of times after repeated intermarriages.
   const reachable = new Map();
   function meeting(a, b) {
-    if (a.id === b.id) return [0,0];
+    if (a.id === b.id) return SELF_MEET;
     if (!a.height && !b.height) return null;
-    if (!reachable.has(a)) reachable.set(a, new Map());
-    const known = reachable.get(a);
-    if (!known.has(b)) {
-      const left = a.height >= b.height;
-      // Bound the possible generation differences at the first meeting.
-      // Some languages need this range to choose a relative's sex.
-      let min = Infinity, max = -Infinity;
-      for (const {parent,steps} of (left ? a : b).parents) {
-        const range = left ? meeting(parent,b) : meeting(a,parent);
-        if (!range) continue;
-        const shift = left ? steps : -steps;
-        min = Math.min(min, range[0] + shift);
-        max = Math.max(max, range[1] + shift);
-        if (!labelsOnly) break;
+    let known = reachable.get(a);
+    if (!known) reachable.set(a, known = new Map());
+    let res = known.get(b);
+    if (res !== undefined) return res;
+    const left = a.height >= b.height;
+    let min = Infinity, max = -Infinity;
+    let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+    let mask = 0n, maskA = 0n, maskB = 0n;
+    let stayA = false, stayB = false;
+    for (const {parent,steps} of (left ? a : b).parents) {
+      const r = left ? meeting(parent,b) : meeting(a,parent);
+      if (!r) continue;
+      if (!labelsOnly) {
+        known.set(b, SELF_MEET);
+        return SELF_MEET;
       }
-      known.set(b, min === Infinity ? null : [min,max]);
+      const shift = left ? steps : -steps;
+      if (r.min + shift < min) min = r.min + shift;
+      if (r.max + shift > max) max = r.max + shift;
+      const canMask = checkSex && min > -60 && max < 60;
+      const bigSteps = canMask ? BigInt(steps) : 0n;
+      if (left) {
+        if (r.stayB) stayB = true;
+        if (r.min + shift < minA) minA = r.min + shift;
+        if (r.max + shift > maxA) maxA = r.max + shift;
+        if (r.minB < Infinity) {
+          if (r.minB + shift < minB) minB = r.minB + shift;
+          if (r.maxB + shift > maxB) maxB = r.maxB + shift;
+        }
+        if (canMask) {
+          const shifted = r.mask << bigSteps;
+          mask |= shifted;
+          maskA |= shifted;
+          if (r.maskB) maskB |= r.maskB << bigSteps;
+        }
+      } else {
+        if (r.stayA) stayA = true;
+        if (r.min + shift < minB) minB = r.min + shift;
+        if (r.max + shift > maxB) maxB = r.max + shift;
+        if (r.minA < Infinity) {
+          if (r.minA + shift < minA) minA = r.minA + shift;
+          if (r.maxA + shift > maxA) maxA = r.maxA + shift;
+        }
+        if (canMask) {
+          const shifted = r.mask >> bigSteps;
+          mask |= shifted;
+          maskB |= shifted;
+          if (r.maskA) maskA |= r.maskA >> bigSteps;
+        }
+      }
     }
-    return known.get(b);
+    res = min === Infinity ? null : {min, max, minA, maxA, minB, maxB, mask, maskA, maskB, stayA, stayB};
+    known.set(b, res);
+    return res;
+  }
+
+  const sexCache = new Map();
+  function sexBit(id) {
+    let bit = sexCache.get(id);
+    if (bit === undefined) {
+      const sex = graph.parentRoles(id)?.sex;
+      bit = sex === 'M' ? 1 : sex === 'F' ? 2 : 4;
+      sexCache.set(id, bit);
+    }
+    return bit;
+  }
+
+  const secondIds = new Map([['', 0]]);
+  const waitIds = new Map([['', 0]]);
+  const kindIds = {undefined:0, '':0, parent:1, adoptive:2, step:3, foster:4};
+  function idCode(map, value) {
+    let code = map.get(value);
+    if (code === undefined) {
+      code = map.size;
+      map.set(value, code);
+    }
+    return code;
   }
 
   // Labels depend on where the paths meet, depths, the reference
   // person's parental side and the children immediately below the meeting.
   // Cache equivalent pairs even after both paths start moving.
   const prefixes = new Map();
-  function repeated(left, right, advanceLeft, range) {
+  const nodeStride = Math.max(second.start.order + 1, 65536);
+  function repeated(left, right, advanceLeft, r) {
     const waiting = advanceLeft ? right : left;
-    const key = [left.node.order, right.node.order, left.depth, right.depth,
-      left.trail.length, right.trail.length, left.trail[1], left.kind, right.kind,
-      waiting.trail.at(-1), waiting.lastStep,
-      excluded && (left.trail.includes(excluded) || right.trail.includes(excluded))].join(',');
-    let seen = prefixes.get(key);
+    const canStay = advanceLeft ? r.stayB : r.stayA;
+    const waitId = canStay ? waiting.lastId : '';
+    const waitStep = canStay ? waiting.lastStep : 0;
+    const sId = idCode(secondIds, left.secondId);
+    const wId = canStay ? idCode(waitIds, waitId) : 0;
+    const pairKey = left.node.order * nodeStride + right.node.order;
+    let bucket = prefixes.get(pairKey);
+    if (!bucket) prefixes.set(pairKey, bucket = new Map());
+    const hasExcl = excluded && (left.hasExcluded || right.hasExcluded) ? 1 : 0;
+    let stateKey;
+    if (left.depth < 128 && right.depth < 128 && sId < 256 && wId < 4096) {
+      const flags = left.depth | (right.depth << 7) | ((left.depth === left.len ? 1 : 0) << 14) |
+        ((right.depth === right.len ? 1 : 0) << 15) | ((kindIds[left.kind] || 0) << 16) |
+        ((kindIds[right.kind] || 0) << 19) | (waitStep << 22) | (hasExcl << 24);
+      stateKey = flags + (sId + wId * 256) * 33554432;
+    } else {
+      stateKey = [left.depth, right.depth, left.len, right.len, left.secondId,
+        left.kind, right.kind, waitId, waitStep, hasExcl].join(',');
+    }
+    if (!checkSex) {
+      if (bucket.has(stateKey)) return true;
+      bucket.set(stateKey, true);
+      return false;
+    }
+    let seen = bucket.get(stateKey);
     let changed = !seen;
-    if (!seen) prefixes.set(key, seen = []);
+    if (!seen) bucket.set(stateKey, seen = []);
     // A Spanish, Catalan or Greek label can depend on the sex of one intermediate
     // relative. Keep an example of each possible sex at every generation.
-    const diff = left.depth - right.depth;
-    for (let gap = diff + range[0]; gap <= diff + range[1]; gap++) {
-      const path = gap > 0 ? left : right, i = Math.abs(gap);
-      if (!gap || path.depth !== path.trail.length || i >= path.trail.length) continue;
-      const slot = 2*i + Number(gap < 0);
-      const sex = graph.parentRoles(path.trail[i])?.sex;
-      const bit = sex === 'M' ? 1 : sex === 'F' ? 2 : 4;
-      if (!(seen[slot] & bit)) {
-        seen[slot] |= bit;
-        changed = true;
+    const lo = !left.depth ? r.minA : !right.depth ? r.minB : r.min;
+    const hi = !left.depth ? r.maxA : !right.depth ? r.maxB : r.max;
+    if (lo <= hi) {
+      const diff = left.depth - right.depth;
+      const useMask = r.min > -60 && r.max < 60;
+      const shiftMask = useMask ? (!left.depth ? r.maskA : !right.depth ? r.maskB : r.mask) : 0n;
+      for (let s = lo; s <= hi; s++) {
+        if (useMask && !((shiftMask >> BigInt(s + 64)) & 1n)) continue;
+        const gap = diff + s;
+        if (!gap) continue;
+        const path = gap > 0 ? left : right, i = gap > 0 ? gap : -gap;
+        if (path.depth !== path.len || i >= path.len) continue;
+        const slot = 2*i + Number(gap < 0);
+        const bit = path.sexBits[i];
+        if (!(seen[slot] & bit)) {
+          seen[slot] |= bit;
+          changed = true;
+        }
       }
     }
     return !changed;
   }
 
+  function toTrail(path) {
+    const trail = new Array(path.len);
+    let cur = path;
+    for (let i = path.len - 1; i >= 0; i--) {
+      trail[i] = cur.lastId;
+      cur = cur.prev;
+    }
+    return trail;
+  }
+  function toOrder(path) {
+    const chars = new Array(path.len);
+    let cur = path;
+    for (let i = path.len - 1; i >= 0; i--) {
+      chars[i] = cur.stepOrder;
+      cur = cur.prev;
+    }
+    return chars.join('');
+  }
+  const makeStart = node => ({
+    node, prev:null, stepOrder:'', lastId:'', secondId:'',
+    len:0, depth:0, lastStep:0, kind:undefined, hasExcluded:false,
+    sexBits:checkSex ? [] : null
+  });
+  function stepPaths(path) {
+    const next = [];
+    const curId = path.node.id;
+    const nextLen = path.len + 1;
+    const secondId = path.len === 1 ? curId : path.secondId;
+    const hasExcluded = path.hasExcluded || (excluded !== undefined && curId === excluded);
+    const sexBits = checkSex ? [...path.sexBits, sexBit(curId)] : null;
+    for (const {parent, steps, kind, order} of path.node.parents) {
+      if (kind && path.kind && !(familyLine(kind) && familyLine(path.kind))) continue;
+      next.push({
+        node:parent, prev:path, stepOrder:order, lastId:curId, secondId,
+        len:nextLen, depth:path.depth + steps, lastStep:steps,
+        kind:kind === 'adoptive' ? kind : path.kind || kind,
+        hasExcluded, sexBits
+      });
+    }
+    return next;
+  }
+
   // Advance only the higher side. Once two paths meet, every older ancestor
   // would repeat that meeting. Other branches can still meet independently.
-  const matches = [];
-  const pending = [[start(first.start), start(second.start)]];
+  const rawMatches = [];
+  const pending = [[makeStart(first.start), makeStart(second.start)]];
   while (pending.length) {
     const [left, right] = pending.pop();
     if (left.node.id === right.node.id) {
-      if (matches.length >= limit) throw new RangeError('Too many ancestry paths');
-      matches.push([left.node.id, left, right]);
+      if (rawMatches.length >= limit) throw new RangeError('Too many ancestry paths');
+      rawMatches.push([left.node.id, left, right]);
       continue;
     }
     const range = meeting(left.node, right.node);
     if (!range) continue;
     const advanceLeft = left.node.height >= right.node.height;
-    const active = advanceLeft ? left : right;
     if (labelsOnly && repeated(left,right,advanceLeft,range)) continue;
-    const next = parentPaths(active);
+    const next = stepPaths(advanceLeft ? left : right);
     for (let i = next.length - 1; i >= 0; i--) {
       pending.push(advanceLeft ? [next[i], right] : [left, next[i]]);
     }
   }
 
+  const matches = rawMatches.map(([id, l, r]) => [id,
+    {node:l.node, order:toOrder(l), trail:toTrail(l), depth:l.depth, lastStep:l.lastStep, kind:l.kind},
+    {node:r.node, order:toOrder(r), trail:toTrail(r), depth:r.depth, lastStep:r.lastStep, kind:r.kind}
+  ]);
   // Match the original breadth-first order for equally close relationships:
   // first common ancestor, then the order of parent links on either side.
   const compare = (a, b) => a.order.length - b.order.length || (a.order < b.order ? -1 : a.order > b.order ? 1 : 0);
@@ -415,11 +588,12 @@ function kinshipRoutes(anchor, person, graph, first = ancestryPaths(anchor, grap
     // children below that couple and every input to the displayed term.
     const gap = Math.abs(left.depth - right.depth);
     const path = left.depth > right.depth ? left : right;
-    const intermediate = gap > 0 && gap < path.trail.length && path.depth === path.trail.length
-      && graph.parentRoles(path.trail[gap])?.sex;
-    return JSON.stringify([left.depth,right.depth,kind,left.trail[1],
-      left.trail.at(-1),right.trail.at(-1),left.lastStep,right.lastStep,intermediate,
-      excluded && (left.trail.includes(excluded) || right.trail.includes(excluded))]);
+    const intermediate = (gap > 0 && gap < path.trail.length && path.depth === path.trail.length
+      && graph.parentRoles(path.trail[gap])?.sex) || '';
+    const hasExcl = excluded ? Number(left.trail.includes(excluded) || right.trail.includes(excluded)) : 0;
+    return left.depth + '|' + right.depth + '|' + (kind || '') + '|' + (left.trail[1] || '') + '|' +
+      (left.trail.at(-1) || '') + '|' + (right.trail.at(-1) || '') + '|' +
+      left.lastStep + '|' + right.lastStep + '|' + intermediate + '|' + hasExcl;
   }
   for (const [id, left, right] of sharedAncestryPaths(first, second, graph, labelsOnly, excluded, limit)) {
     const family = familyLine(left.kind) && familyLine(right.kind);
@@ -458,7 +632,7 @@ function kinshipRoutes(anchor, person, graph, first = ancestryPaths(anchor, grap
   for (const route of cousins) {
     const key = route.up + ',' + route.down;
     if (!groups.has(key)) groups.set(key, new Map());
-    const pair = JSON.stringify([route.first.at(-1),route.second.at(-1)]);
+    const pair = route.first.at(-1) + '|' + route.second.at(-1);
     groups.get(key).set(pair,route);
   }
   for (const route of cousins) {
@@ -559,87 +733,269 @@ function kinshipCardIndex(anchor, graph) {
   // Use the same parent-before-child order as the DNA calculation. A
   // cycle leaves part of the graph unordered.
   if (graph.birthOrder.length !== graph.birthParents.size) return;
-  const ids = [null, ...graph.birthOrder];
+  const siblingGroups = [];
+  const siblingSeen = new Set();
+  for (const links of graph.parents.values()) {
+    for (const [p, n] of links) {
+      if (n === 1 && p.startsWith('siblings-') && !siblingSeen.has(p)) {
+        siblingSeen.add(p);
+        siblingGroups.push(p);
+      }
+    }
+  }
+  const ids = [null, ...siblingGroups, ...graph.birthOrder];
   const index = new Map(ids.map((id,i) => [id,i]));
-  const parents = ids.map(id => (graph.birthParents.get(id) || []).map(p => index.get(p)));
+  const parents = ids.map(id => {
+    if (!id || id.startsWith('siblings-')) return [];
+    const bp = graph.birthParents.get(id) || [];
+    if (bp.length) return bp.map(p => index.get(p));
+    const raw = graph.parents.get(id) || [];
+    if (raw.length === 1 && raw[0][1] === 1 && raw[0][0].startsWith('siblings-')) return [index.get(raw[0][0])];
+    return [];
+  });
   // Shortcuts and mixed parentage need the full path rules. Limit that
   // fallback to the affected lines, even when several trees are combined.
   // Step paths are discarded when a birth route exists, except for
   // immediate step-parents and stepchildren (handled below).
-  const complex = new Set();
+  const complex = new Set(), hasStep = new Set();
   for (const [id,links] of graph.parents) {
-    if (links.length !== parents[index.get(id)]?.length || links.length > 2
-      || links.some(([p,n]) => n !== 1 || !graph.birthParents.get(id).includes(p))) complex.add(id);
+    const mapped = parents[index.get(id)];
+    if (!mapped || links.length !== mapped.length || links.length > 2
+      || links.some(([p,n]) => n !== 1 || !mapped.includes(index.get(p)))) complex.add(id);
   }
   for (const [id,links] of graph.familyParents) {
-    for (const kind of links.values()) if (kind !== 'step') complex.add(id);
+    for (const kind of links.values()) {
+      if (kind !== 'step') complex.add(id);
+      else hasStep.add(id);
+    }
   }
   for (const id of complex) {
     for (const [child] of graph.children.get(id) || []) complex.add(child);
     for (const child of graph.familyChildren.get(id) || []) complex.add(child);
   }
-  const heights = [];
-  for (const group of parents) heights.push(group.length ? 1 + Math.max(...group.map(p => heights[p])) : 0);
+  for (const id of hasStep) {
+    for (const [child] of graph.children.get(id) || []) hasStep.add(child);
+    for (const child of graph.familyChildren.get(id) || []) hasStep.add(child);
+  }
+  const heights = [0];
+  const sigLo = new Uint32Array(ids.length), sigHi = new Uint32Array(ids.length);
+  for (let i = 1; i < ids.length; i++) {
+    const group = parents[i];
+    if (!group.length) {
+      heights.push(0);
+      const bit = i & 63;
+      if (bit < 32) sigLo[i] = 1 << bit;
+      else sigHi[i] = 1 << (bit - 32);
+    } else {
+      let h = 0, lo = 0, hi = 0;
+      for (const p of group) {
+        if (heights[p] + 1 > h) h = heights[p] + 1;
+        lo |= sigLo[p];
+        hi |= sigHi[p];
+      }
+      heights.push(h);
+      sigLo[i] = lo;
+      sigHi[i] = hi;
+    }
+  }
+  // Index full-graph ancestors and exact per-anchor reachability so
+  // unrelated pairs and non-matching step branches prune with zero collisions.
+  const allIds = [null], allIndex = new Map();
+  const birthParentsAll = [[]], famParentsAll = [[]];
+  const birthChildrenAll = [[]], famChildrenAll = [[]];
+  function ensureAllNode(id) {
+    let idx = allIndex.get(id);
+    if (idx === undefined) {
+      idx = allIds.length;
+      allIds.push(id);
+      allIndex.set(id, idx);
+      birthParentsAll.push([]);
+      famParentsAll.push([]);
+      birthChildrenAll.push([]);
+      famChildrenAll.push([]);
+    }
+    return idx;
+  }
+  for (const [childId, links] of graph.parents) {
+    const c = ensureAllNode(childId);
+    for (const [parentId, steps] of links) {
+      if (steps === 2 && hasIntermediateParent(graph, parentId, childId)) continue;
+      const p = ensureAllNode(parentId);
+      birthParentsAll[c].push(p);
+      birthChildrenAll[p].push(c);
+    }
+  }
+  for (const [childId, links] of graph.familyParents) {
+    const c = ensureAllNode(childId);
+    for (const [parentId, kind] of links) {
+      if (kind === 'unspecified' || kind === 'surrogate') continue;
+      const p = ensureAllNode(parentId);
+      famParentsAll[c].push(p);
+      famChildrenAll[p].push(c);
+    }
+  }
+  const remAll = new Int32Array(allIds.length);
+  const topoAll = [];
+  for (let i = 1; i < allIds.length; i++) {
+    remAll[i] = birthParentsAll[i].length + famParentsAll[i].length;
+    if (!remAll[i]) topoAll.push(i);
+  }
+  const fullHeights = new Int32Array(allIds.length);
+  for (let head = 0; head < topoAll.length; head++) {
+    const p = topoAll[head], nextH = fullHeights[p] + 1;
+    for (const list of [birthChildrenAll[p], famChildrenAll[p]]) {
+      for (let k = 0; k < list.length; k++) {
+        const c = list[k];
+        if (nextH > fullHeights[c]) fullHeights[c] = nextH;
+        if (--remAll[c] === 0) topoAll.push(c);
+      }
+    }
+  }
+  const allAcyclic = topoAll.length === allIds.length - 1;
+  const reachCache = new Map();
+  function reachFor(a) {
+    let state = reachCache.get(a);
+    if (state !== undefined) return state;
+    const ai = allIndex.get(a);
+    if (!ai) {
+      reachCache.set(a, null);
+      return null;
+    }
+    const anc = new Uint8Array(allIds.length);
+    anc[ai] = 1;
+    const upQueue = [ai];
+    for (let head = 0; head < upQueue.length; head++) {
+      const u = upQueue[head], bits = anc[u];
+      const bps = birthParentsAll[u];
+      for (let k = 0; k < bps.length; k++) {
+        const p = bps[k], next = anc[p] | bits;
+        if (next !== anc[p]) { anc[p] = next; upQueue.push(p); }
+      }
+      const fps = famParentsAll[u];
+      for (let k = 0; k < fps.length; k++) {
+        const p = fps[k], next = anc[p] | 2;
+        if (next !== anc[p]) { anc[p] = next; upQueue.push(p); }
+      }
+    }
+    state = new Uint8Array(allIds.length);
+    const downQueue = [];
+    for (let i = 0; i < upQueue.length; i++) {
+      const u = upQueue[i];
+      state[u] = anc[u];
+      downQueue.push(u);
+    }
+    for (let head = 0; head < downQueue.length; head++) {
+      const u = downQueue[head], bits = state[u];
+      const bcs = birthChildrenAll[u];
+      for (let k = 0; k < bcs.length; k++) {
+        const c = bcs[k], next = state[c] | bits;
+        if (next !== state[c]) { state[c] = next; downQueue.push(c); }
+      }
+      const fcs = famChildrenAll[u];
+      for (let k = 0; k < fcs.length; k++) {
+        const c = fcs[k], next = state[c] | 2;
+        if (next !== state[c]) { state[c] = next; downQueue.push(c); }
+      }
+    }
+    reachCache.set(a, state);
+    return state;
+  }
+  // Collapse the two children below a meeting into their shared ancestral
+  // couple as soon as both sides have stepped at least once.
+  const forks = [null];
+  const forkByPair = new Map(), forkIdByShape = new Map();
+  function forkFor(leftIdx, rightIdx) {
+    const pair = leftIdx * ids.length + rightIdx;
+    let id = forkByPair.get(pair);
+    if (id !== undefined) return id;
+    const left = parents[leftIdx], right = parents[rightIdx];
+    const [x,y] = left.filter(p => right.includes(p)).sort((a,b) => a-b);
+    const half = !y && left.length === 2 && right.length === 2;
+    const shapeKey = (x * ids.length + (y || 0)) * 2 + Number(half);
+    id = forkIdByShape.get(shapeKey);
+    if (id === undefined) {
+      id = forks.length;
+      forks.push({x, y, half, id});
+      forkIdByShape.set(shapeKey, id);
+    }
+    forkByPair.set(pair, id);
+    return id;
+  }
   // Pack each result into one exact integer. The low two digits in base H
-  // are the generation counts. Above them keep the children just below the
-  // meeting, then the reference person's parental side.
+  // are the generation counts. Above them keep the active child or fork ID,
+  // then the reference person's parental side.
   const N = ids.length, H = 1 + heights.reduce((a,b) => Math.max(a,b),0);
-  const stride = H*H, sideStride = N*N*stride;
+  const stride = H*H, maxPayload = 4*N, sideStride = maxPayload*stride;
   if (!Number.isSafeInteger(3*sideStride)) return;
   const root = index.get(anchor), roles = graph.parentRoles(anchor);
+  const fatherIdx = roles?.father ? index.get(roles.father) : -1;
+  const motherIdx = roles?.mother ? index.get(roles.mother) : -1;
+  const EMPTY = [];
   const memo = new Map();
   function meetings(a,b) {
-    if (!a || !b) return [];
+    if (!a || !b) return EMPTY;
     if (a === b) return [0];
+    if (((sigLo[a] & sigLo[b]) | (sigHi[a] & sigHi[b])) === 0) return EMPTY;
     const pair = a*N+b;
-    if (memo.has(pair)) return memo.get(pair);
+    const cached = memo.get(pair);
+    if (cached !== undefined) return cached;
     const advance = heights[a] >= heights[b];
-    const found = new Set();
-    for (const p of parents[advance ? a : b]) {
-      for (const code of advance ? meetings(p,b) : meetings(a,p)) {
-        const up = code % H, down = ((code-up)/H) % H;
-        let next = code + (advance ? 1 : H);
-        if (advance && !up) next += a*N*stride;
-        if (!advance && !down) next += b*stride;
-        if (advance && a === root && up) {
-          if (ids[p] === roles?.father) next += sideStride;
-          else if (ids[p] === roles?.mother) next += 2*sideStride;
+    const ps = parents[advance ? a : b];
+    let found = null;
+    for (let k = 0; k < ps.length; k++) {
+      const p = ps[k];
+      const sub = advance ? meetings(p,b) : meetings(a,p);
+      if (!sub.length) continue;
+      found ??= new Set();
+      const sideAdd = advance && a === root ? (p === fatherIdx ? sideStride : p === motherIdx ? 2*sideStride : 0) : 0;
+      for (let j = 0; j < sub.length; j++) {
+        const code = sub[j];
+        const depths = code % stride, up = depths % H, down = (depths-up)/H;
+        let next;
+        if (advance) {
+          if (!up) {
+            const payload = down ? N + forkFor(a, Math.floor(code/stride) % maxPayload) : a;
+            next = depths + 1 + payload*stride;
+          } else {
+            next = code + 1 + sideAdd;
+          }
+        } else {
+          if (!down) {
+            const sidePart = Math.floor(code/sideStride) * sideStride;
+            const oldPayload = Math.floor((code % sideStride)/stride);
+            const payload = up ? N + forkFor(oldPayload, b) : b;
+            next = sidePart + payload*stride + depths + H;
+          } else {
+            next = code + H;
+          }
         }
         found.add(next);
       }
     }
-    const result = [...found];
+    const result = found ? Array.from(found) : EMPTY;
     memo.set(pair,result);
     return result;
   }
 
-  // The two children determine whether one or both parents are shared.
-  // Different children of the same couple still give one card label.
-  const forks = new Map();
-  function fork(pair) {
-    if (!forks.has(pair)) {
-      const right = parents[pair%N], left = parents[Math.floor(pair/N)];
-      const [x,y] = left.filter(p => right.includes(p)).sort((a,b) => a-b);
-      const half = !y && left.length === 2 && right.length === 2;
-      forks.set(pair,{x,y,half,key:x*N+(y || 0)});
-    }
-    return forks.get(pair);
-  }
-
   function summarize(a,b,affinity) {
+    const reachBits = a === b ? 1 : (allAcyclic ? (reachFor(a)?.[allIndex.get(b) || 0] || 0) : 3);
+    if (!reachBits) return {count:0,targets:null};
     if (complex.has(a) || complex.has(b)) return;
     if (graph.familyParents.get(a)?.has(b) || graph.familyParents.get(b)?.has(a)) return;
     const codes = meetings(index.get(a),index.get(b));
-    if (!codes.length) return;
+    if (!codes.length) {
+      return (reachBits & 2) === 0 ? {count:0,targets:null} : undefined;
+    }
     let distance = Infinity, bestUp = Infinity;
     const targets = new Set(), couples = new Map();
     const groups = new Map();
-    for (const code of codes) {
+    for (let i = 0; i < codes.length; i++) {
+      const code = codes[i];
       const depths = code % stride, up = depths % H, down = (depths-up)/H;
       if (affinity && (affinity.fromAnchor ? !up : !down)) continue;
       const side = Math.floor(code/sideStride);
-      const pair = Math.floor(code/stride) % (N*N);
-      const family = up && down ? fork(pair) : null;
+      const payload = Math.floor((code % sideStride)/stride);
+      const family = up && down ? forks[payload - N] : null;
       if (up+down < distance || (up+down === distance && up < bestUp)) {
         distance = up+down;
         bestUp = up;
@@ -649,37 +1005,86 @@ function kinshipCardIndex(anchor, graph) {
         targets.add(family ? ids[family.x] : up ? b : a);
         if (family?.y) targets.add(ids[family.y]);
       }
-      const key = (family?.key || 0)*stride + depths;
-      const half = !!family?.half;
-      const group = 2*key + Number(half);
-      if (!groups.has(group)) {
-        groups.set(group,{up,down,depths,family,half,sides:new Set()});
+      const group = (family ? family.id : 0)*stride + depths;
+      let entry = groups.get(group);
+      if (!entry) {
+        const half = !!family?.half;
+        entry = {up,down,depths,family,half,sideMask:0,sideCount:0};
+        groups.set(group,entry);
         if (family?.y && up >= 2 && down >= 2) {
-          if (!couples.has(depths)) couples.set(depths,[]);
-          couples.get(depths).push(family);
+          let list = couples.get(depths);
+          if (!list) couples.set(depths, list = []);
+          list.push(family);
         }
       }
-      groups.get(group).sides.add(side);
+      const bit = 1 << side;
+      if (!(entry.sideMask & bit)) {
+        entry.sideMask |= bit;
+        entry.sideCount++;
+      }
     }
     let count = 0;
-    for (const {up,down,depths,family,half,sides} of groups.values()) {
+    for (const {up,down,depths,family,half,sideCount} of groups.values()) {
       // As in kinshipRoutes, two independent couples make double cousins.
       // Only those labels omit the reference person's parental side.
-      const double = family?.y && couples.get(depths)?.some(({x,y}) =>
-        x !== family.x && x !== family.y && y !== family.x && y !== family.y);
+      const double = Boolean(family?.y && couples.get(depths)?.some(({x,y}) =>
+        x !== family.x && x !== family.y && y !== family.x && y !== family.y));
       if (affinity) affinity.record({up,down,half,double});
-      count += double ? 1 : sides.size;
+      count += double ? 1 : sideCount;
     }
-    return {count,targets};
+    const bestDown = count ? distance - bestUp : 0;
+    return {count,targets,bestUp,bestDown};
+  }
+  function nearestBirthPaths(person, targets, maxDepth) {
+    if (!allAcyclic) return null;
+    const makeNode = (id, order) => ({
+      id, order, height:fullHeights[allIndex.get(id)] || 0, parents:[]
+    });
+    if (!maxDepth) return {start:makeNode(person, 0), rejoins:false, cyclic:false};
+    const nodes = new Map([[person, makeNode(person, 0)]]);
+    let frontier = [nodes.get(person)];
+    for (let depth = 0; depth < maxDepth && frontier.length; depth++) {
+      const lastStep = depth + 1 === maxDepth;
+      const next = [];
+      for (let i = 0; i < frontier.length; i++) {
+        const child = frontier[i];
+        const links = graph.parents.get(child.id) || [];
+        for (let k = 0; k < links.length; k++) {
+          const [parentId, steps] = links[k];
+          if (lastStep && !targets.has(parentId)) continue;
+          let parent = nodes.get(parentId);
+          if (!parent) {
+            parent = makeNode(parentId, nodes.size);
+            nodes.set(parentId, parent);
+            if (!lastStep) next.push(parent);
+          }
+          child.parents.push({parent, steps, kind:undefined, order:String.fromCharCode(k)});
+        }
+      }
+      frontier = next;
+    }
+    return nearestAncestry({start:nodes.get(person), rejoins:false, cyclic:false}, targets);
+  }
+  const pathsCache = new Map();
+  const anchorNearestCache = new Map();
+  function nearestAnchorPaths(anchorPaths, targets) {
+    const key = targets.size === 1 ? targets.values().next().value : [...targets].join(',');
+    let cached = anchorNearestCache.get(key);
+    if (!cached) {
+      cached = nearestAncestry(anchorPaths, targets);
+      anchorNearestCache.set(key, cached);
+    }
+    return cached;
   }
   function preview(person,sex,nameFor,paths) {
-    const counts = {summarize,extra:0};
+    if (paths && !pathsCache.has(anchor)) pathsCache.set(anchor, paths);
+    const counts = {summarize,nearestBirthPaths,nearestAnchorPaths,pathsCache,extra:0};
     const labels = distinctKinshipLabels(kinshipLabels(anchor,person,graph,sex,nameFor,paths,true,undefined,counts));
     if (!labels.length) return [];
     const {term,description} = labels[0];
     return [{term,description,more:labels.length-1+counts.extra}];
   }
-  return {preview, clear() { memo.clear(); forks.clear(); }};
+  return {preview, summarize, clear() { memo.clear(); pathsCache.clear(); anchorNearestCache.clear(); reachCache.clear(); }};
 }
 
 // Retain the original parent and ancestor order for ties and all trails
@@ -810,7 +1215,7 @@ function focusedKinshipGraph(graph,edges) {
 }
 
 function kinshipLabels(anchor, person, graph, sex, nameFor = () => '', anchorPaths, labelsOnly = false, personPaths, preview) {
-  const cache = new Map();
+  const cache = preview?.pathsCache || new Map();
   if (anchorPaths) cache.set(anchor, anchorPaths);
   if (personPaths) cache.set(person, personPaths);
   function paths(id) {
@@ -819,8 +1224,11 @@ function kinshipLabels(anchor, person, graph, sex, nameFor = () => '', anchorPat
   }
   const partners = graph.partners.get(anchor)?.has(person);
   const summary = preview?.summarize(anchor,person);
-  const routes = summary ? kinshipRoutes(anchor,person,graph,nearestAncestry(paths(anchor),summary.targets),
-    nearestAncestry(paths(person),summary.targets),true)
+  const routes = summary ? (summary.count ? kinshipRoutes(anchor,person,graph,
+    preview?.nearestAnchorPaths ? preview.nearestAnchorPaths(paths(anchor),summary.targets)
+      : nearestAncestry(paths(anchor),summary.targets),
+    (!personPaths && preview?.nearestBirthPaths?.(person,summary.targets,summary.bestDown))
+      || nearestAncestry(paths(person),summary.targets),true) : [])
     : kinshipRoutes(anchor, person, graph, paths(anchor), paths(person), labelsOnly);
   const labels = routes.filter(route => !partners || !route.kind || familyLine(route.kind))
     .map(route => describeKinship(route, anchor, graph, sex, nameFor));
@@ -1347,6 +1755,17 @@ function withDocumentedPartners(base, families, eligible = null) {
     count: base.count === undefined ? undefined : base.count + people.size - base.people.size};
 }
 
+function withDocumentedPartnersCount(base, families, eligible = null) {
+  if (!base || base.count === undefined) return undefined;
+  const added = new Set();
+  for (const [partners] of families) {
+    if (partners.length !== 2 || !partners.some(id => base.people.has(id))) continue;
+    if (eligible && !partners.every(id => base.people.has(id) || eligible.has(id))) continue;
+    for (const id of partners) if (!base.people.has(id)) added.add(id);
+  }
+  return base.count + added.size;
+}
+
 // Without a shared ancestor the comparison follows family links in either
 // direction. Retain ties at the same breadth-first depth, then trace only
 // predecessors of the target. A shared segment is processed just once even
@@ -1455,7 +1874,19 @@ function sharedPathDiagram(a, b, view, addEdge) {
   return true;
 }
 
-function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, extendAncestors = false) {
+function prepareComparisonPair(first, second, graph, sex, nameFor) {
+  const left = ancestryPaths(first, graph, true);
+  const right = first === second ? left : ancestryPaths(second, graph, true);
+  const condense = (left.rejoins || right.rejoins) && !left.cyclic && !right.cyclic;
+  const summaries = kinshipLabels(first, second, graph, sex, nameFor, left, condense, right);
+  const ancestors = new Set();
+  if (first !== second) for (const route of summaries) {
+    if (route.ancestors && !route.kind) for (const id of route.ancestors) ancestors.add(id);
+  }
+  return {first, second, sex, left, right, summaries, ancestors};
+}
+
+function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, extendAncestors = false, prepared = null) {
   const people = new Set([first, second]);
   const common = new Set();
   const sides = new Map();
@@ -1466,14 +1897,8 @@ function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, e
     people.add(child);
     edges.set([parent, child, steps].join(','), [parent, child, steps]);
   };
-  const left = ancestryPaths(first, graph, true);
-  const right = first === second ? left : ancestryPaths(second, graph, true);
-  const condense = (left.rejoins || right.rejoins) && !left.cyclic && !right.cyclic;
-  const summaries = kinshipLabels(first, second, graph, sex, nameFor, left, condense, right);
-  const ancestors = new Set();
-  if (first !== second) for (const route of summaries) {
-    if (route.ancestors && !route.kind) for (const id of route.ancestors) ancestors.add(id);
-  }
+  const {left, right, summaries, ancestors} = prepared?.first === first && prepared?.second === second && prepared?.sex === sex
+    ? prepared : prepareComparisonPair(first, second, graph, sex, nameFor);
   const through = scope.startsWith('via-') && ancestors.has(scope.slice(4)) ? scope.slice(4) : null;
   if (scope.startsWith('via-') && !through) scope = 'all-paths';
   function selectRoutes(routes) {
@@ -1626,4 +2051,117 @@ function highlightKinship(drawing, highlights) {
     }
   }
   return shown;
+}
+
+const kinshipQueryTokens = new Map();
+
+function normalizeKinshipQueryToken(token) {
+  return token.replace(/пра(?:пра)+/g, 'прапра').replace(/\d+/g, '#');
+}
+
+function kinshipVocabularyTokens() {
+  const lang = viewerLanguage;
+  if (kinshipQueryTokens.has(lang)) return kinshipQueryTokens.get(lang);
+  const language = kinshipLanguages[lang];
+  const tokens = new Set(['/']);
+  function collect(phrase) {
+    if (!phrase) return;
+    for (const part of foldTreeText(phrase).split(/\s+/)) {
+      if (part) tokens.add(normalizeKinshipQueryToken(part));
+    }
+  }
+  for (const key of ['Reference person', 'Conflicting parentage', 'sperm donor', 'egg donor',
+      'donor-conceived child', 'gestational carrier', 'child carried by surrogate']) {
+    collect(ui(key));
+  }
+  const sexes = ['M', 'F', 'U'];
+  for (const status of [undefined, 'married', 'former', 'late', 'survivor', 'engaged']) {
+    for (const sex of sexes) collect(partnerTerm(status, sex));
+  }
+  const roles = ['godparent', 'godchild', 'guardian', 'ward', 'friend', 'neighbor', 'multiple-birth sibling'];
+  for (const prefix of ['', 'identical ', 'fraternal ']) {
+    for (const type of ['twin', 'triplet', 'quadruplet', 'quintuplet', 'sextuplet']) roles.push(prefix + type);
+  }
+  for (const role of roles) {
+    for (const sex of sexes) {
+      if (language) collect(language.association(role, sex));
+      else if (role === 'godparent') collect(kinshipForm(sex, 'godfather', 'godmother', 'godparent'));
+      else if (role === 'godchild') collect(kinshipForm(sex, 'godson', 'goddaughter', 'godchild'));
+      else if (/\b(twin|triplet|quadruplet|quintuplet|sextuplet)$/.test(role)) {
+        collect(role + kinshipForm(sex, ' brother', ' sister', ''));
+      } else collect(role);
+    }
+  }
+  for (const sex of sexes) {
+    collect(language ? language.coParent(sex) : kinshipForm(sex, 'father', 'mother', 'parent') + ' of child’s partner');
+    for (const former of [false, true]) {
+      for (const partnersOfSiblings of [false, true]) {
+        for (const a of sexes) for (const b of sexes) {
+          collect(language ? language.coInLaw(sex, former, partnersOfSiblings, a, b)
+            : (former ? 'former ' : '') + kinshipForm(sex, 'co-brother-in-law', 'co-sister-in-law', 'co-sibling-in-law'));
+        }
+      }
+    }
+  }
+  function makeRoute(up, down, extra = {}) {
+    const cousin = up >= 2 && down >= 2;
+    const trail = len => Array.from({length:len}, () => 'mid');
+    return {
+      up, down, distance:up + down, generationDifference:down - up,
+      degree:cousin ? Math.min(up, down) - 1 : null,
+      removals:cousin ? Math.abs(down - up) : null,
+      first:trail(up), second:trail(down), ...extra
+    };
+  }
+  const mockGraph = {parentRoles:() => undefined};
+  const depths = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 21, 22, 23];
+  for (const up of depths) {
+    for (const down of depths) {
+      const route = makeRoute(up, down);
+      for (const sex of sexes) collect(kinshipTerm(route, sex, mockGraph));
+    }
+  }
+  const samplePairs = [[1,0],[0,1],[2,0],[0,2],[3,0],[0,3],[4,0],[0,4],[1,1],[2,1],[1,2],[3,1],[1,3],[2,2],[2,3],[3,2],[3,5],[5,3]];
+  for (const [up, down] of samplePairs) {
+    for (const sex of sexes) {
+      for (const midSex of sexes) {
+        const graphWithSex = {parentRoles:() => ({sex:midSex})};
+        for (const side of [undefined, 'paternal', 'maternal']) {
+          for (const kind of [undefined, 'step', 'adoptive', 'foster']) {
+            collect(kinshipTerm(makeRoute(up, down, {side, kind}), sex, graphWithSex));
+          }
+          for (const half of [false, true]) {
+            for (const sharedRole of half && up === 1 && down === 1 ? [undefined, 'father', 'mother'] : [undefined]) {
+              collect(kinshipTerm(makeRoute(up, down, {side, half, sharedRole}), sex, graphWithSex));
+            }
+          }
+        }
+        if (up >= 2 && down >= 2) collect(kinshipTerm(makeRoute(up, down, {double:true}), sex, graphWithSex));
+        const baseRoute = makeRoute(up, down);
+        for (const union of ['married', 'former']) {
+          const prefix = union === 'former' ? 'former ' : '';
+          const suffix = !up || !down || (up === 1 && down === 1) ? '-in-law' : ' by marriage';
+          for (const fromAnchor of [true, false]) {
+            if (fromAnchor ? !up : !down) continue;
+            collect(language ? language.affinity(baseRoute, sex, midSex, fromAnchor, union, graphWithSex)
+              : prefix + kinshipTerm(baseRoute, sex, graphWithSex) + suffix);
+          }
+        }
+      }
+    }
+  }
+  const list = [...tokens];
+  kinshipQueryTokens.set(lang, list);
+  return list;
+}
+
+function canMatchKinshipQuery(query) {
+  if (!query) return false;
+  const parts = query.split(/\s+/).filter(Boolean);
+  if (!parts.length || parts.some(part => /^\d{4,}$/.test(part))) return false;
+  const tokens = kinshipVocabularyTokens();
+  return parts.every(part => {
+    const normalized = normalizeKinshipQueryToken(part);
+    return tokens.some(token => token.includes(normalized));
+  });
 }

@@ -54,6 +54,7 @@
 <style id="tree-styles">
 .link{stroke-linecap:square;fill:none;stroke:#647e6d;stroke-width:2.5}.link.union{stroke:#365d49;stroke-width:3}
 .link.rounded{stroke-linecap:round}
+.link.challenged{stroke:#c12b32;stroke-width:3;stroke-linecap:butt;stroke-dasharray:8 5}
 .link.grandparent{stroke:#795684;stroke-width:2.5;stroke-dasharray:6 4}
 .link.paternal{stroke:#365d49}.link.maternal{stroke:#795684}
 .kinship-label{font-size:12px;fill:#67446f}
@@ -79,11 +80,11 @@ svg:not(.monochrome) .person.pedigree:is(.kinship-reference,[data-kinship]) > re
 .tree-font .name,.tree-font .family-question,.tree-font .card-info{font-family:inherit}
 .pedigree .name{font-size:17px}
 .approximate{fill:#923e2d}
-svg.monochrome .link{stroke:#555}
+svg.monochrome .link:not(.challenged){stroke:#555}
 svg.white-background .person,svg.monochrome .person,svg.monochrome .export-background{fill:white}
 svg.monochrome .person rect{stroke:#555}
 svg.white-background .bridge-gap,svg.monochrome .bridge-gap{stroke:white}
-svg.monochrome .joint,svg.monochrome text{fill:#222}
+svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
 </style>
 <style>
 
@@ -285,6 +286,8 @@ padding-block:12px;font-size:1rem}
 width:max-content;min-width:max(100%,9rem);max-width:min(17rem,80vw);padding:5px;
 background:white;border:1px solid #a8b9ac;border-radius:8px;box-shadow:0 5px 16px #253d3226}
 .save-options .export-appendix{min-height:2.5rem;padding:6px 10px;border-bottom:1px solid #d2dbcd;margin-bottom:4px}
+.save-options .export-appendix:has(#appendix-images){padding-inline-start:1.6rem;font-size:.91em}
+.save-options .export-appendix input{flex:none}
 .save-picker .save-options button{text-align:start;min-height:2.375rem;border:0;border-radius:4px;background:white;padding:6px 10px;font-weight:550}
 .save-options button:hover,.save-options button:focus-visible{background:#e8f0e8}
 .zoom-steps output{display:grid;place-items:center;min-width:3.75rem;height:var(--control-height);
@@ -301,6 +304,8 @@ border-top:5px solid var(--swatch);border-radius:2px}
 .kinship-ancestor{--swatch:#1e7546}
 .kinship-descendant{--swatch:#9a3d85}
 .kinship-blood{--swatch:#285ca8}
+.kinship-challenged{--swatch:#c12b32}
+.kinship-challenged::before{width:1.55em;border-top:3px dashed var(--swatch);border-radius:0}
 main.filtered :is(.collection-nav,.full-tree-only),
 main:is(.filtered,.compact-view) .archive-general:not(:has(>.branch-collection)),
 main.compact-view :is(.collection-nav,#biographies,.full-tree-only){display:none}
@@ -324,7 +329,17 @@ background:#fffdf6;color:#253b32;font-size:.88rem;box-shadow:0 3px 10px #253b322
 p.description{font-size:.94rem;line-height:1.5;max-width:76ch}
 p.description small{display:block;font-size:.84em;margin-top:.2em}
 .illustrated-note{display:grid;grid-template-columns:minmax(0,1fr) min(33%,9rem);gap:1rem;align-items:start;max-width:76ch;margin:1rem 0}
-.illustrated-note p.description,.note-photos figure{margin:0}
+.illustrated-note p.description,.note-photos figure{margin:0;overflow-wrap:anywhere}
+.illustrated-note.attachment{grid-template-columns:minmax(0,1fr);gap:.6rem}
+.attachment .description{font-weight:600}
+.attachment .description small{font-weight:400}
+.attachment .note-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr));gap:1rem}
+.attachment .note-photos figure+figure{margin:0}
+.attachment .note-photos img{max-height:14rem}
+.card-info .folded figure:nth-child(n+5){display:none}
+.card-info .more-photos{font:inherit;padding:4px 6px;color:#315842;background:transparent;
+border:1px solid #a8b9ac;border-radius:5px;cursor:pointer;overflow-wrap:anywhere}
+.card-info .more-photos:is(:hover,:focus-visible){background:#e8f0e8}
 .note-photos figure+figure{margin-top:.65em}.note-photos img{display:block;max-width:100%;height:auto;max-height:9rem;object-fit:contain}
 .note-photos img[width]{width:min(100%,calc(9rem * var(--preview-ratio)))}
 .note-photos figcaption{font-size:.82em;line-height:1.35;margin-top:.3em}.note-photos figcaption p{margin:.25em 0 0}
@@ -333,7 +348,7 @@ p.description small{display:block;font-size:.84em;margin-top:.2em}
 @media screen{
   #tree .tracing :is(.link,.joint,.family):not([data-connected]){opacity:.16}
   #tree .tracing .link[data-connected]{stroke-width:3.5;mask-image:var(--trace-mask,none);mask-origin:view-box}
-  #tree .tracing.monochrome .link[data-connected]{stroke:#202020}
+  #tree .tracing.monochrome .link[data-connected]:not(.challenged){stroke:#202020}
   #tree .tracing .person[data-connected] > rect{stroke-width:3}
   #tree .tracing .person.selected > rect{stroke-width:5}
   #tree .tracing.monochrome .selected > rect{stroke:#161616;fill:#eee}
@@ -348,10 +363,11 @@ p.description small{display:block;font-size:.84em;margin-top:.2em}
 .kinship-button:is(:hover,:focus-visible) rect.kinship-hit{fill:#67446f14}
 .kinship-more{font-weight:700;text-decoration:underline}
 details{margin:12px 0}summary{cursor:pointer}details details{margin-left:1.25em}a{color:#315842}
+#archive-details details[id]>div{content-visibility:auto;contain-intrinsic-size:auto 240px}
 .photos{display:flex;flex-wrap:wrap;gap:16px}.photos figure{margin:8px 0;max-width:340px}
 .photos img{display:block;max-width:100%;max-height:280px}.photos figcaption{font-size:.88rem}
 .collection-nav{justify-content:flex-start;gap:10px 24px;margin:12px 0}.collection-nav a{font-weight:600}
-.collection{margin-top:32px;padding-top:12px;scroll-margin:12px}
+.collection{margin-top:32px;padding-top:12px;scroll-margin:12px;content-visibility:auto;contain-intrinsic-size:auto 320px}
 .collection h2{font:normal 1.8rem/1.2 Georgia,serif;margin:8px 0}.collection>p{margin:8px 0 16px}
 .collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:20px}
 .collection-grid figure{margin:0}.collection-grid img{display:block;width:100%;height:11rem;object-fit:contain;background:#eae7dc}
@@ -2111,6 +2127,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
           <button type="button" class="save-button" id="save-as" aria-expanded="false" aria-controls="save-options">Save as</button>
           <div class="save-options" id="save-options" role="group" aria-labelledby="save-as" hidden>
             <label class="export-appendix" hidden><input type="checkbox" id="export-appendix" autocomplete="off"> Append biographies</label>
+            <label class="export-appendix" hidden><input type="checkbox" id="appendix-images" autocomplete="off" checked> Include images and documents</label>
             <button type="button" id="save-pdf">PDF</button>
             <button type="button" id="save-svg">SVG</button>
             <button type="button" id="save-png">PNG (350 dpi)</button>
@@ -2175,6 +2192,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
   <span class="kinship-sample kinship-ancestor">Green – direct ancestors</span>
   <span class="kinship-sample kinship-descendant">Purple – direct descendants</span>
   <span class="kinship-sample kinship-blood">Blue – other blood relatives</span>
+  <span class="kinship-sample kinship-challenged" hidden>Uncertain parentage</span>
   <span>Darker green indicates more expected shared autosomal DNA</span>
 </p>
 <p id="pdf-status" role="status" hidden></p>
@@ -3442,6 +3460,9 @@ const spanishText = {
   'Choose two different people.':'Elige a dos personas distintas.',
   'No shared ancestry found. Try the current tree layout.':'No se han encontrado antepasados comunes. Prueba con la vista del árbol actual.',
   'Choose a third descendant of the same ancestors.':'Elige a una tercera persona que descienda de los mismos antepasados.',
+  'Uncertain parentage':'Filiación dudosa',
+  'Possible parents':'Posibles progenitores',
+  'Possible children':'Hijos con filiación dudosa',
   'Dashed lines skip generations.':'Las líneas discontinuas omiten generaciones.',
   'Choose a smaller branch or compare through one ancestor.':'Elige una rama más pequeña o compara a través de un solo antepasado.',
   'See how it works':'Ver cómo funciona',
@@ -3919,6 +3940,11 @@ const spanishText = {
   'Family details':'Detalles de la familia',
   'Details':'Detalles',
   'Photos and documents':'Fotos y documentos',
+  'Full biography':'Biografía completa',
+  'Photographs':'Fotografías',
+  'Other documents':'Otros documentos',
+  'Include images and documents':'Incluir imágenes y documentos',
+  'Show fewer':'Mostrar menos',
   'Biography':'Biografía',
   'Unknown name':'Nombre desconocido',
   'Collection':'Colección',
@@ -4068,6 +4094,9 @@ const catalanText = {
   'Choose two different people.':'Tria dues persones diferents.',
   'No shared ancestry found. Try the current tree layout.':'No s’han trobat avantpassats comuns. Prova la vista de l’arbre actual.',
   'Choose a third descendant of the same ancestors.':'Tria una tercera persona que descendeixi dels mateixos avantpassats.',
+  'Uncertain parentage':'Filiació dubtosa',
+  'Possible parents':'Possibles progenitors',
+  'Possible children':'Fills amb filiació dubtosa',
   'Dashed lines skip generations.':'Les línies discontínues ometen generacions.',
   'Choose a smaller branch or compare through one ancestor.':'Tria una branca més petita o compara a través d’un sol avantpassat.',
   'See how it works':'Veure com funciona',
@@ -4543,6 +4572,11 @@ const catalanText = {
   'Family details':'Detalls de la família',
   'Details':'Detalls',
   'Photos and documents':'Fotos i documents',
+  'Full biography':'Biografia completa',
+  'Photographs':'Fotografies',
+  'Other documents':'Altres documents',
+  'Include images and documents':'Inclou imatges i documents',
+  'Show fewer':'Mostra’n menys',
   'Biography':'Biografia',
   'Unknown name':'Nom desconegut',
   'Collection':'Col·lecció',
@@ -4692,6 +4726,9 @@ const russianText = {
   'Choose two different people.':'Выберите двух разных людей.',
   'No shared ancestry found. Try the current tree layout.':'Общих предков не найдено. Попробуйте вид «Текущее дерево».',
   'Choose a third descendant of the same ancestors.':'Выберите третьего потомка тех же предков.',
+  'Uncertain parentage':'Родство под вопросом',
+  'Possible parents':'Возможные родители',
+  'Possible children':'Возможные дети',
   'Dashed lines skip generations.':'Пунктирные линии обозначают пропущенные поколения.',
   'Choose a smaller branch or compare through one ancestor.':'Выберите меньшую ветвь или сравните через одного предка.',
   'See how it works':'Как это работает',
@@ -5053,6 +5090,11 @@ const russianText = {
   'These links are excluded from genetic estimates until the records agree.':'Эти связи исключены из генетических расчётов до устранения противоречий в записях.',
   'Siblings':'Братья и сёстры', 'Person':'Человек', 'Back to tree':'Вернуться к древу', 'Ancestors':'Предки',
   'Family details':'Сведения о семье', 'Details':'Подробнее', 'Photos and documents':'Фото и документы',
+  'Full biography':'Полная биография',
+  'Photographs':'Фотографии',
+  'Other documents':'Другие документы',
+  'Include images and documents':'Включить изображения и документы',
+  'Show fewer':'Показать меньше',
   'Biography':'Биография', 'Unknown name':'Имя неизвестно', 'Collection':'Коллекция',
 
   'Name':'Имя', 'Birth':'Рождение', 'Death':'Смерть', 'Marriage':'Брак', 'Divorce':'Развод',
@@ -5141,6 +5183,9 @@ const greekText = {
   'Choose two different people.':'Επιλέξτε δύο διαφορετικά πρόσωπα.',
   'No shared ancestry found. Try the current tree layout.':'Δεν βρέθηκαν κοινοί πρόγονοι. Δοκιμάστε τη διάταξη του τρέχοντος δέντρου.',
   'Choose a third descendant of the same ancestors.':'Επιλέξτε τρίτο απόγονο των ίδιων προγόνων.',
+  'Uncertain parentage':'Αβέβαιη καταγωγή',
+  'Possible parents':'Πιθανοί γονείς',
+  'Possible children':'Πιθανά παιδιά',
   'Dashed lines skip generations.':'Οι διακεκομμένες γραμμές παραλείπουν γενιές.',
   'Choose a smaller branch or compare through one ancestor.':'Επιλέξτε μικρότερο κλάδο ή συγκρίνετε μέσω ενός προγόνου.',
   'See how it works':'Δείτε πώς λειτουργεί',
@@ -5587,6 +5632,11 @@ const greekText = {
   'Family details':'Στοιχεία οικογένειας',
   'Details':'Λεπτομέρειες',
   'Photos and documents':'Φωτογραφίες και έγγραφα',
+  'Full biography':'Πλήρης βιογραφία',
+  'Photographs':'Φωτογραφίες',
+  'Other documents':'Άλλα έγγραφα',
+  'Include images and documents':'Συμπερίληψη εικόνων και εγγράφων',
+  'Show fewer':'Εμφάνιση λιγότερων',
   'Biography':'Βιογραφία',
   'Unknown name':'Άγνωστο όνομα',
   'Collection':'Συλλογή',
@@ -6472,14 +6522,21 @@ function dateText(raw, translate) {
     .replace(/^BET (.+) AND (.+)$/, (_,a,b) => translate('between') + ' ' + a + translate(' and ') + b);
 }
 
+const streetHintLatin = /(?:^|[\s(])c\/|carrer|avinguda|passeig|travess?era|travess?[íiÍI]a|passatge|calle|avenida|paseo|pla[çÇz]a|\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/i;
+const streetHintGreekCyrillic = /[\u0370-\u052f]/;
+
 // Free text can repeat an address using a different spelling, even on a
 // different event. Recognize common street labels in the viewer languages.
 function mentionsStreet(text) {
-  return /(?:^|[\s(])c\//i.test(text)
+  const hasLatin = streetHintLatin.test(text);
+  const hasGreekCyrillic = streetHintGreekCyrillic.test(text);
+  if (!hasLatin && !hasGreekCyrillic) return false;
+  return (hasLatin && (/(?:^|[\s(])c\//i.test(text)
     || /(?:^|[^\p{L}])(?:carrer|avinguda|passeig|travess?era|travess?[íi]a|passatge|calle|avenida|paseo)(?!\p{L})/iu.test(text)
-    || /(?:^|[^\p{L}])(?:ул\.|улица|проспект|οδός|οδού|λεωφόρος)(?!\p{L})/iu.test(text)
     || /\b(?:plaça|plaza)\s+[^.\n;]{0,60}\d/iu.test(text)
-    || /\b\d+\w?\s+[\p{L}\d .’'-]{1,60}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/iu.test(text);
+    || (/\b(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/i.test(text)
+      && /\b\d+\w?\s+[\p{L}\d .’'-]{1,60}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd)\b/iu.test(text))))
+    || (hasGreekCyrillic && /(?:^|[^\p{L}])(?:ул\.|улица|проспект|οδός|οδού|λεωφόρος)(?!\p{L})/iu.test(text));
 }
 
 // Apply before formatting cards, search indexes and exports. Keep originals
@@ -6566,6 +6623,7 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
     record.basic = [];
     record.places = [];
     record.facts = [];
+    delete record.dateOnly;
     delete record.ancestorGroups;
     delete record.marriages;
   }
@@ -6583,10 +6641,19 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
     const date = event.date = rawDate ? dateText(rawDate, translate) : phrase;
     const caption = ({BIRT:'✳', DEAT:'†'})[tag] || type;
     const vital = ['BIRT','DEAT','MARR'].includes(tag);
-    if (vital && date) record.basic.push(caption + ' ' + date);
+    // Keep card strings searchable. Index the exception by event row, as
+    // two identical labels can have different evidence for the place.
+    function addFact(field, ...lines) {
+      if (event.confirmedPlace && place && date?.includes('≈')) {
+        const dates = record.dateOnly ??= {};
+        (dates[field] ??= {})[record[field].length] = date;
+      }
+      record[field].push(...lines);
+    }
+    if (vital && date) addFact('basic', caption + ' ' + date);
     if ((vital || tag === 'MARC' || tag === 'RESI') && (date || place)) {
       const line = caption + ' ' + [date,place].filter(Boolean).join(', ');
-      record.places.push(line);
+      addFact('places', line);
       if (family && (tag === 'MARR' || tag === 'MARC')) (record.marriages ??= []).push(line);
     }
     const data = [value, date, place, address].filter(Boolean);
@@ -6600,7 +6667,7 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
     if (!family && tag === 'FACT' && /^ancestors$/i.test(customType) && data.length) {
       // A description with an unspecified number of generations is not a parent link.
       (record.ancestorGroups ??= []).push(data.join('\n'));
-    } else if (tag !== 'NAME') record.facts.push(...lines);
+    } else if (tag !== 'NAME') addFact('facts', ...lines);
     else if (event.alias && line !== record.name) record.facts.push(translate('Also known as') + ' – ' + line);
     if (!family && (tag === 'BIRT' || tag === 'DEAT') && date) (years[owner] ??= {})[tag] ??= date;
   }
@@ -6721,7 +6788,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         valueOfTag(first(link,'DATA'),'TEXT')].filter(Boolean).join(', ');
     }).filter(Boolean))];
   }
-  function media(node, includeCitations = false, gallery) {
+  function media(node, includeCitations = false, gallery, eventIndex) {
     const links = tagged(node,'OBJE');
     const direct = new Set(links);
     if (includeCitations) {
@@ -6749,17 +6816,20 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       const object = resolve(link), crop = first(link,'CROP');
       // Events often cite the same register on several facts. Deduplicate
       // inherited attachments by object identity within this record only.
-      if (gallery && !crop) {
-        if (!direct.has(link) && gallery.has(object)) return [];
-        gallery.add(object);
+      if (gallery && !crop && !direct.has(link) && gallery.has(object)) {
+        // A document linked to the person as well as the citation keeps
+        // the first event that explains it, even after a JSON round trip.
+        for (const item of gallery.get(object)) item.eventIndex ??= eventIndex;
+        return [];
       }
       const role = valueOfTag(link,'_GENEALIB_ROLE') || valueOfTag(object,'_GENEALIB_ROLE');
-      return tagged(object,'FILE').map(file => {
+      const items = tagged(object,'FILE').map(file => {
         const title = first(link,'TITL') || first(file,'TITL') || first(object,'TITL');
         const note = first(link,'NOTE') || first(link,'SNOTE') || first(object,'NOTE') || first(object,'SNOTE');
         const caption = note && resolve(note);
         const item = {path:file.value, title:title?.value || '', caption:caption?.value || '', refs:citations(object),
           crop:crop && ['LEFT','TOP','WIDTH','HEIGHT'].map(tag => Number(valueOfTag(crop,tag)))};
+        if (eventIndex !== undefined) item.eventIndex = eventIndex;
         if (role === 'ARMS') item.role = 'arms';
         else if (!crop && (role === 'DOCUMENT' || !direct.has(link))) item.role = 'document';
         if (valueOfTag(link,'_PROFILE_ONLY') === 'Y') item.profileOnly = true;
@@ -6772,13 +6842,17 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         translatedField(item,'caption',caption);
         return item;
       });
+      if (gallery && !crop && !gallery.has(object)) gallery.set(object,items);
+      return items;
     });
   }
   function details(record, ids, owner = ids[0]) {
     const result = {basic:[], places:[], facts:[], notes:[], media:[]};
     if (filtered) return result;
-    const gallery = new Set();
-    result.media = media(record,false,gallery);
+    const gallery = new Map();
+    result.media = media(record,true,gallery);
+    // Count only this owner's events. A branch export can omit other owners.
+    let eventIndex = 0;
     function note(item) {
       const source = resolve(item);
       if (source.value) {
@@ -6800,6 +6874,11 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         event.alias = node !== first(record,'NAME');
         if (event.alias) event.nameForms = formsOf(node,n => personName(n,true));
       } else translatedField(event,'value',node);
+      // Multi-file imports prefix local pointers with the file number.
+      if (tagged(location,'SNOTE').some(link => link.reference &&
+          (multiple ? link.value.replace(/^@\d+:/,'@') : link.value) === '@LLOC_CONFIRMAT@')) {
+        event.confirmedPlace = true;
+      }
       translatedField(event,'place',location);
       translatedField(event,'customType',first(node,'TYPE'));
       if (tag === 'DEAT') {
@@ -6809,7 +6888,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       if (tag === 'ADOP') adoptionEvents.set(node,event);
       events.push(event);
       for (const child of node.children) if (child.tag === 'NOTE' || child.tag === 'SNOTE') note(child);
-      result.media.push(...media(node,true,gallery));
+      result.media.push(...media(node,true,gallery,eventIndex++));
     }
     return result;
   }
@@ -6871,7 +6950,8 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
   for (const [key] of byKey) {
     const record = records.get(key);
     for (const link of tagged(record,'FAMC')) {
-      if (pedigreeKinds([link]).has('adoptive')) placement(link.value,key);
+      // A disputed FAMC can stand alone, without a reciprocal CHIL.
+      if (pedigreeKinds([link]).has('adoptive') || (!filtered && disputed(link))) placement(link.value,key);
     }
     for (const node of assertedEvents(record,'BIRT')) {
       for (const link of tagged(node,'FAMC')) placement(link.value,key);
@@ -6917,7 +6997,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         }
       }
     }
-    const children = [], biological = [], parentSets = {};
+    const children = [], challenged = [], biological = [], parentSets = {};
     const placementsHere = placements.get(family.key);
     const members = new Set(tagged(family,'CHIL').map(link => link.value));
     for (const key of placementsHere?.keys() || []) members.add(key);
@@ -6926,7 +7006,14 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       if (!person || partners.includes(person.id)) continue;
       const record = records.get(key);
       const matches = tagged(record,'FAMC').filter(n => n.value === family.key);
-      if (matches.some(disputed)) continue;
+      if (matches.some(disputed)) {
+        // Keep hypotheses separate from accepted placements, even for
+        // children with a second, documented set of birth parents.
+        const statuses = matches.flatMap(link => tagged(link,'STAT').map(s => s.value.toUpperCase()));
+        if (!filtered && statuses.includes('CHALLENGED') &&
+            statuses.every(s => s === 'CHALLENGED' || s === 'PROVEN')) challenged.push(person.id);
+        continue;
+      }
       const kinds = pedigreeKinds(matches);
       if (assertedEvents(record,'BIRT').some(event => tagged(event,'FAMC').some(link => link.value === family.key))) {
         kinds.add('birth');
@@ -6971,12 +7058,13 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
     // A family record can describe a wedding at a known place even if
     // neither partner has an individual record. Keep it in the archive.
     if (hidden || (filtered && partners.length + children.length < 2)) continue;
-    if (!partners.length && !children.length && !family.children.some(
+    if (!partners.length && !children.length && !challenged.length && !family.children.some(
       node => Object.hasOwn(eventNames,node.tag) && valueOfTag(node,'PLAC'))) continue;
     if (!anonymize && !parents.length && biological.length > 1) {
       for (const id of biological) links.push(['siblings-' + families.length,id,1]);
     }
     addFamily(partners,children,family);
+    if (challenged.length) families.at(-1).challenged = challenged;
     // Drawing hints belong to this partner in this family. Keep the ordinary
     // parent claims, family links and relationship calculations intact.
     if (partners.length === 2) for (const parent of parents) {
@@ -7628,64 +7716,79 @@ function downloadTree(file, filename) {
 function treeProfileFamilies(families, graph) {
   if (!graph) return families;
   const edges = new Set(graph.edges.map(edge => edge.join(',')));
-  return families.filter(({partners, children}, index) => {
+  return families.filter(({partners, children, challenged}, index) => {
+    const members = challenged ? children.concat(challenged) : children;
     if (!partners.length) {
       // These headings name every sibling. Don't expose an omitted child.
-      return graph.people.has('siblings-' + index) && children.every(id => graph.people.has(id));
+      return graph.people.has('siblings-' + index) && members.every(id => graph.people.has(id));
     }
     if (partners.length === 2) {
       if (graph.unions) return graph.unions.has(index);
       const [a,b] = partners;
       if (edges.has([a,b,0].join(',')) || edges.has([b,a,0].join(','))) return true;
     }
-    return children.some(child => partners.every(parent => edges.has([parent,child,1].join(','))));
+    return members.some(child => partners.every(parent => edges.has([parent,child,1].join(','))));
   });
 }
 
-function treeProfiles(drawing, families, graph) {
-  const ids = [
-    ...Array.from(drawing.querySelectorAll('.person[id] .gallery-link'), link => link.hash.slice(1)),
-    ...treeProfileFamilies(families, graph).filter(family => family.notes.length).map(family => family.id)
-  ];
+// Resolve only the people and relationships in the exported drawing.
+function selectedBiographies(drawing, model, graph) {
+  const ids = new Set(Array.from(drawing.querySelectorAll('.person[id] .gallery-link'),
+    link => link.hash.slice('#profile-'.length)));
+  for (const family of treeProfileFamilies(model.families,graph)) ids.add(family.id);
+  return Array.from(ids,id => model.biographies.get(id)).filter(profile => profile?.notes.length);
+}
+
+function treeProfiles(selected, includeImages) {
   const profiles = [];
-  for (const id of new Set(ids)) {
-    const section = document.getElementById(id);
-    if (!section) continue;
+  for (const profile of selected) {
     const blocks = [];
-    for (const element of section.querySelectorAll('p.description')) {
-      const note = element.cloneNode(true);
-      const references = note.querySelector('small');
-      references?.remove();
-      blocks.push({text: note.textContent.trim(), references: references?.textContent.trim()});
+    for (const note of profile.notes) {
+      const figures = [];
+      if (includeImages) for (const item of note.media) {
+        if (!item.url) continue;
+        const url = item.pdf || item.downloadOnly ? null : item.preview || item.url;
+        const caption = [photoTitle(item),item.caption,!item.demo && item.refs.join(' – ')].filter(Boolean).join('\n');
+        const jpeg = url === item.url && attachmentFiles.get(item)?.type === 'image/jpeg';
+        figures.push({url,caption,jpeg});
+      }
+      if (note.attachment && !figures.length) continue;
+      blocks.push({text:note.text,references:note.refs.join(' – '),figures});
     }
-    if (blocks.length) {
-      const title = section.querySelector('summary').textContent;
-      profiles.push({name: id.startsWith('family-') ? uiBeforeName('Family group of ', title) : title, blocks});
-    }
+    if (blocks.length) profiles.push({name:profile.title,blocks});
   }
   return namedPeopleFirst(profiles, profile => profile.name);
 }
 
-function treeImageData(image, url, demo, scan = false) {
+function treeImageData(image, url, demo, scan = false, jpeg = false) {
   // Preserve compressed originals when possible. Very large data URLs can
   // overflow svg2pdf's parser, especially after flattening a cropped photo.
   if (!demo && /^data:image\/(?:jpeg|png);base64,/i.test(url) && url.length <= 2 * 1024 * 1024) return url;
   const {naturalWidth: width, naturalHeight: height} = image;
-  const scale = scan ? 1 : Math.min(1, 768 / Math.max(width, height));
+  // Keep larger, readable JPEGs for local appendix pages. Re-encode them
+  // without metadata and keep the alpha channel of transparent illustrations.
+  const scale = scan ? 1 : Math.min(1, (jpeg ? 1440 : 768) / Math.max(width, height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.max(1, Math.round(width * scale));
   canvas.height = Math.max(1, Math.round(height * scale));
   canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
   // Use small JPEGs for the opaque demo portraits. PDF has no native WebP encoding.
   if (demo) return canvas.toDataURL('image/jpeg', scan ? 0.92 : 0.85);
-  return url.startsWith('data:image/jpeg') ? canvas.toDataURL('image/jpeg', 0.9) : canvas.toDataURL('image/png');
+  return jpeg || url.startsWith('data:image/jpeg') ? canvas.toDataURL('image/jpeg', 0.87) : canvas.toDataURL('image/png');
 }
 
-async function prepareTreeImages(drawing, includeDescriptions, credits, documents) {
+async function prepareTreeImages(drawing, includeDescriptions, credits, documents, profiles = []) {
   const urls = new Set(Array.from(drawing.querySelectorAll('image'), image => image.getAttribute('href')));
   const arms = new Set(Array.from(drawing.querySelectorAll('image[data-arms]'), image => image.getAttribute('href')));
   if (includeDescriptions) {
     for (const image of drawing.querySelectorAll('.card-info img')) urls.add(image.getAttribute('src'));
+  }
+  const jpegs = new Set();
+  for (const profile of profiles) for (const block of profile.blocks) {
+    for (const figure of block.figures) {
+      if (figure.url) urls.add(figure.url);
+      if (figure.jpeg) jpegs.add(figure.url);
+    }
   }
   const images = new Map();
   for (const url of urls) {
@@ -7702,7 +7805,7 @@ async function prepareTreeImages(drawing, includeDescriptions, credits, document
     // Heraldry needs transparency around the shield in both PDF and SVG.
     const format = arms.has(url) ? 'PNG' : 'JPEG';
     const credit = credits?.get(url)?.replace(/WebP (thumbnail|document)$/, '$& to ' + format);
-    const data = treeImageData(image, url, Boolean(credit) && !arms.has(url), Boolean(scan));
+    const data = treeImageData(image, url, Boolean(credit) && !arms.has(url), Boolean(scan), jpegs.has(url));
     images.set(url, {data, credit, width: image.naturalWidth, height: image.naturalHeight});
   }
   return images;
@@ -7798,6 +7901,7 @@ function vectorizeDisclosures(drawing, layoutDisclosures, images, fontFamily) {
       // Measure the export copy without viewer controls. Keep the hidden summary
       // in place so the browser doesn't create a default disclosure heading.
       for (const action of details.querySelectorAll('.card-action')) action.hidden = true;
+      for (const row of details.querySelectorAll('.illustrated-note.folded')) row.classList.remove('folded');
       details.open = true;
       if (fontFamily) details.style.fontFamily = fontFamily;
       for (const img of details.querySelectorAll('img[src]')) {
@@ -7942,7 +8046,7 @@ function treeCardLines(text, context, limit, keepParentheses = false) {
     .map(line => ({text:line, width:measure(line)}));
 }
 
-function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth) {
+function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth, images) {
   const gap = 34;
   const columns = Math.min(profiles.length, Math.max(1, Math.floor((width - 22) / (columnWidth + gap))));
   const left = (width - columns * columnWidth - (columns - 1) * gap) / 2;
@@ -7976,6 +8080,18 @@ function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth) {
       for (const block of profile.blocks) {
         paragraph(block.text, 14, 20, '#253b32');
         paragraph(block.references, 12, 17, '#526659');
+        for (const figure of block.figures || []) {
+          const picture = images?.get(figure.url);
+          if (picture) {
+            const scale = Math.min(1,(columnWidth-12)/picture.width,515/picture.height);
+            const width = picture.width*scale, height = picture.height*scale;
+            drawing.append(treeSvgElement('image', {x:x+(columnWidth-12-width)/2,
+              y, width, height, href:picture.data}));
+            y += height + 17;
+          }
+          paragraph(figure.caption,12,17,'#526659');
+          y += 8;
+        }
         y += 8;
       }
       bottoms[column] = y + 22;
@@ -8052,8 +8168,10 @@ function treeExportDrawing(source, images, legend, family, profiles = []) {
   if (entries) {
     const key = treeSvgElement('g', {class: 'export-kinship-legend',
       transform: 'translate(' + legendX + ' ' + legendY + ')'});
-    for (const {text, color, swatchX, x, y} of entries) {
-      if (color) key.append(treeSvgElement('rect', {x: swatchX, y: y - 7, width: 17, height: 5, rx: 2, fill: color}));
+    for (const {text, color, swatchX, x, y, dashed} of entries) {
+      if (dashed) key.append(treeSvgElement('line',{x1:swatchX,x2:swatchX+17,y1:y-5,y2:y-5,
+        stroke:color,'stroke-width':3,'stroke-dasharray':'4 2.5'}));
+      else if (color) key.append(treeSvgElement('rect', {x: swatchX, y: y - 7, width: 17, height: 5, rx: 2, fill: color}));
       key.append(treeSvgElement('text', {x, y, 'font-size': 13, fill: color ? '#24392c' : '#526659'}, text));
     }
     drawing.append(key);
@@ -8062,7 +8180,7 @@ function treeExportDrawing(source, images, legend, family, profiles = []) {
   copyTreeVectors(source, diagram, images);
   drawing.append(diagram);
   if (profiles.length) {
-    const totalHeight = appendTreeSvgProfiles(drawing, width, height + 45, profiles, columnWidth);
+    const totalHeight = appendTreeSvgProfiles(drawing, width, height + 45, profiles, columnWidth, images);
     drawing.setAttribute('viewBox', '0 0 ' + width + ' ' + totalHeight);
     drawing.setAttribute('height', totalHeight);
     background.setAttribute('height', totalHeight);
@@ -8217,8 +8335,8 @@ function paintTreePdfLabels(chart) {
   const replacements = [];
   const labels = [];
   for (const text of chart.querySelectorAll('text')) {
-    // Appended profiles have one positioned tspan per line.
-    const lines = text.children.length ? text.children : [text];
+    // Profile spans are positioned lines. Card spans are inline colors.
+    const lines = text.firstElementChild?.hasAttribute('y') ? text.children : [text];
     const transform = text.getCTM();
     const images = [];
     for (const line of lines) {
@@ -8237,7 +8355,14 @@ function paintTreePdfLabels(chart) {
       pen.scale(scale,scale);
       pen.font = font;
       pen.fillStyle = fill;
-      pen.fillText(value,left,top);
+      if (line.children.length) {
+        let prefix = '';
+        for (const part of line.childNodes) {
+          pen.fillStyle = part.nodeType === Node.TEXT_NODE ? fill : getComputedStyle(part).fill;
+          pen.fillText(part.textContent,left + pen.measureText(prefix).width,top);
+          prefix += part.textContent;
+        }
+      } else pen.fillText(value,left,top);
       const offset = textAnchor === 'middle' ? metrics.width/2 : textAnchor === 'end' ? metrics.width : 0;
       const x = Number(line.getAttribute('x')) - offset, y = Number(line.getAttribute('y'));
       images.push(treeSvgElement('image',{x:x-left, y:y-top, width,height,href:canvas.toDataURL()}));
@@ -11057,6 +11182,19 @@ function treeConnection(node, route, children, fork, joint) {
   return node;
 }
 
+// A stem or a sibling bar can serve several children. Only style
+// segments used exclusively by the challenged parent-child links.
+function markChallengedLinks(panel, challenged) {
+  if (!challenged?.size) return;
+  for (const stroke of panel.querySelectorAll('.link.descent')) {
+    const link = treeConnections.get(stroke);
+    if (!link?.children.length || !link.parents.length) continue;
+    if (link.children.every(child => link.parents.every(parent => challenged.get(child)?.has(parent)))) {
+      stroke.classList.add('challenged');
+    }
+  }
+}
+
 function highlightTreeConnections(drawing, id, partners) {
   if (drawing.classList.contains('tracing')) {
     drawing.classList.remove('tracing');
@@ -11250,6 +11388,7 @@ function renderComparison(comparison, first, second, sourceCards, disclosureSize
   const panel = treeSvgElement('g', {transform: 'translate(0 0)'});
   if (adjustable) panel.setAttribute('data-adjustable-width', '');
   const bridgedUnions = drawComparisonWires(panel, wires, joints, options.rounded, inverted, options);
+  markChallengedLinks(panel, options.challenged);
   for (const {x,y} of questions || []) {
     panel.append(treeSvgElement('text',{class:'family-question',x,y:y+7,'text-anchor':'middle'},'?'));
   }
@@ -11874,8 +12013,18 @@ function partnerInset(flag) {
 }
 
 function comparisonTrackCrossings(upper, lower) {
-  const inside = (track, x) => track.left < x && x < track.right;
-  return lower.sources.filter(x => inside(upper, x)).length + upper.targets.filter(x => inside(lower, x)).length;
+  const ul = upper.left, ur = upper.right, ll = lower.left, lr = lower.right;
+  if (ur <= ll || lr <= ul) return 0;
+  let count = 0;
+  for (let i = 0; i < lower.sources.length; i++) {
+    const x = lower.sources[i];
+    if (ul < x && x < ur) count++;
+  }
+  for (let i = 0; i < upper.targets.length; i++) {
+    const x = upper.targets[i];
+    if (ll < x && x < lr) count++;
+  }
+  return count;
 }
 
 function comparisonDetour(exit, entry, blocked) {
@@ -11939,6 +12088,7 @@ function placeComparisonCards(edges, cards, rank, partners, {routes}, padding, f
         const first = tracks[i];
         for (let j = i + 1; j < tracks.length; j++) {
           const second = tracks[j];
+          if (first.right <= second.left || second.right <= first.left) continue;
           score += Math.min(comparisonTrackCrossings(first, second), comparisonTrackCrossings(second, first))
             * (meanWidth + gap) * 4;
         }
@@ -12896,15 +13046,36 @@ function slantComparisonBranches(layout, cards, familyCards, pedigree) {
 }
 
 function comparisonCrossings(wires) {
-  const stems = wires.filter(({y1, y2}) => y1 !== y2);
+  const stems = [];
+  for (let i = 0; i < wires.length; i++) {
+    const stem = wires[i];
+    if (stem.y1 === stem.y2) continue;
+    stems.push({
+      stem, index:stems.length,
+      minX:Math.min(stem.x1, stem.x2), maxX:Math.max(stem.x1, stem.x2),
+      minY:Math.min(stem.y1, stem.y2), maxY:Math.max(stem.y1, stem.y2)
+    });
+  }
+  stems.sort((a, b) => a.minX - b.minX);
   const crossings = new Map();
   for (const rail of wires) {
     if (rail.y1 !== rail.y2) continue;
+    const y = rail.y1;
     const left = Math.min(rail.x1, rail.x2), right = Math.max(rail.x1, rail.x2);
-    const cut = stems.filter(stem => rail.route !== stem.route && stem.joins?.get(rail.route) !== rail.y1
-      && Math.min(stem.y1, stem.y2) < rail.y1 && rail.y1 < Math.max(stem.y1, stem.y2)
-      && left < branchX(stem,rail.y1) && branchX(stem,rail.y1) < right);
-    if (cut.length) crossings.set(rail, cut);
+    let hits = null;
+    for (let i = 0; i < stems.length; i++) {
+      const entry = stems[i];
+      if (entry.minX >= right) break;
+      if (entry.maxX <= left || entry.minY >= y || y >= entry.maxY) continue;
+      const {stem} = entry;
+      if (rail.route === stem.route || stem.joins?.get(rail.route) === y) continue;
+      const x = branchX(stem, y);
+      if (left < x && x < right) (hits ??= []).push(entry);
+    }
+    if (hits) {
+      if (hits.length > 1) hits.sort((a, b) => a.index - b.index);
+      crossings.set(rail, hits.map(entry => entry.stem));
+    }
   }
   return crossings;
 }
@@ -13648,10 +13819,20 @@ function lineageDiagram(tree, graph) {
   return {graph:birthGraph, ...diagramFamilies(tree, birthGraph)};
 }
 
-function diagramFamilies(tree, birthGraph = null) {
+function diagramFamilies(tree, birthGraph = null, includeChallenged = !birthGraph) {
   // Preserve family indices for union facts. A child linked to just one
   // partner gets a separate descent from that adult, even with partners on.
   const singles = new Map(), parentGroups = new Map();
+  function connect(child, parents, partners, members) {
+    if (!parentGroups.has(child)) parentGroups.set(child,[]);
+    parentGroups.get(child).push(parents);
+    if (parents.length === partners.length) members.push(child);
+    else {
+      const [parent] = parents;
+      if (!singles.has(parent)) singles.set(parent,new Set());
+      singles.get(parent).add(child);
+    }
+  }
   const families = tree.families.map(({partners,children,parentSets}, index) => {
     const members = [];
     for (const child of children) {
@@ -13662,17 +13843,33 @@ function diagramFamilies(tree, birthGraph = null) {
       let parents = parentSets?.[child] || partners;
       if (birthGraph) parents = parents.filter(id => birthGraph.birthParents.get(child)?.includes(id));
       if (!parents.length) continue;
-      if (!parentGroups.has(child)) parentGroups.set(child,[]);
-      parentGroups.get(child).push(parents);
-      if (parents.length === partners.length) members.push(child);
-      else {
-        const [parent] = parents;
-        if (!singles.has(parent)) singles.set(parent,new Set());
-        singles.get(parent).add(child);
-      }
+      connect(child,parents,partners,members);
     }
     return [partners,members];
   });
+  // The drawing can follow a challenged FAMC. Never add it to the
+  // relationship graph used for kinship, comparisons or DNA paths.
+  const challenged = new Map();
+  if (includeChallenged) for (const [index, family] of tree.families.entries()) {
+    if (!family.challenged) continue;
+    const [partners, members] = families[index];
+    for (const child of family.challenged) {
+      // An alternative couple can share one already established parent.
+      // Draw just the new link in that case, preserving the proven stroke.
+      const groups = parentGroups.get(child) || [];
+      const parents = partners.filter(id => !groups.some(group => group.includes(id)));
+      if (partners.length && !parents.length) continue;
+      if (!challenged.has(child)) challenged.set(child,new Set());
+      const links = challenged.get(child);
+      if (!partners.length) {
+        links.add('siblings-' + index);
+        members.push(child);
+        continue;
+      }
+      for (const parent of parents) links.add(parent);
+      connect(child,parents,partners,members);
+    }
+  }
   for (const [parent,children] of singles) families.push([[parent],[...children]]);
   // Two one-parent records can supply complementary birth links. Join
   // their descents only in the drawing. The original families still
@@ -13686,7 +13883,7 @@ function diagramFamilies(tree, birthGraph = null) {
     const rest = groups.filter(group => group.length !== 1 || ![father,mother].includes(group[0]));
     parentGroups.set(id,[[father,mother],...rest]);
   }
-  return {families, parentGroups};
+  return {families, parentGroups, challenged};
 }
 
 function makeKinshipGraph(links, stepParentLinks = [], parentRoles = () => undefined, relations = null) {
@@ -13932,15 +14129,17 @@ function parentPaths(path) {
 }
 
 function* sharedAncestryPaths(first, second, graph, labelsOnly, excluded, limit = Infinity) {
-  const start = node => ({node, order:'', trail:[], depth:0, lastStep:0});
   if (first.cyclic || second.cyclic) {
+    const start = node => ({node, order:'', trail:[], depth:0, lastStep:0});
     // Inconsistent or circular family records have no topological order.
     function expand(index) {
       const paths = new Map(), pending = [start(index.start)];
+      let count = 0;
       for (const path of pending) {
         const id = path.node.id;
         if (!paths.has(id)) paths.set(id, []);
         paths.get(id).push(path);
+        if (++count > limit && Number.isFinite(limit)) throw new RangeError('Too many ancestry paths');
         pending.push(...parentPaths(path));
       }
       return paths;
@@ -13948,92 +14147,237 @@ function* sharedAncestryPaths(first, second, graph, labelsOnly, excluded, limit 
     const a = expand(first), b = expand(second);
     if (first.start.id !== second.start.id && a.get(second.start.id)?.some(p => !p.kind)
       && b.get(first.start.id)?.some(p => !p.kind)) return;
+    let yielded = 0;
     for (const [id, paths] of a) {
       for (const left of paths) for (const right of b.get(id) || []) {
-        if (!left.trail.some(p => right.trail.includes(p))) yield [id, left, right];
+        if (!left.trail.some(p => right.trail.includes(p))) {
+          if (yielded++ >= limit) throw new RangeError('Too many ancestry paths');
+          yield [id, left, right];
+        }
       }
     }
     return;
   }
 
+  const lang = viewerLanguage;
+  const checkSex = labelsOnly && (lang === 'es' || lang === 'ca' || lang === 'el');
+  const ZERO = 1n << 64n;
+  const SELF_MEET = {
+    min:0, max:0, minA:Infinity, maxA:-Infinity, minB:Infinity, maxB:-Infinity,
+    mask:ZERO, maskA:0n, maskB:0n, stayA:true, stayB:true
+  };
+
   // Cache which pairs can meet before expanding paths. This avoids traversing
   // the same unrelated branch thousands of times after repeated intermarriages.
   const reachable = new Map();
   function meeting(a, b) {
-    if (a.id === b.id) return [0,0];
+    if (a.id === b.id) return SELF_MEET;
     if (!a.height && !b.height) return null;
-    if (!reachable.has(a)) reachable.set(a, new Map());
-    const known = reachable.get(a);
-    if (!known.has(b)) {
-      const left = a.height >= b.height;
-      // Bound the possible generation differences at the first meeting.
-      // Some languages need this range to choose a relative's sex.
-      let min = Infinity, max = -Infinity;
-      for (const {parent,steps} of (left ? a : b).parents) {
-        const range = left ? meeting(parent,b) : meeting(a,parent);
-        if (!range) continue;
-        const shift = left ? steps : -steps;
-        min = Math.min(min, range[0] + shift);
-        max = Math.max(max, range[1] + shift);
-        if (!labelsOnly) break;
+    let known = reachable.get(a);
+    if (!known) reachable.set(a, known = new Map());
+    let res = known.get(b);
+    if (res !== undefined) return res;
+    const left = a.height >= b.height;
+    let min = Infinity, max = -Infinity;
+    let minA = Infinity, maxA = -Infinity, minB = Infinity, maxB = -Infinity;
+    let mask = 0n, maskA = 0n, maskB = 0n;
+    let stayA = false, stayB = false;
+    for (const {parent,steps} of (left ? a : b).parents) {
+      const r = left ? meeting(parent,b) : meeting(a,parent);
+      if (!r) continue;
+      if (!labelsOnly) {
+        known.set(b, SELF_MEET);
+        return SELF_MEET;
       }
-      known.set(b, min === Infinity ? null : [min,max]);
+      const shift = left ? steps : -steps;
+      if (r.min + shift < min) min = r.min + shift;
+      if (r.max + shift > max) max = r.max + shift;
+      const canMask = checkSex && min > -60 && max < 60;
+      const bigSteps = canMask ? BigInt(steps) : 0n;
+      if (left) {
+        if (r.stayB) stayB = true;
+        if (r.min + shift < minA) minA = r.min + shift;
+        if (r.max + shift > maxA) maxA = r.max + shift;
+        if (r.minB < Infinity) {
+          if (r.minB + shift < minB) minB = r.minB + shift;
+          if (r.maxB + shift > maxB) maxB = r.maxB + shift;
+        }
+        if (canMask) {
+          const shifted = r.mask << bigSteps;
+          mask |= shifted;
+          maskA |= shifted;
+          if (r.maskB) maskB |= r.maskB << bigSteps;
+        }
+      } else {
+        if (r.stayA) stayA = true;
+        if (r.min + shift < minB) minB = r.min + shift;
+        if (r.max + shift > maxB) maxB = r.max + shift;
+        if (r.minA < Infinity) {
+          if (r.minA + shift < minA) minA = r.minA + shift;
+          if (r.maxA + shift > maxA) maxA = r.maxA + shift;
+        }
+        if (canMask) {
+          const shifted = r.mask >> bigSteps;
+          mask |= shifted;
+          maskB |= shifted;
+          if (r.maskA) maskA |= r.maskA >> bigSteps;
+        }
+      }
     }
-    return known.get(b);
+    res = min === Infinity ? null : {min, max, minA, maxA, minB, maxB, mask, maskA, maskB, stayA, stayB};
+    known.set(b, res);
+    return res;
+  }
+
+  const sexCache = new Map();
+  function sexBit(id) {
+    let bit = sexCache.get(id);
+    if (bit === undefined) {
+      const sex = graph.parentRoles(id)?.sex;
+      bit = sex === 'M' ? 1 : sex === 'F' ? 2 : 4;
+      sexCache.set(id, bit);
+    }
+    return bit;
+  }
+
+  const secondIds = new Map([['', 0]]);
+  const waitIds = new Map([['', 0]]);
+  const kindIds = {undefined:0, '':0, parent:1, adoptive:2, step:3, foster:4};
+  function idCode(map, value) {
+    let code = map.get(value);
+    if (code === undefined) {
+      code = map.size;
+      map.set(value, code);
+    }
+    return code;
   }
 
   // Labels depend on where the paths meet, depths, the reference
   // person's parental side and the children immediately below the meeting.
   // Cache equivalent pairs even after both paths start moving.
   const prefixes = new Map();
-  function repeated(left, right, advanceLeft, range) {
+  const nodeStride = Math.max(second.start.order + 1, 65536);
+  function repeated(left, right, advanceLeft, r) {
     const waiting = advanceLeft ? right : left;
-    const key = [left.node.order, right.node.order, left.depth, right.depth,
-      left.trail.length, right.trail.length, left.trail[1], left.kind, right.kind,
-      waiting.trail.at(-1), waiting.lastStep,
-      excluded && (left.trail.includes(excluded) || right.trail.includes(excluded))].join(',');
-    let seen = prefixes.get(key);
+    const canStay = advanceLeft ? r.stayB : r.stayA;
+    const waitId = canStay ? waiting.lastId : '';
+    const waitStep = canStay ? waiting.lastStep : 0;
+    const sId = idCode(secondIds, left.secondId);
+    const wId = canStay ? idCode(waitIds, waitId) : 0;
+    const pairKey = left.node.order * nodeStride + right.node.order;
+    let bucket = prefixes.get(pairKey);
+    if (!bucket) prefixes.set(pairKey, bucket = new Map());
+    const hasExcl = excluded && (left.hasExcluded || right.hasExcluded) ? 1 : 0;
+    let stateKey;
+    if (left.depth < 128 && right.depth < 128 && sId < 256 && wId < 4096) {
+      const flags = left.depth | (right.depth << 7) | ((left.depth === left.len ? 1 : 0) << 14) |
+        ((right.depth === right.len ? 1 : 0) << 15) | ((kindIds[left.kind] || 0) << 16) |
+        ((kindIds[right.kind] || 0) << 19) | (waitStep << 22) | (hasExcl << 24);
+      stateKey = flags + (sId + wId * 256) * 33554432;
+    } else {
+      stateKey = [left.depth, right.depth, left.len, right.len, left.secondId,
+        left.kind, right.kind, waitId, waitStep, hasExcl].join(',');
+    }
+    if (!checkSex) {
+      if (bucket.has(stateKey)) return true;
+      bucket.set(stateKey, true);
+      return false;
+    }
+    let seen = bucket.get(stateKey);
     let changed = !seen;
-    if (!seen) prefixes.set(key, seen = []);
+    if (!seen) bucket.set(stateKey, seen = []);
     // A Spanish, Catalan or Greek label can depend on the sex of one intermediate
     // relative. Keep an example of each possible sex at every generation.
-    const diff = left.depth - right.depth;
-    for (let gap = diff + range[0]; gap <= diff + range[1]; gap++) {
-      const path = gap > 0 ? left : right, i = Math.abs(gap);
-      if (!gap || path.depth !== path.trail.length || i >= path.trail.length) continue;
-      const slot = 2*i + Number(gap < 0);
-      const sex = graph.parentRoles(path.trail[i])?.sex;
-      const bit = sex === 'M' ? 1 : sex === 'F' ? 2 : 4;
-      if (!(seen[slot] & bit)) {
-        seen[slot] |= bit;
-        changed = true;
+    const lo = !left.depth ? r.minA : !right.depth ? r.minB : r.min;
+    const hi = !left.depth ? r.maxA : !right.depth ? r.maxB : r.max;
+    if (lo <= hi) {
+      const diff = left.depth - right.depth;
+      const useMask = r.min > -60 && r.max < 60;
+      const shiftMask = useMask ? (!left.depth ? r.maskA : !right.depth ? r.maskB : r.mask) : 0n;
+      for (let s = lo; s <= hi; s++) {
+        if (useMask && !((shiftMask >> BigInt(s + 64)) & 1n)) continue;
+        const gap = diff + s;
+        if (!gap) continue;
+        const path = gap > 0 ? left : right, i = gap > 0 ? gap : -gap;
+        if (path.depth !== path.len || i >= path.len) continue;
+        const slot = 2*i + Number(gap < 0);
+        const bit = path.sexBits[i];
+        if (!(seen[slot] & bit)) {
+          seen[slot] |= bit;
+          changed = true;
+        }
       }
     }
     return !changed;
   }
 
+  function toTrail(path) {
+    const trail = new Array(path.len);
+    let cur = path;
+    for (let i = path.len - 1; i >= 0; i--) {
+      trail[i] = cur.lastId;
+      cur = cur.prev;
+    }
+    return trail;
+  }
+  function toOrder(path) {
+    const chars = new Array(path.len);
+    let cur = path;
+    for (let i = path.len - 1; i >= 0; i--) {
+      chars[i] = cur.stepOrder;
+      cur = cur.prev;
+    }
+    return chars.join('');
+  }
+  const makeStart = node => ({
+    node, prev:null, stepOrder:'', lastId:'', secondId:'',
+    len:0, depth:0, lastStep:0, kind:undefined, hasExcluded:false,
+    sexBits:checkSex ? [] : null
+  });
+  function stepPaths(path) {
+    const next = [];
+    const curId = path.node.id;
+    const nextLen = path.len + 1;
+    const secondId = path.len === 1 ? curId : path.secondId;
+    const hasExcluded = path.hasExcluded || (excluded !== undefined && curId === excluded);
+    const sexBits = checkSex ? [...path.sexBits, sexBit(curId)] : null;
+    for (const {parent, steps, kind, order} of path.node.parents) {
+      if (kind && path.kind && !(familyLine(kind) && familyLine(path.kind))) continue;
+      next.push({
+        node:parent, prev:path, stepOrder:order, lastId:curId, secondId,
+        len:nextLen, depth:path.depth + steps, lastStep:steps,
+        kind:kind === 'adoptive' ? kind : path.kind || kind,
+        hasExcluded, sexBits
+      });
+    }
+    return next;
+  }
+
   // Advance only the higher side. Once two paths meet, every older ancestor
   // would repeat that meeting. Other branches can still meet independently.
-  const matches = [];
-  const pending = [[start(first.start), start(second.start)]];
+  const rawMatches = [];
+  const pending = [[makeStart(first.start), makeStart(second.start)]];
   while (pending.length) {
     const [left, right] = pending.pop();
     if (left.node.id === right.node.id) {
-      if (matches.length >= limit) throw new RangeError('Too many ancestry paths');
-      matches.push([left.node.id, left, right]);
+      if (rawMatches.length >= limit) throw new RangeError('Too many ancestry paths');
+      rawMatches.push([left.node.id, left, right]);
       continue;
     }
     const range = meeting(left.node, right.node);
     if (!range) continue;
     const advanceLeft = left.node.height >= right.node.height;
-    const active = advanceLeft ? left : right;
     if (labelsOnly && repeated(left,right,advanceLeft,range)) continue;
-    const next = parentPaths(active);
+    const next = stepPaths(advanceLeft ? left : right);
     for (let i = next.length - 1; i >= 0; i--) {
       pending.push(advanceLeft ? [next[i], right] : [left, next[i]]);
     }
   }
 
+  const matches = rawMatches.map(([id, l, r]) => [id,
+    {node:l.node, order:toOrder(l), trail:toTrail(l), depth:l.depth, lastStep:l.lastStep, kind:l.kind},
+    {node:r.node, order:toOrder(r), trail:toTrail(r), depth:r.depth, lastStep:r.lastStep, kind:r.kind}
+  ]);
   // Match the original breadth-first order for equally close relationships:
   // first common ancestor, then the order of parent links on either side.
   const compare = (a, b) => a.order.length - b.order.length || (a.order < b.order ? -1 : a.order > b.order ? 1 : 0);
@@ -14049,11 +14393,12 @@ function kinshipRoutes(anchor, person, graph, first = ancestryPaths(anchor, grap
     // children below that couple and every input to the displayed term.
     const gap = Math.abs(left.depth - right.depth);
     const path = left.depth > right.depth ? left : right;
-    const intermediate = gap > 0 && gap < path.trail.length && path.depth === path.trail.length
-      && graph.parentRoles(path.trail[gap])?.sex;
-    return JSON.stringify([left.depth,right.depth,kind,left.trail[1],
-      left.trail.at(-1),right.trail.at(-1),left.lastStep,right.lastStep,intermediate,
-      excluded && (left.trail.includes(excluded) || right.trail.includes(excluded))]);
+    const intermediate = (gap > 0 && gap < path.trail.length && path.depth === path.trail.length
+      && graph.parentRoles(path.trail[gap])?.sex) || '';
+    const hasExcl = excluded ? Number(left.trail.includes(excluded) || right.trail.includes(excluded)) : 0;
+    return left.depth + '|' + right.depth + '|' + (kind || '') + '|' + (left.trail[1] || '') + '|' +
+      (left.trail.at(-1) || '') + '|' + (right.trail.at(-1) || '') + '|' +
+      left.lastStep + '|' + right.lastStep + '|' + intermediate + '|' + hasExcl;
   }
   for (const [id, left, right] of sharedAncestryPaths(first, second, graph, labelsOnly, excluded, limit)) {
     const family = familyLine(left.kind) && familyLine(right.kind);
@@ -14092,7 +14437,7 @@ function kinshipRoutes(anchor, person, graph, first = ancestryPaths(anchor, grap
   for (const route of cousins) {
     const key = route.up + ',' + route.down;
     if (!groups.has(key)) groups.set(key, new Map());
-    const pair = JSON.stringify([route.first.at(-1),route.second.at(-1)]);
+    const pair = route.first.at(-1) + '|' + route.second.at(-1);
     groups.get(key).set(pair,route);
   }
   for (const route of cousins) {
@@ -14193,87 +14538,269 @@ function kinshipCardIndex(anchor, graph) {
   // Use the same parent-before-child order as the DNA calculation. A
   // cycle leaves part of the graph unordered.
   if (graph.birthOrder.length !== graph.birthParents.size) return;
-  const ids = [null, ...graph.birthOrder];
+  const siblingGroups = [];
+  const siblingSeen = new Set();
+  for (const links of graph.parents.values()) {
+    for (const [p, n] of links) {
+      if (n === 1 && p.startsWith('siblings-') && !siblingSeen.has(p)) {
+        siblingSeen.add(p);
+        siblingGroups.push(p);
+      }
+    }
+  }
+  const ids = [null, ...siblingGroups, ...graph.birthOrder];
   const index = new Map(ids.map((id,i) => [id,i]));
-  const parents = ids.map(id => (graph.birthParents.get(id) || []).map(p => index.get(p)));
+  const parents = ids.map(id => {
+    if (!id || id.startsWith('siblings-')) return [];
+    const bp = graph.birthParents.get(id) || [];
+    if (bp.length) return bp.map(p => index.get(p));
+    const raw = graph.parents.get(id) || [];
+    if (raw.length === 1 && raw[0][1] === 1 && raw[0][0].startsWith('siblings-')) return [index.get(raw[0][0])];
+    return [];
+  });
   // Shortcuts and mixed parentage need the full path rules. Limit that
   // fallback to the affected lines, even when several trees are combined.
   // Step paths are discarded when a birth route exists, except for
   // immediate step-parents and stepchildren (handled below).
-  const complex = new Set();
+  const complex = new Set(), hasStep = new Set();
   for (const [id,links] of graph.parents) {
-    if (links.length !== parents[index.get(id)]?.length || links.length > 2
-      || links.some(([p,n]) => n !== 1 || !graph.birthParents.get(id).includes(p))) complex.add(id);
+    const mapped = parents[index.get(id)];
+    if (!mapped || links.length !== mapped.length || links.length > 2
+      || links.some(([p,n]) => n !== 1 || !mapped.includes(index.get(p)))) complex.add(id);
   }
   for (const [id,links] of graph.familyParents) {
-    for (const kind of links.values()) if (kind !== 'step') complex.add(id);
+    for (const kind of links.values()) {
+      if (kind !== 'step') complex.add(id);
+      else hasStep.add(id);
+    }
   }
   for (const id of complex) {
     for (const [child] of graph.children.get(id) || []) complex.add(child);
     for (const child of graph.familyChildren.get(id) || []) complex.add(child);
   }
-  const heights = [];
-  for (const group of parents) heights.push(group.length ? 1 + Math.max(...group.map(p => heights[p])) : 0);
+  for (const id of hasStep) {
+    for (const [child] of graph.children.get(id) || []) hasStep.add(child);
+    for (const child of graph.familyChildren.get(id) || []) hasStep.add(child);
+  }
+  const heights = [0];
+  const sigLo = new Uint32Array(ids.length), sigHi = new Uint32Array(ids.length);
+  for (let i = 1; i < ids.length; i++) {
+    const group = parents[i];
+    if (!group.length) {
+      heights.push(0);
+      const bit = i & 63;
+      if (bit < 32) sigLo[i] = 1 << bit;
+      else sigHi[i] = 1 << (bit - 32);
+    } else {
+      let h = 0, lo = 0, hi = 0;
+      for (const p of group) {
+        if (heights[p] + 1 > h) h = heights[p] + 1;
+        lo |= sigLo[p];
+        hi |= sigHi[p];
+      }
+      heights.push(h);
+      sigLo[i] = lo;
+      sigHi[i] = hi;
+    }
+  }
+  // Index full-graph ancestors and exact per-anchor reachability so
+  // unrelated pairs and non-matching step branches prune with zero collisions.
+  const allIds = [null], allIndex = new Map();
+  const birthParentsAll = [[]], famParentsAll = [[]];
+  const birthChildrenAll = [[]], famChildrenAll = [[]];
+  function ensureAllNode(id) {
+    let idx = allIndex.get(id);
+    if (idx === undefined) {
+      idx = allIds.length;
+      allIds.push(id);
+      allIndex.set(id, idx);
+      birthParentsAll.push([]);
+      famParentsAll.push([]);
+      birthChildrenAll.push([]);
+      famChildrenAll.push([]);
+    }
+    return idx;
+  }
+  for (const [childId, links] of graph.parents) {
+    const c = ensureAllNode(childId);
+    for (const [parentId, steps] of links) {
+      if (steps === 2 && hasIntermediateParent(graph, parentId, childId)) continue;
+      const p = ensureAllNode(parentId);
+      birthParentsAll[c].push(p);
+      birthChildrenAll[p].push(c);
+    }
+  }
+  for (const [childId, links] of graph.familyParents) {
+    const c = ensureAllNode(childId);
+    for (const [parentId, kind] of links) {
+      if (kind === 'unspecified' || kind === 'surrogate') continue;
+      const p = ensureAllNode(parentId);
+      famParentsAll[c].push(p);
+      famChildrenAll[p].push(c);
+    }
+  }
+  const remAll = new Int32Array(allIds.length);
+  const topoAll = [];
+  for (let i = 1; i < allIds.length; i++) {
+    remAll[i] = birthParentsAll[i].length + famParentsAll[i].length;
+    if (!remAll[i]) topoAll.push(i);
+  }
+  const fullHeights = new Int32Array(allIds.length);
+  for (let head = 0; head < topoAll.length; head++) {
+    const p = topoAll[head], nextH = fullHeights[p] + 1;
+    for (const list of [birthChildrenAll[p], famChildrenAll[p]]) {
+      for (let k = 0; k < list.length; k++) {
+        const c = list[k];
+        if (nextH > fullHeights[c]) fullHeights[c] = nextH;
+        if (--remAll[c] === 0) topoAll.push(c);
+      }
+    }
+  }
+  const allAcyclic = topoAll.length === allIds.length - 1;
+  const reachCache = new Map();
+  function reachFor(a) {
+    let state = reachCache.get(a);
+    if (state !== undefined) return state;
+    const ai = allIndex.get(a);
+    if (!ai) {
+      reachCache.set(a, null);
+      return null;
+    }
+    const anc = new Uint8Array(allIds.length);
+    anc[ai] = 1;
+    const upQueue = [ai];
+    for (let head = 0; head < upQueue.length; head++) {
+      const u = upQueue[head], bits = anc[u];
+      const bps = birthParentsAll[u];
+      for (let k = 0; k < bps.length; k++) {
+        const p = bps[k], next = anc[p] | bits;
+        if (next !== anc[p]) { anc[p] = next; upQueue.push(p); }
+      }
+      const fps = famParentsAll[u];
+      for (let k = 0; k < fps.length; k++) {
+        const p = fps[k], next = anc[p] | 2;
+        if (next !== anc[p]) { anc[p] = next; upQueue.push(p); }
+      }
+    }
+    state = new Uint8Array(allIds.length);
+    const downQueue = [];
+    for (let i = 0; i < upQueue.length; i++) {
+      const u = upQueue[i];
+      state[u] = anc[u];
+      downQueue.push(u);
+    }
+    for (let head = 0; head < downQueue.length; head++) {
+      const u = downQueue[head], bits = state[u];
+      const bcs = birthChildrenAll[u];
+      for (let k = 0; k < bcs.length; k++) {
+        const c = bcs[k], next = state[c] | bits;
+        if (next !== state[c]) { state[c] = next; downQueue.push(c); }
+      }
+      const fcs = famChildrenAll[u];
+      for (let k = 0; k < fcs.length; k++) {
+        const c = fcs[k], next = state[c] | 2;
+        if (next !== state[c]) { state[c] = next; downQueue.push(c); }
+      }
+    }
+    reachCache.set(a, state);
+    return state;
+  }
+  // Collapse the two children below a meeting into their shared ancestral
+  // couple as soon as both sides have stepped at least once.
+  const forks = [null];
+  const forkByPair = new Map(), forkIdByShape = new Map();
+  function forkFor(leftIdx, rightIdx) {
+    const pair = leftIdx * ids.length + rightIdx;
+    let id = forkByPair.get(pair);
+    if (id !== undefined) return id;
+    const left = parents[leftIdx], right = parents[rightIdx];
+    const [x,y] = left.filter(p => right.includes(p)).sort((a,b) => a-b);
+    const half = !y && left.length === 2 && right.length === 2;
+    const shapeKey = (x * ids.length + (y || 0)) * 2 + Number(half);
+    id = forkIdByShape.get(shapeKey);
+    if (id === undefined) {
+      id = forks.length;
+      forks.push({x, y, half, id});
+      forkIdByShape.set(shapeKey, id);
+    }
+    forkByPair.set(pair, id);
+    return id;
+  }
   // Pack each result into one exact integer. The low two digits in base H
-  // are the generation counts. Above them keep the children just below the
-  // meeting, then the reference person's parental side.
+  // are the generation counts. Above them keep the active child or fork ID,
+  // then the reference person's parental side.
   const N = ids.length, H = 1 + heights.reduce((a,b) => Math.max(a,b),0);
-  const stride = H*H, sideStride = N*N*stride;
+  const stride = H*H, maxPayload = 4*N, sideStride = maxPayload*stride;
   if (!Number.isSafeInteger(3*sideStride)) return;
   const root = index.get(anchor), roles = graph.parentRoles(anchor);
+  const fatherIdx = roles?.father ? index.get(roles.father) : -1;
+  const motherIdx = roles?.mother ? index.get(roles.mother) : -1;
+  const EMPTY = [];
   const memo = new Map();
   function meetings(a,b) {
-    if (!a || !b) return [];
+    if (!a || !b) return EMPTY;
     if (a === b) return [0];
+    if (((sigLo[a] & sigLo[b]) | (sigHi[a] & sigHi[b])) === 0) return EMPTY;
     const pair = a*N+b;
-    if (memo.has(pair)) return memo.get(pair);
+    const cached = memo.get(pair);
+    if (cached !== undefined) return cached;
     const advance = heights[a] >= heights[b];
-    const found = new Set();
-    for (const p of parents[advance ? a : b]) {
-      for (const code of advance ? meetings(p,b) : meetings(a,p)) {
-        const up = code % H, down = ((code-up)/H) % H;
-        let next = code + (advance ? 1 : H);
-        if (advance && !up) next += a*N*stride;
-        if (!advance && !down) next += b*stride;
-        if (advance && a === root && up) {
-          if (ids[p] === roles?.father) next += sideStride;
-          else if (ids[p] === roles?.mother) next += 2*sideStride;
+    const ps = parents[advance ? a : b];
+    let found = null;
+    for (let k = 0; k < ps.length; k++) {
+      const p = ps[k];
+      const sub = advance ? meetings(p,b) : meetings(a,p);
+      if (!sub.length) continue;
+      found ??= new Set();
+      const sideAdd = advance && a === root ? (p === fatherIdx ? sideStride : p === motherIdx ? 2*sideStride : 0) : 0;
+      for (let j = 0; j < sub.length; j++) {
+        const code = sub[j];
+        const depths = code % stride, up = depths % H, down = (depths-up)/H;
+        let next;
+        if (advance) {
+          if (!up) {
+            const payload = down ? N + forkFor(a, Math.floor(code/stride) % maxPayload) : a;
+            next = depths + 1 + payload*stride;
+          } else {
+            next = code + 1 + sideAdd;
+          }
+        } else {
+          if (!down) {
+            const sidePart = Math.floor(code/sideStride) * sideStride;
+            const oldPayload = Math.floor((code % sideStride)/stride);
+            const payload = up ? N + forkFor(oldPayload, b) : b;
+            next = sidePart + payload*stride + depths + H;
+          } else {
+            next = code + H;
+          }
         }
         found.add(next);
       }
     }
-    const result = [...found];
+    const result = found ? Array.from(found) : EMPTY;
     memo.set(pair,result);
     return result;
   }
 
-  // The two children determine whether one or both parents are shared.
-  // Different children of the same couple still give one card label.
-  const forks = new Map();
-  function fork(pair) {
-    if (!forks.has(pair)) {
-      const right = parents[pair%N], left = parents[Math.floor(pair/N)];
-      const [x,y] = left.filter(p => right.includes(p)).sort((a,b) => a-b);
-      const half = !y && left.length === 2 && right.length === 2;
-      forks.set(pair,{x,y,half,key:x*N+(y || 0)});
-    }
-    return forks.get(pair);
-  }
-
   function summarize(a,b,affinity) {
+    const reachBits = a === b ? 1 : (allAcyclic ? (reachFor(a)?.[allIndex.get(b) || 0] || 0) : 3);
+    if (!reachBits) return {count:0,targets:null};
     if (complex.has(a) || complex.has(b)) return;
     if (graph.familyParents.get(a)?.has(b) || graph.familyParents.get(b)?.has(a)) return;
     const codes = meetings(index.get(a),index.get(b));
-    if (!codes.length) return;
+    if (!codes.length) {
+      return (reachBits & 2) === 0 ? {count:0,targets:null} : undefined;
+    }
     let distance = Infinity, bestUp = Infinity;
     const targets = new Set(), couples = new Map();
     const groups = new Map();
-    for (const code of codes) {
+    for (let i = 0; i < codes.length; i++) {
+      const code = codes[i];
       const depths = code % stride, up = depths % H, down = (depths-up)/H;
       if (affinity && (affinity.fromAnchor ? !up : !down)) continue;
       const side = Math.floor(code/sideStride);
-      const pair = Math.floor(code/stride) % (N*N);
-      const family = up && down ? fork(pair) : null;
+      const payload = Math.floor((code % sideStride)/stride);
+      const family = up && down ? forks[payload - N] : null;
       if (up+down < distance || (up+down === distance && up < bestUp)) {
         distance = up+down;
         bestUp = up;
@@ -14283,37 +14810,86 @@ function kinshipCardIndex(anchor, graph) {
         targets.add(family ? ids[family.x] : up ? b : a);
         if (family?.y) targets.add(ids[family.y]);
       }
-      const key = (family?.key || 0)*stride + depths;
-      const half = !!family?.half;
-      const group = 2*key + Number(half);
-      if (!groups.has(group)) {
-        groups.set(group,{up,down,depths,family,half,sides:new Set()});
+      const group = (family ? family.id : 0)*stride + depths;
+      let entry = groups.get(group);
+      if (!entry) {
+        const half = !!family?.half;
+        entry = {up,down,depths,family,half,sideMask:0,sideCount:0};
+        groups.set(group,entry);
         if (family?.y && up >= 2 && down >= 2) {
-          if (!couples.has(depths)) couples.set(depths,[]);
-          couples.get(depths).push(family);
+          let list = couples.get(depths);
+          if (!list) couples.set(depths, list = []);
+          list.push(family);
         }
       }
-      groups.get(group).sides.add(side);
+      const bit = 1 << side;
+      if (!(entry.sideMask & bit)) {
+        entry.sideMask |= bit;
+        entry.sideCount++;
+      }
     }
     let count = 0;
-    for (const {up,down,depths,family,half,sides} of groups.values()) {
+    for (const {up,down,depths,family,half,sideCount} of groups.values()) {
       // As in kinshipRoutes, two independent couples make double cousins.
       // Only those labels omit the reference person's parental side.
-      const double = family?.y && couples.get(depths)?.some(({x,y}) =>
-        x !== family.x && x !== family.y && y !== family.x && y !== family.y);
+      const double = Boolean(family?.y && couples.get(depths)?.some(({x,y}) =>
+        x !== family.x && x !== family.y && y !== family.x && y !== family.y));
       if (affinity) affinity.record({up,down,half,double});
-      count += double ? 1 : sides.size;
+      count += double ? 1 : sideCount;
     }
-    return {count,targets};
+    const bestDown = count ? distance - bestUp : 0;
+    return {count,targets,bestUp,bestDown};
+  }
+  function nearestBirthPaths(person, targets, maxDepth) {
+    if (!allAcyclic) return null;
+    const makeNode = (id, order) => ({
+      id, order, height:fullHeights[allIndex.get(id)] || 0, parents:[]
+    });
+    if (!maxDepth) return {start:makeNode(person, 0), rejoins:false, cyclic:false};
+    const nodes = new Map([[person, makeNode(person, 0)]]);
+    let frontier = [nodes.get(person)];
+    for (let depth = 0; depth < maxDepth && frontier.length; depth++) {
+      const lastStep = depth + 1 === maxDepth;
+      const next = [];
+      for (let i = 0; i < frontier.length; i++) {
+        const child = frontier[i];
+        const links = graph.parents.get(child.id) || [];
+        for (let k = 0; k < links.length; k++) {
+          const [parentId, steps] = links[k];
+          if (lastStep && !targets.has(parentId)) continue;
+          let parent = nodes.get(parentId);
+          if (!parent) {
+            parent = makeNode(parentId, nodes.size);
+            nodes.set(parentId, parent);
+            if (!lastStep) next.push(parent);
+          }
+          child.parents.push({parent, steps, kind:undefined, order:String.fromCharCode(k)});
+        }
+      }
+      frontier = next;
+    }
+    return nearestAncestry({start:nodes.get(person), rejoins:false, cyclic:false}, targets);
+  }
+  const pathsCache = new Map();
+  const anchorNearestCache = new Map();
+  function nearestAnchorPaths(anchorPaths, targets) {
+    const key = targets.size === 1 ? targets.values().next().value : [...targets].join(',');
+    let cached = anchorNearestCache.get(key);
+    if (!cached) {
+      cached = nearestAncestry(anchorPaths, targets);
+      anchorNearestCache.set(key, cached);
+    }
+    return cached;
   }
   function preview(person,sex,nameFor,paths) {
-    const counts = {summarize,extra:0};
+    if (paths && !pathsCache.has(anchor)) pathsCache.set(anchor, paths);
+    const counts = {summarize,nearestBirthPaths,nearestAnchorPaths,pathsCache,extra:0};
     const labels = distinctKinshipLabels(kinshipLabels(anchor,person,graph,sex,nameFor,paths,true,undefined,counts));
     if (!labels.length) return [];
     const {term,description} = labels[0];
     return [{term,description,more:labels.length-1+counts.extra}];
   }
-  return {preview, clear() { memo.clear(); forks.clear(); }};
+  return {preview, summarize, clear() { memo.clear(); pathsCache.clear(); anchorNearestCache.clear(); reachCache.clear(); }};
 }
 
 // Retain the original parent and ancestor order for ties and all trails
@@ -14444,7 +15020,7 @@ function focusedKinshipGraph(graph,edges) {
 }
 
 function kinshipLabels(anchor, person, graph, sex, nameFor = () => '', anchorPaths, labelsOnly = false, personPaths, preview) {
-  const cache = new Map();
+  const cache = preview?.pathsCache || new Map();
   if (anchorPaths) cache.set(anchor, anchorPaths);
   if (personPaths) cache.set(person, personPaths);
   function paths(id) {
@@ -14453,8 +15029,11 @@ function kinshipLabels(anchor, person, graph, sex, nameFor = () => '', anchorPat
   }
   const partners = graph.partners.get(anchor)?.has(person);
   const summary = preview?.summarize(anchor,person);
-  const routes = summary ? kinshipRoutes(anchor,person,graph,nearestAncestry(paths(anchor),summary.targets),
-    nearestAncestry(paths(person),summary.targets),true)
+  const routes = summary ? (summary.count ? kinshipRoutes(anchor,person,graph,
+    preview?.nearestAnchorPaths ? preview.nearestAnchorPaths(paths(anchor),summary.targets)
+      : nearestAncestry(paths(anchor),summary.targets),
+    (!personPaths && preview?.nearestBirthPaths?.(person,summary.targets,summary.bestDown))
+      || nearestAncestry(paths(person),summary.targets),true) : [])
     : kinshipRoutes(anchor, person, graph, paths(anchor), paths(person), labelsOnly);
   const labels = routes.filter(route => !partners || !route.kind || familyLine(route.kind))
     .map(route => describeKinship(route, anchor, graph, sex, nameFor));
@@ -14981,6 +15560,17 @@ function withDocumentedPartners(base, families, eligible = null) {
     count: base.count === undefined ? undefined : base.count + people.size - base.people.size};
 }
 
+function withDocumentedPartnersCount(base, families, eligible = null) {
+  if (!base || base.count === undefined) return undefined;
+  const added = new Set();
+  for (const [partners] of families) {
+    if (partners.length !== 2 || !partners.some(id => base.people.has(id))) continue;
+    if (eligible && !partners.every(id => base.people.has(id) || eligible.has(id))) continue;
+    for (const id of partners) if (!base.people.has(id)) added.add(id);
+  }
+  return base.count + added.size;
+}
+
 // Without a shared ancestor the comparison follows family links in either
 // direction. Retain ties at the same breadth-first depth, then trace only
 // predecessors of the target. A shared segment is processed just once even
@@ -15089,7 +15679,19 @@ function sharedPathDiagram(a, b, view, addEdge) {
   return true;
 }
 
-function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, extendAncestors = false) {
+function prepareComparisonPair(first, second, graph, sex, nameFor) {
+  const left = ancestryPaths(first, graph, true);
+  const right = first === second ? left : ancestryPaths(second, graph, true);
+  const condense = (left.rejoins || right.rejoins) && !left.cyclic && !right.cyclic;
+  const summaries = kinshipLabels(first, second, graph, sex, nameFor, left, condense, right);
+  const ancestors = new Set();
+  if (first !== second) for (const route of summaries) {
+    if (route.ancestors && !route.kind) for (const id of route.ancestors) ancestors.add(id);
+  }
+  return {first, second, sex, left, right, summaries, ancestors};
+}
+
+function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, extendAncestors = false, prepared = null) {
   const people = new Set([first, second]);
   const common = new Set();
   const sides = new Map();
@@ -15100,14 +15702,8 @@ function compareKinship(first, second, graph, sex, scope = 'nearest', nameFor, e
     people.add(child);
     edges.set([parent, child, steps].join(','), [parent, child, steps]);
   };
-  const left = ancestryPaths(first, graph, true);
-  const right = first === second ? left : ancestryPaths(second, graph, true);
-  const condense = (left.rejoins || right.rejoins) && !left.cyclic && !right.cyclic;
-  const summaries = kinshipLabels(first, second, graph, sex, nameFor, left, condense, right);
-  const ancestors = new Set();
-  if (first !== second) for (const route of summaries) {
-    if (route.ancestors && !route.kind) for (const id of route.ancestors) ancestors.add(id);
-  }
+  const {left, right, summaries, ancestors} = prepared?.first === first && prepared?.second === second && prepared?.sex === sex
+    ? prepared : prepareComparisonPair(first, second, graph, sex, nameFor);
   const through = scope.startsWith('via-') && ancestors.has(scope.slice(4)) ? scope.slice(4) : null;
   if (scope.startsWith('via-') && !through) scope = 'all-paths';
   function selectRoutes(routes) {
@@ -15262,6 +15858,119 @@ function highlightKinship(drawing, highlights) {
   return shown;
 }
 
+const kinshipQueryTokens = new Map();
+
+function normalizeKinshipQueryToken(token) {
+  return token.replace(/пра(?:пра)+/g, 'прапра').replace(/\d+/g, '#');
+}
+
+function kinshipVocabularyTokens() {
+  const lang = viewerLanguage;
+  if (kinshipQueryTokens.has(lang)) return kinshipQueryTokens.get(lang);
+  const language = kinshipLanguages[lang];
+  const tokens = new Set(['/']);
+  function collect(phrase) {
+    if (!phrase) return;
+    for (const part of foldTreeText(phrase).split(/\s+/)) {
+      if (part) tokens.add(normalizeKinshipQueryToken(part));
+    }
+  }
+  for (const key of ['Reference person', 'Conflicting parentage', 'sperm donor', 'egg donor',
+      'donor-conceived child', 'gestational carrier', 'child carried by surrogate']) {
+    collect(ui(key));
+  }
+  const sexes = ['M', 'F', 'U'];
+  for (const status of [undefined, 'married', 'former', 'late', 'survivor', 'engaged']) {
+    for (const sex of sexes) collect(partnerTerm(status, sex));
+  }
+  const roles = ['godparent', 'godchild', 'guardian', 'ward', 'friend', 'neighbor', 'multiple-birth sibling'];
+  for (const prefix of ['', 'identical ', 'fraternal ']) {
+    for (const type of ['twin', 'triplet', 'quadruplet', 'quintuplet', 'sextuplet']) roles.push(prefix + type);
+  }
+  for (const role of roles) {
+    for (const sex of sexes) {
+      if (language) collect(language.association(role, sex));
+      else if (role === 'godparent') collect(kinshipForm(sex, 'godfather', 'godmother', 'godparent'));
+      else if (role === 'godchild') collect(kinshipForm(sex, 'godson', 'goddaughter', 'godchild'));
+      else if (/\b(twin|triplet|quadruplet|quintuplet|sextuplet)$/.test(role)) {
+        collect(role + kinshipForm(sex, ' brother', ' sister', ''));
+      } else collect(role);
+    }
+  }
+  for (const sex of sexes) {
+    collect(language ? language.coParent(sex) : kinshipForm(sex, 'father', 'mother', 'parent') + ' of child’s partner');
+    for (const former of [false, true]) {
+      for (const partnersOfSiblings of [false, true]) {
+        for (const a of sexes) for (const b of sexes) {
+          collect(language ? language.coInLaw(sex, former, partnersOfSiblings, a, b)
+            : (former ? 'former ' : '') + kinshipForm(sex, 'co-brother-in-law', 'co-sister-in-law', 'co-sibling-in-law'));
+        }
+      }
+    }
+  }
+  function makeRoute(up, down, extra = {}) {
+    const cousin = up >= 2 && down >= 2;
+    const trail = len => Array.from({length:len}, () => 'mid');
+    return {
+      up, down, distance:up + down, generationDifference:down - up,
+      degree:cousin ? Math.min(up, down) - 1 : null,
+      removals:cousin ? Math.abs(down - up) : null,
+      first:trail(up), second:trail(down), ...extra
+    };
+  }
+  const mockGraph = {parentRoles:() => undefined};
+  const depths = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 21, 22, 23];
+  for (const up of depths) {
+    for (const down of depths) {
+      const route = makeRoute(up, down);
+      for (const sex of sexes) collect(kinshipTerm(route, sex, mockGraph));
+    }
+  }
+  const samplePairs = [[1,0],[0,1],[2,0],[0,2],[3,0],[0,3],[4,0],[0,4],[1,1],[2,1],[1,2],[3,1],[1,3],[2,2],[2,3],[3,2],[3,5],[5,3]];
+  for (const [up, down] of samplePairs) {
+    for (const sex of sexes) {
+      for (const midSex of sexes) {
+        const graphWithSex = {parentRoles:() => ({sex:midSex})};
+        for (const side of [undefined, 'paternal', 'maternal']) {
+          for (const kind of [undefined, 'step', 'adoptive', 'foster']) {
+            collect(kinshipTerm(makeRoute(up, down, {side, kind}), sex, graphWithSex));
+          }
+          for (const half of [false, true]) {
+            for (const sharedRole of half && up === 1 && down === 1 ? [undefined, 'father', 'mother'] : [undefined]) {
+              collect(kinshipTerm(makeRoute(up, down, {side, half, sharedRole}), sex, graphWithSex));
+            }
+          }
+        }
+        if (up >= 2 && down >= 2) collect(kinshipTerm(makeRoute(up, down, {double:true}), sex, graphWithSex));
+        const baseRoute = makeRoute(up, down);
+        for (const union of ['married', 'former']) {
+          const prefix = union === 'former' ? 'former ' : '';
+          const suffix = !up || !down || (up === 1 && down === 1) ? '-in-law' : ' by marriage';
+          for (const fromAnchor of [true, false]) {
+            if (fromAnchor ? !up : !down) continue;
+            collect(language ? language.affinity(baseRoute, sex, midSex, fromAnchor, union, graphWithSex)
+              : prefix + kinshipTerm(baseRoute, sex, graphWithSex) + suffix);
+          }
+        }
+      }
+    }
+  }
+  const list = [...tokens];
+  kinshipQueryTokens.set(lang, list);
+  return list;
+}
+
+function canMatchKinshipQuery(query) {
+  if (!query) return false;
+  const parts = query.split(/\s+/).filter(Boolean);
+  if (!parts.length || parts.some(part => /^\d{4,}$/.test(part))) return false;
+  const tokens = kinshipVocabularyTokens();
+  return parts.every(part => {
+    const normalized = normalizeKinshipQueryToken(part);
+    return tokens.some(token => token.includes(normalized));
+  });
+}
+
 // Reorder display lists only. Keep the recorded family order for the tree.
 function namedPeopleFirst(items, name, compare = () => 0) {
   return Array.from(items).sort((a,b) =>
@@ -15352,7 +16061,8 @@ function treeMatchRanges({text, folded}, query) {
 // straddles a place link. Never parse the query or archive text as HTML.
 function markedTreeField(field, query, tag = 'p') {
   const fromText = typeof field.source === 'string';
-  const block = fromText ? document.createElement(tag) : field.source.cloneNode(true);
+  const block = fromText ? document.createElement(tag)
+    : typeof field.source === 'function' ? field.source() : field.source.cloneNode(true);
   if (fromText) block.textContent = field.text;
   const ranges = treeMatchRanges(field, query);
   if (!ranges.length) return block;
@@ -15393,7 +16103,47 @@ function treeSearchFacts(card) {
   return facts.map(treeSearchField);
 }
 
-function treeSearchIndex(options, originalCards, archive) {
+function lazyNoteField(note, prepareNode) {
+  const refs = note.refs.length ? note.refs.join(' – ') : '';
+  const text = note.text + refs;
+  return {
+    text, folded: foldTreeText(text),
+    source() {
+      const p = htmlElement('p', note.text, 'description');
+      if (refs) p.append(htmlElement('small', refs));
+      prepareNode?.(p);
+      return p;
+    }
+  };
+}
+
+function lazyCaptionField(item, inline, prepareNode) {
+  const text = photoCaptionText(item, inline);
+  return {
+    text, folded: foldTreeText(text),
+    source() {
+      const caption = document.createElement('div');
+      caption.className = 'word-caption';
+      const fig = photoFigure(item, false, inline).querySelector('figcaption');
+      caption.append(...fig.childNodes);
+      prepareNode?.(caption);
+      return caption;
+    }
+  };
+}
+
+function lazyParagraphField(text, prepareNode) {
+  return {
+    text, folded: foldTreeText(text),
+    source() {
+      const p = htmlElement('p', text);
+      prepareNode?.(p);
+      return p;
+    }
+  };
+}
+
+function treeSearchIndex(options, originalCards, archive, model = null, prepareNode = null) {
   const byPerson = new Map(), aliases = new Map();
   for (const event of archive?.events || []) {
     if (event.alias && event.nameForms) {
@@ -15408,24 +16158,56 @@ function treeSearchIndex(options, originalCards, archive) {
     }
   }
   const families = new Map();
-  for (const group of document.querySelectorAll('details[data-partners]')) {
-    const fields = Array.from(group.querySelectorAll(':scope > div > p, .illustrated-note p.description, figcaption'),
-      treeSearchField);
-    if (!fields.length) continue;
-    const title = group.querySelector('summary').textContent;
-    for (const id of group.dataset.partners.split(' ')) {
-      if (!families.has(id)) families.set(id, []);
-      families.get(id).push({title, fields});
+  if (model?.biographies && model.families) {
+    const names = new Map(options.map(option => [option.value, option.dataset.name]));
+    for (const family of model.families) {
+      if (!family.partners.length) continue;
+      const profile = model.biographies.get(family.id);
+      const fields = family.facts.map(fact => lazyParagraphField(fact, prepareNode));
+      for (const item of profile?.portraits || []) fields.push(lazyCaptionField(item, false, prepareNode));
+      for (const note of profile?.notes || []) {
+        fields.push(lazyNoteField(note, prepareNode));
+        for (const item of note.media) fields.push(lazyCaptionField(item, true, prepareNode));
+      }
+      if (!fields.length) continue;
+      const partners = namedPeopleFirst(family.partners, id => names.get(id));
+      const title = profile?.groupTitle || uiNames(partners.map(id => names.get(id)));
+      for (const id of partners) {
+        if (!families.has(id)) families.set(id, []);
+        families.get(id).push({title, fields});
+      }
+    }
+  } else {
+    for (const group of document.querySelectorAll('details[data-partners]')) {
+      const fields = Array.from(group.querySelectorAll(':scope > div > p, .illustrated-note p.description, figcaption'),
+        treeSearchField);
+      if (!fields.length) continue;
+      const title = group.querySelector('summary').textContent;
+      for (const id of group.dataset.partners.split(' ')) {
+        if (!families.has(id)) families.set(id, []);
+        families.get(id).push({title, fields});
+      }
     }
   }
   return options.map(option => {
     const id = option.value, card = originalCards.get(id);
     const name = treeSearchField(option.dataset.name);
     const facts = treeSearchFacts(card);
-    const gallery = card.querySelector('.gallery-link')?.getAttribute('href');
-    const profile = gallery && document.getElementById(gallery.slice(1));
-    const notes = Array.from(profile?.querySelectorAll('p.description') || [], treeSearchField);
-    const captions = Array.from(profile?.querySelectorAll('figcaption') || [], treeSearchField);
+    let notes, captions;
+    if (model?.biographies) {
+      const profile = card.querySelector('.gallery-link') ? model.biographies.get(id) : null;
+      notes = (profile?.notes || []).map(note => lazyNoteField(note, prepareNode));
+      captions = [];
+      for (const item of profile?.portraits || []) captions.push(lazyCaptionField(item, false, prepareNode));
+      for (const note of profile?.notes || []) {
+        for (const item of note.media) captions.push(lazyCaptionField(item, true, prepareNode));
+      }
+    } else {
+      const gallery = card.querySelector('.gallery-link')?.getAttribute('href');
+      const profile = gallery && document.getElementById(gallery.slice(1));
+      notes = Array.from(profile?.querySelectorAll('p.description') || [], treeSearchField);
+      captions = Array.from(profile?.querySelectorAll('figcaption') || [], treeSearchField);
+    }
     for (const title of card.querySelectorAll('image title')) {
       if (!captions.some(caption => caption.text.includes(title.textContent))) {
         captions.push(treeSearchField(title.textContent));
@@ -15514,19 +16296,21 @@ function treeSearchResult(person, query, onSelect, inView, relationship) {
     summary.textContent = ui('More from this biography');
     rest.append(summary);
     for (const note of person.notes) {
-      if (!passages.includes(note)) rest.append(note.source.cloneNode(true));
+      if (!passages.includes(note)) {
+        rest.append(typeof note.source === 'function' ? note.source() : note.source.cloneNode(true));
+      }
     }
     article.append(rest);
   }
   return article;
 }
 
-function treeSearchMatches(person, query, termsFor) {
+function treeSearchMatches(person, query, termsFor, checkTerms = typeof canMatchKinshipQuery !== 'function' || canMatchKinshipQuery(query)) {
   return person.fields.some(field => field.folded.includes(query))
-    || termsFor(person.id).some(term => foldTreeText(term).includes(query));
+    || (checkTerms && termsFor(person.id).some(term => foldTreeText(term).includes(query)));
 }
 
-function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, openPerson, archive, relative, termsFor) {
+function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, openPerson, archive, relative, termsFor, model = null, prepareNode = null) {
   const input = document.getElementById('word-search');
   const examples = document.getElementById('word-examples');
   const visibleOnly = document.getElementById('word-visible');
@@ -15570,9 +16354,10 @@ function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, 
   }
   function update() {
     query = foldTreeText(input.value.trim());
-    if (query) index ??= treeSearchIndex(options, originalCards, archive);
+    if (query) index ??= treeSearchIndex(options, originalCards, archive, model, prepareNode);
+    const checkTerms = query ? (typeof canMatchKinshipQuery !== 'function' || canMatchKinshipQuery(query)) : false;
     const found = query ? index.filter(person => (!visibleOnly.checked || cards.has(person.id))
-      && treeSearchMatches(person, query, termsFor)) : [];
+      && treeSearchMatches(person, query, termsFor, checkTerms)) : [];
     const matching = new Set(found.filter(person => cards.has(person.id)).map(person => person.id));
     const hasOutside = matching.size < found.length;
     results = namedPeopleFirst(found, person => person.name.text,
@@ -15713,12 +16498,15 @@ function selectionTree(tree, ids, media = item => item) {
   for (const [index,f] of tree.families.entries()) {
     const partners = f.partners.filter(kept);
     const children = f.children.filter(id => kept(id) && (!f.parentSets?.[id] || f.parentSets[id].some(kept)));
-    if (partners.length + children.length < 2) continue;
+    const challenged = (f.challenged || []).filter(kept);
+    if (partners.length + children.length + challenged.length < 2) continue;
     // A parent's removal must not leave the couple's marriage details,
     // photos or partner-specific notes in a single-parent record.
     const complete = partners.length === f.partners.length && partners.length > 0;
     const family = complete ? record(f) : {id:f.id,notes:[],media:[],basic:[],places:[],facts:[]};
     if (complete) familyEvents.add(f.id);
+    if (challenged.length) family.challenged = challenged;
+    else delete family.challenged;
     if (!partners.length && !f.partners.length) siblings.set('siblings-'+index,'siblings-'+families.length);
     const sets = children.filter(id => f.parentSets?.[id]);
     if (sets.length) family.parentSets = Object.fromEntries(sets.map(id => [id,f.parentSets[id].filter(kept)]));
@@ -15909,6 +16697,7 @@ function treeFlags(model, preset, name, print) {
     mirror:false,white_background:false,junction_dots:false,all_relationships:false,appendix:false,
     search:'',search_scope:'all'};
   for (const [key,value] of Object.entries(defaults)) if (preset[key] !== value) flags[key] = preset[key];
+  if (!print && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
   if (preset.font) flags.font = preset.font.split(',')[0];
   if (print) {
     delete flags.appendix;
@@ -17285,16 +18074,40 @@ function demoCredit(ref) {
   }).join(' / ');
 }
 
+function photoTitle(item) {
+  return item.title || ui(item.pdf || item.downloadOnly || item.role === 'document' ? 'Document'
+    : item.role === 'arms' ? 'Coat of arms' : 'Photograph');
+}
+
+function photoCaptionText(item, inline = false) {
+  const documentFile = item.pdf || item.downloadOnly;
+  let text = photoTitle(item);
+  if (item.caption) text += item.caption;
+  if (item.demo && !inline) {
+    for (const part of item.refs.map(demoCredit).join(' – ').split(/(https:\/\/\S+)/)) {
+      text += part.startsWith('https://commons.wikimedia.org/')
+        ? ui('View original on Wikimedia Commons') : part;
+    }
+  } else if (!item.demo && item.refs.length) {
+    text += item.refs.join(' – ');
+  }
+  if (!item.url) text += ui(' – File unavailable');
+  else if (!item.demo && documentFile) {
+    if (item.pdf) text += ' – PDF';
+    text += ' – ' + ui('Download original') + (item.downloadOnly ? ' (' + item.downloadOnly.toUpperCase() + ')' : '');
+  }
+  return text;
+}
+
 function photoFigure(item, original = false, inline = false) {
   const figure = htmlElement('figure'), caption = htmlElement('figcaption');
   const documentFile = item.pdf || item.downloadOnly;
-  const title = item.title || ui(documentFile || item.role === 'document' ? 'Document'
-    : item.role === 'arms' ? 'Coat of arms' : 'Photograph');
+  const title = photoTitle(item);
   if (item.url && !documentFile) {
     const image = htmlElement('img');
     image.alt = title;
     if (!original) image.loading = 'lazy';
-    image.src = !original && item.preview && !item.crop ? item.preview : item.url;
+    image.src = !original && item.preview && (inline || !item.crop) ? item.preview : item.url;
     if (original) figure.append(image);
     else {
       const link = localLink('',item.id);
@@ -17347,8 +18160,8 @@ function photoFigure(item, original = false, inline = false) {
 function uniqueFigures() {
   const shown = new Set();
   return item => {
-    if (!item.url) return true;
-    const key = JSON.stringify([item.url,item.crop,item.title,item.caption,item.refs]);
+    const file = item.url || [item.fileIndex,item.path];
+    const key = JSON.stringify([file,item.crop,item.title,item.caption,item.refs]);
     if (shown.has(key)) return false;
     shown.add(key);
     return true;
@@ -17359,76 +18172,208 @@ function hasBiography(record) {
   return record.notes.length || record.media.some(item => !item.profileOnly);
 }
 
-function addNotes(container, notes, include = uniqueFigures()) {
+// The same passages feed the cards, full biographies, print and appendix.
+// Prefer a cited passage over an event and an event over a loose attachment.
+// Build them after localization and address filtering, never in the saved data.
+function biography(record, events = []) {
+  const include = uniqueFigures();
+  const visible = item => !item.profileOnly && include(item);
+  const notes = record.notes.map(note => ({...note,media:note.media.filter(visible)}));
+  const portraits = cardImages(record,true,true).filter(visible);
+  const byEvent = new Map();
+  for (const item of record.media) {
+    const event = events[item.eventIndex];
+    if (!event || !visible(item)) continue;
+    if (!byEvent.has(event)) byEvent.set(event,[]);
+    byEvent.get(event).push(item);
+  }
+  for (const event of events) {
+    if (byEvent.has(event)) notes.push({text:event.lines.join(' – '),refs:event.refs,
+      media:byEvent.get(event),attachment:true});
+  }
+  const photos = [], documents = [];
+  for (const item of record.media) {
+    if (!visible(item)) continue;
+    const documentFile = item.role === 'document' || item.pdf || item.downloadOnly;
+    (documentFile ? documents : photos).push(item);
+  }
+  if (photos.length) notes.push({text:ui('Photographs'),refs:[],media:photos,attachment:true});
+  if (documents.length) notes.push({text:ui('Other documents'),refs:[],media:documents,attachment:true});
+  return {notes,portraits};
+}
+
+function toggleBiographyPhotos(button, folded) {
+  const row = button.closest('.illustrated-note');
+  const rest = row.querySelectorAll('figure').length - 4;
+  row.classList.toggle('folded',folded);
+  button.setAttribute('aria-expanded',String(!folded));
+  button.textContent = folded ? ui('Show more') + ' (+' + rest + ')' : ui('Show fewer');
+}
+
+function addNotes(container, notes, compact = false) {
   for (const note of notes) {
     const p = htmlElement('p',note.text,'description');
     if (note.refs.length) p.append(htmlElement('small',note.refs.join(' – ')));
-    const figures = note.media.filter(include);
+    const figures = note.media;
     if (!figures.length) { container.append(p); continue; }
     const row = htmlElement('div','','illustrated-note'), images = htmlElement('div','','note-photos');
+    if (note.attachment) row.classList.add('attachment');
     for (const item of figures) images.append(photoFigure(item,false,true));
     row.append(p,images);
+    if (compact && figures.length > 4) {
+      const more = htmlElement('button','','more-photos card-action');
+      more.type = 'button';
+      row.append(more);
+      toggleBiographyPhotos(more,true);
+    }
     container.append(row);
   }
 }
 
-function addDetails(record, title, body, id) {
+function populateCardDisclosure(details, biographies, onPopulate) {
+  const id = details.getAttribute?.('data-deferred-notes') || details.dataset?.deferredNotes;
+  if (!id) return false;
+  if (details.removeAttribute) details.removeAttribute('data-deferred-notes');
+  else if (details.dataset) delete details.dataset.deferredNotes;
+  const profile = biographies?.get(id);
+  if (!profile?.notes.length) return false;
+  const fragment = document.createDocumentFragment();
+  addNotes(fragment, profile.notes, true);
+  details.insertBefore(fragment, details.lastElementChild);
+  onPopulate?.(details);
+  return true;
+}
+
+function populateCardDisclosures(root, biographies, onPopulate) {
+  for (const details of root.querySelectorAll('.card-info[data-deferred-notes]')) {
+    populateCardDisclosure(details, biographies, onPopulate);
+  }
+}
+
+function addDetails(profile, title, body, id) {
+  const {notes,portraits} = profile;
+  profile.title = id.startsWith('family-') ? uiBeforeName('Family group of ',title) : title;
   const group = htmlElement('details');
   group.id = id;
-  const include = uniqueFigures();
-  addNotes(body,record.notes,include);
-  const attachments = record.media.filter(item => !item.profileOnly && include(item));
-  if (attachments.length) {
+  if (portraits.length) {
     const gallery = htmlElement('div','','photos');
-    for (const item of attachments) gallery.append(photoFigure(item));
+    for (const item of portraits) gallery.append(photoFigure(item));
     body.append(gallery);
   }
+  addNotes(body,notes);
   group.append(htmlElement('summary',title),body);
   return group;
 }
 
-function renderGroups(tree) {
+function renderGroups(tree, biographies) {
   const people = namedPeopleFirst(tree.people, person => person.name);
   const names = new Map(people.map(person => [person.id,person.name]));
   const profiles = document.getElementById('biographies');
   const groups = document.getElementById('groups');
-  const expanded = Array.from(document.querySelectorAll('#archive-details details[open][id]'), node => node.id);
+  const expanded = new Set(Array.from(document.querySelectorAll('#archive-details details[open][id]'), node => node.id));
   profiles.replaceChildren(profiles.querySelector('summary'));
   groups.replaceChildren(groups.querySelector('summary'));
   document.getElementById('collections').replaceChildren();
-  const unlinked = new Set(names.keys());
-  for (const person of people) {
-    if (!hasBiography(person)) continue;
-    const profile = addDetails(person,person.name,htmlElement('div'),'profile-'+person.id);
-    profile.dataset.person = person.id;
-    profiles.append(profile);
-  }
+  const profilePeople = people.filter(hasBiography);
+  tree.personProfileIds = new Set(profilePeople.map(person => 'profile-' + person.id));
   for (const family of tree.families) {
+    const profile = biographies.get(family.id);
+    if (!profile) continue;
     const partners = namedPeopleFirst(family.partners, id => names.get(id));
     const children = namedPeopleFirst(family.children, id => names.get(id));
-    const title = uiNames((partners.length ? partners : children).map(id => names.get(id)));
+    const possible = namedPeopleFirst(family.challenged || [], id => names.get(id));
+    const title = uiNames((partners.length ? partners : children.concat(possible)).map(id => names.get(id)));
+    profile.groupTitle = title;
+    profile.title = uiBeforeName('Family group of ', title);
+  }
+  for (const person of profilePeople) {
+    const profile = biographies.get(person.id);
+    if (profile) profile.title = person.name;
+  }
+  function buildFamilyEntry(family, unlinked) {
+    const partners = namedPeopleFirst(family.partners, id => names.get(id));
+    const children = namedPeopleFirst(family.children, id => names.get(id));
+    const possible = namedPeopleFirst(family.challenged || [], id => names.get(id));
+    const title = biographies.get(family.id)?.groupTitle
+      || uiNames((partners.length ? partners : children.concat(possible)).map(id => names.get(id)));
     const body = htmlElement('div');
     for (const fact of family.facts) body.append(htmlElement('p',fact));
-    for (const [label, ids] of [[family.contribution || 'Partners',partners],['Children',children]]) {
+    for (const [label, ids] of [[family.contribution || 'Partners',partners],['Children',children],
+        ['Possible children',possible]]) {
       if (!ids.length) continue;
       const list = htmlElement('ul');
       for (const id of ids) {
         const parents = family.parentSets?.[id];
         const suffix = parents ? ' (' + uiNames(parents.map(parent => names.get(parent))) + ')' : '';
         list.append(htmlElement('li',names.get(id) + suffix));
-        unlinked.delete(id);
+        unlinked?.delete(id);
       }
       body.append(htmlElement('h3',ui(label)),list);
     }
-    const group = addDetails(family,title,body,family.id);
+    const group = addDetails(biographies.get(family.id),title,body,family.id);
     if (partners.length) group.dataset.partners = partners.join(' ');
-    groups.append(group);
+    return group;
   }
-  if (unlinked.size) {
-    const list = htmlElement('ul');
-    for (const id of unlinked) list.append(htmlElement('li',names.get(id)));
-    groups.append(htmlElement('h3',ui('Other people')),list);
-  }
+  tree.renderProfileBody = (personId, prepare) => {
+    const profile = biographies.get(personId);
+    if (!profile) return null;
+    const body = htmlElement('div');
+    if (profile.portraits.length) {
+      const gallery = htmlElement('div','','photos');
+      for (const item of profile.portraits) gallery.append(photoFigure(item));
+      body.append(gallery);
+    }
+    addNotes(body,profile.notes);
+    prepare?.(body);
+    return body;
+  };
+  tree.renderFamilyGroup = (familyId, prepare) => {
+    const family = tree.families.find(item => item.id === familyId);
+    if (!family) return null;
+    const group = buildFamilyEntry(family);
+    prepare?.(group);
+    return group;
+  };
+  let biographiesReady = false, groupsReady = false;
+  tree.ensureBiographies = prepare => {
+    if (!biographiesReady) {
+      biographiesReady = true;
+      const fragment = document.createDocumentFragment();
+      for (const person of profilePeople) {
+        const profile = addDetails(biographies.get(person.id),person.name,htmlElement('div'),'profile-'+person.id);
+        profile.dataset.person = person.id;
+        if (expanded.has(profile.id)) profile.open = true;
+        fragment.append(profile);
+      }
+      profiles.append(fragment);
+      (prepare || tree.onPopulateArchive)?.(profiles);
+    }
+    return Array.from(profiles.querySelectorAll(':scope > details'));
+  };
+  tree.ensureGroups = prepare => {
+    if (!groupsReady) {
+      groupsReady = true;
+      const unlinked = new Set(names.keys());
+      const fragment = document.createDocumentFragment();
+      for (const family of tree.families) {
+        const group = buildFamilyEntry(family, unlinked);
+        if (expanded.has(group.id)) group.open = true;
+        fragment.append(group);
+      }
+      if (unlinked.size) {
+        const list = htmlElement('ul');
+        for (const id of unlinked) list.append(htmlElement('li',names.get(id)));
+        fragment.append(htmlElement('h3',ui('Other people')),list);
+      }
+      groups.append(fragment);
+      (prepare || tree.onPopulateArchive)?.(groups);
+    }
+  };
+  profiles.ontoggle = () => { if (profiles.open) tree.ensureBiographies(); };
+  groups.ontoggle = () => { if (groups.open) tree.ensureGroups(); };
+  const eager = people.length + tree.families.length <= 40;
+  if (eager || expanded.has('biographies')) tree.ensureBiographies();
+  if (eager || expanded.has('groups')) tree.ensureGroups();
   const nav = document.querySelector('.collection-nav');
   nav.replaceChildren();
   for (const [index, collection] of tree.collections.entries()) {
@@ -17445,7 +18390,8 @@ function renderGroups(tree) {
     nav.append(localLink(collection.title,section.id,'collection-jump'));
     nav.hidden = false;
   }
-  for (const id of expanded) document.getElementById(id).open = true;
+  if (expanded.has('biographies')) profiles.open = true;
+  if (expanded.has('groups')) groups.open = true;
 }
 
 // Keep the whole relationship, including any distinguishing path, on one line.
@@ -17505,28 +18451,47 @@ function pedigreeCard(person, context, font) {
 // A shield has its own slot. Attaching arms never displaces a third photograph.
 function cardImages(record, portraits, arms) {
   if (!portraits && !arms) return [];
-  const available = record.media.filter(item => item.url && !item.pdf && !item.downloadOnly && item.role !== 'document');
+  const include = uniqueFigures();
+  for (const note of record.notes || []) for (const item of note.media) if (!item.profileOnly) include(item);
+  // Couple cards have no disclosure. Keep direct family event images on the
+  // connector, as well as explicit shields and portrait crops on either card.
+  const available = record.media.filter(item => item.url && !item.pdf && !item.downloadOnly &&
+    item.role !== 'document' &&
+    (item.eventIndex === undefined || record.partners || item.role === 'arms' || item.crop || item.profileOnly) &&
+    include(item));
   const photos = portraits ? available.filter(item => item.role !== 'arms').slice(0,3) : [];
   const shield = arms && available.find(item => item.role === 'arms');
   if (shield) photos.push(shield);
   return photos;
 }
 
-function cardFactory(incoming, font, images) {
+function cardFactory(incoming, font, images, biographies) {
   const context = document.createElement('canvas').getContext('2d');
   const factFont = '12px ' + (font || 'Inter, sans-serif');
-  function lines(text, name, limit) {
+  function lines(text, name, limit, dateOnly) {
     context.font = name ? '15px ' + (font || 'Georgia, serif') : factFont;
     if (name) return treeCardLines(text, context, limit, true).map(row => ({...row, style:'name'}));
-    return wrapTreeSvgText(text, line => context.measureText(line).width <= limit)
-      .map((line, i) => ({text:line, width:Math.ceil(context.measureText(line).width),
-        style:'fact' + (i ? ' continuation' : '') + (text.includes('≈') ? ' approximate' : '')}));
+    const wrapped = wrapTreeSvgText(text, line => context.measureText(line).width <= limit);
+    const approximate = !dateOnly && text.includes('≈');
+    // Use the wrapped text so even a multi-line date keeps its own color.
+    const date = dateOnly?.replace(/\s+/g,' ');
+    let start = date ? wrapped.join(' ').indexOf(date) : -1;
+    let end = start < 0 ? 0 : start + date.length;
+    return wrapped.map((line, i) => {
+      const row = {text:line, width:Math.ceil(context.measureText(line).width),
+        style:'fact' + (i ? ' continuation' : '') + (approximate ? ' approximate' : '')};
+      if (end > 0 && start < line.length) row.dateRange = [Math.max(0,start), Math.min(end,line.length)];
+      start -= line.length + 1;
+      end -= line.length + 1;
+      return row;
+    });
   }
   return function makeCard(record, view, compact = false, labels, endpoint = false, showAll = false) {
     const person = Boolean(record.name);
     if (view === 'pedigree' && person) return pedigreeCard(record,context,font);
     const detailed = view === 'detailed';
-    let facts = view === 'basic' ? record.basic : view === 'dates-places' ? record.places : record.facts;
+    const field = view === 'basic' ? 'basic' : view === 'dates-places' ? 'places' : 'facts';
+    let facts = record[field];
     const terms = kinshipCardLabels(labels, context, showAll, font);
     let limit = Math.max(compact ? (person ? 112 : 88) : 230, ...terms.map(row => row.width));
     // Aliases and named relationships use “label – name” in every language.
@@ -17551,7 +18516,7 @@ function cardFactory(incoming, font, images) {
     const rows = person ? lines(record.name, true, endpoint ? Math.max(limit, 230) : limit) : [];
     const factLimit = terms.length || endpoint ? Math.max(limit, ...rows.map(row => row.width)) : limit;
     rows.push(...terms);
-    for (const fact of facts) rows.push(...lines(fact, false, factLimit));
+    for (const [i,fact] of facts.entries()) rows.push(...lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]));
     const photos = view === 'pedigree' ? [] : cardImages(record, images?.portraits ?? detailed, images?.arms ?? detailed);
     const photoHeight = photos.length ? 76 : 0;
     const info = detailed && person && hasBiography(record);
@@ -17601,17 +18566,26 @@ function cardFactory(incoming, font, images) {
       y += photoHeight;
     }
     for (const row of rows) {
-      content.append(row.style === 'kinship-label' ? kinshipCardRow(row, record.name, width, y)
-        : treeSvgElement('text',{class:row.style, y:y+step-4, 'text-anchor':'middle'},row.text));
+      const label = row.style === 'kinship-label' ? kinshipCardRow(row, record.name, width, y)
+        : treeSvgElement('text',{class:row.style, y:y+step-4, 'text-anchor':'middle'},row.text);
+      if (row.dateRange) {
+        const [start,end] = row.dateRange;
+        label.replaceChildren(row.text.slice(0,start),
+          treeSvgElement('tspan',{class:'approximate'},row.text.slice(start,end)), row.text.slice(end));
+      }
+      content.append(label);
       y += row.height || step;
     }
     if (info) {
       const body = treeSvgElement('foreignObject',{x:10-width/2,y,width:width-20,height:25});
       const details = htmlElement('details','','card-info');
+      if (biographies?.get(record.id)?.notes.length) {
+        if (details.setAttribute) details.setAttribute('data-deferred-notes', record.id);
+        else if (details.dataset) details.dataset.deferredNotes = record.id;
+      }
       details.append(htmlElement('summary',ui('Details'),'card-action'));
-      addNotes(details,record.notes);
       const gallery = htmlElement('p','','description card-action');
-      gallery.append(localLink(record.media.length ? ui('Photos and documents') : ui('Biography'),'profile-'+record.id,'gallery-link'));
+      gallery.append(localLink(ui('Full biography'),'profile-'+record.id,'gallery-link'));
       details.append(gallery);
       body.append(details);
       content.append(body);
@@ -17622,10 +18596,19 @@ function cardFactory(incoming, font, images) {
 
 function viewerModel(tree) {
   const options = [];
-  const byId = new Map();
+  const byId = new Map(), biographies = new Map();
   function refreshLanguage() {
     formatGedcomFacts(tree,ui,viewerLanguage);
-    renderGroups(tree);
+    const events = new Map();
+    for (const event of tree.archive?.events || []) {
+      if (!events.has(event.owner)) events.set(event.owner,[]);
+      events.get(event.owner).push(event);
+    }
+    biographies.clear();
+    for (const record of [...tree.people,...tree.families]) {
+      if (hasBiography(record) || record.partners) biographies.set(record.id,biography(record,events.get(record.id)));
+    }
+    renderGroups(tree,biographies);
     options.length = 0;
     for (const person of pickerPeople(tree.people)) {
       const summary = person.facts.slice(0,2).join(' – ');
@@ -17641,10 +18624,10 @@ function viewerModel(tree) {
     }
   }
   refreshLanguage();
-  const incoming = new Set(tree.families.flatMap(f => f.children));
+  const incoming = new Set(tree.families.flatMap(f => f.children.concat(f.challenged || [])));
   for (const [,child,steps] of tree.links) if (steps) incoming.add(child);
   function cards(view, compact, {visible, labelsFor, endpoints = [], showAll = false, font, images} = {}) {
-    const makeCard = cardFactory(incoming,font,images);
+    const makeCard = cardFactory(incoming,font,images,biographies);
     const result = new Map();
     for (const person of tree.people) {
       if (visible && !visible.has(person.id)) continue;
@@ -17675,7 +18658,7 @@ function viewerModel(tree) {
     }
     return result;
   }
-  return {...tree,options,cards,refreshLanguage,familyCards};
+  return Object.assign(tree, {options,cards,refreshLanguage,familyCards,biographies});
 }
 
 // The text comparison can merge equivalent labels. An image needs the actual
@@ -18234,6 +19217,13 @@ async function exportShareImage(preview, format, credits) {
   return format === 'svg' ? svg : svgToPng(svg);
 }
 
+// Keep the full picker order stable for manual choices and saved drafts.
+// Only portraits attached to this person should appear automatically.
+function graphicPortraitIndex(items, direct) {
+  const index = items.findIndex(item => item.role !== 'document' && item.role !== 'arms' && direct.includes(item));
+  return index < 0 ? '' : String(index);
+}
+
 function wireShareImages(model, graph, options, wirePersonPicker, current) {
   const get = key => document.getElementById('share-'+key);
   const panel = get('panel'), layout = get('layout'), preview = get('preview'), status = get('status');
@@ -18242,7 +19232,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
   const chosen = {}, pickers = [], edits = new Map();
   const sex = id => options.get(id)?.dataset.sex;
   const fullName = id => options.get(id)?.dataset.name || ui('Siblings');
-  const media = new Map(), drafts = new Map(), archiveImages = [];
+  const media = new Map(), portraits = new Map(), drafts = new Map(), archiveImages = [];
   let records, pendingRoute;
   let snapshot, previous, comparison, aliases, saving = false;
   const fields = ['title','subtitle','summary','note'];
@@ -18280,6 +19270,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
 
   function indexMedia() {
     media.clear();
+    portraits.clear();
     archiveImages.length = 0;
     const seen = new Map();
     for (const record of [...model.people,...model.families,...model.collections || []]) {
@@ -18296,6 +19287,9 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
         media.get(id).push(...items.filter(item => !record.partners || item.role === 'document'));
       }
     }
+    for (const person of model.people) {
+      portraits.set(person.id,graphicPortraitIndex(media.get(person.id),person.media || []));
+    }
     archiveImages.push(...seen.values());
     archiveImages.sort((a,b) => Number(b.role === 'document')-Number(a.role === 'document'));
     get('photos').parentElement.hidden = !archiveImages.length;
@@ -18311,7 +19305,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
   function cardData(id) {
     if (aliases.has(id)) return {name:aliases.get(id)};
     const custom = edits.get(id), items = media.get(id) || [];
-    const index = custom?.index ?? (items.length ? '0' : '');
+    const index = custom?.index ?? portraits.get(id) ?? '';
     const image = get('photos').checked && index !== '' ? thumbnail(items[index]) : null;
     return {name:custom?.name || fullName(id),detail:custom?.detail,photo:image,index};
   }
@@ -18769,28 +19763,38 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const familyBody = familyViewer.querySelector('.family-body');
   const kinshipViewer = document.getElementById('kinship-viewer');
   const kinshipList = kinshipViewer.querySelector('ol');
-  let galleries = Array.from(document.querySelectorAll('.collection[data-place]'));
+  let galleries = [];
+  function indexGalleries() {
+    galleries = Array.from(document.querySelectorAll('.collection[data-place]'), section => ({
+      id:section.id, place:section.dataset.place, label:section.querySelector('h2').textContent
+    }));
+  }
+  indexGalleries();
   function linkPlaces(root) {
     if (!galleries.length) return;
+    const byPlace = new Map(galleries.map(item => [item.place, item]));
     const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const nodes = [];
     while (walker.nextNode()) {
-      const node = walker.currentNode, parent = node.parentElement;
+      const node = walker.currentNode, text = node.data;
+      if (!galleries.some(item => text.includes(item.place))) continue;
+      const parent = node.parentElement;
       if (!parent || parent.closest('a, .collection, small, .photo-sources')) continue;
-      if (parent.closest('text.fact, p.description, figcaption, details[id^="family-"] p, .family-body p') &&
-          galleries.some(section => node.data.includes(section.dataset.place))) nodes.push(node);
+      if (parent.closest('text.fact, p.description, figcaption, details[id^="family-"] p, .family-body p')) {
+        nodes.push(node);
+      }
     }
     for (const node of nodes) {
       const fragment = document.createDocumentFragment(), text = node.data;
       let end = 0;
       for (const match of text.matchAll(/[\p{L}\p{M}]+/gu)) {
-        const section = galleries.find(item => item.dataset.place === match[0]);
+        const section = byPlace.get(match[0]);
         if (!section) continue;
         const isSvg = node.parentElement.namespaceURI === 'http://www.w3.org/2000/svg';
         const a = isSvg ? document.createElementNS('http://www.w3.org/2000/svg','a') : document.createElement('a');
         a.setAttribute('href','#'+section.id);
         a.setAttribute('class','place-link');
-        a.setAttribute('aria-label',section.querySelector('h2').textContent);
+        a.setAttribute('aria-label',section.label);
         if (isSvg) {
           const span = document.createElementNS(a.namespaceURI,'tspan');
           span.textContent = match[0];
@@ -18804,9 +19808,18 @@ async function mountViewer(model, edition, source, template, guided = false) {
       if (end) { fragment.append(text.slice(end)); node.replaceWith(fragment); }
     }
   }
+  model.onPopulateArchive = root => {
+    indexGalleries();
+    linkPlaces(root);
+    if (root === profileList) {
+      profiles = Array.from(profileList.querySelectorAll(':scope > details'));
+      syncBiographyVisibility();
+    }
+  };
   linkPlaces(main);
   function openFamily(trigger) {
-    const details = document.getElementById(trigger.dataset.family);
+    const details = document.getElementById(trigger.dataset.family)
+      || model.renderFamilyGroup?.(trigger.dataset.family, linkPlaces);
     if (!details) return;
     familyViewer.querySelector('h2').textContent = details.querySelector('summary').textContent;
     familyBody.replaceChildren(details.querySelector(':scope > div').cloneNode(true));
@@ -18843,17 +19856,21 @@ async function mountViewer(model, edition, source, template, guided = false) {
       relatives.get(label).add(person);
     }
     for (const [adults,kids] of diagramView.families) {
-      if (kids.includes(id)) adults.forEach(p => include(contributionTerm(fullGraph,p,id) || 'Parents',p));
+      if (kids.includes(id)) adults.forEach(p => include(diagramView.challenged.get(id)?.has(p)
+        ? 'Possible parents' : contributionTerm(fullGraph,p,id) || 'Parents',p));
       if (adults.includes(id)) {
         for (const p of adults) if (p !== id) include('Partners',p);
-        kids.forEach(p => include(contributionTerm(fullGraph,id,p,true) || 'Children',p));
+        kids.forEach(p => include(diagramView.challenged.get(p)?.has(id)
+          ? 'Possible children' : contributionTerm(fullGraph,id,p,true) || 'Children',p));
       }
     }
     for (const [label,ids] of relatives) {
       familyBody.append(htmlElement('h3',ui(label)),htmlElement('p',uiNames([...ids].map(personName))));
     }
     const profile = document.getElementById('profile-'+id);
-    if (profile) familyBody.append(profile.querySelector(':scope > div').cloneNode(true));
+    const profileBody = profile ? profile.querySelector(':scope > div').cloneNode(true)
+      : model.renderProfileBody?.(id, linkPlaces);
+    if (profileBody) familyBody.append(profileBody);
     trigger.focus({preventScroll:true});
     familyViewer.showModal();
     familyViewer.scrollTop = 0;
@@ -18947,11 +19964,31 @@ async function mountViewer(model, edition, source, template, guided = false) {
     row.append(htmlElement('strong', term), description.slice(term.length));
     return row;
   }
+  function renderRelationshipBatch(container, state, batchSize = 60) {
+    const {labels} = state;
+    if (state.rendered >= labels.length) return;
+    const end = Math.min(labels.length, state.rendered + batchSize);
+    const fragment = document.createDocumentFragment();
+    for (let i = state.rendered; i < end; i++) fragment.append(relationshipRow(labels[i]));
+    container.append(fragment);
+    state.rendered = end;
+  }
+  const kinshipDialogState = {labels:[], rendered:0};
+  const compareListState = {labels:[], rendered:0};
+  kinshipViewer.addEventListener('scroll', () => {
+    if (kinshipDialogState.rendered < kinshipDialogState.labels.length
+        && kinshipViewer.scrollTop + kinshipViewer.clientHeight >= kinshipViewer.scrollHeight - 240) {
+      renderRelationshipBatch(kinshipList, kinshipDialogState);
+    }
+  }, {passive:true});
   function openRelationships(trigger, anchor, id, labels) {
     hideRelationshipTooltip();
     kinshipViewer.querySelector('h2').textContent = uiMessage('All relationships ({0})', labels.length);
     kinshipViewer.querySelector('#kinship-pair').textContent = personName(id) + ui(' relative to ') + personName(anchor);
-    kinshipList.replaceChildren(...labels.map(relationshipRow));
+    kinshipList.replaceChildren();
+    kinshipDialogState.labels = labels;
+    kinshipDialogState.rendered = 0;
+    renderRelationshipBatch(kinshipList, kinshipDialogState);
     trigger.focus({preventScroll:true});
     kinshipViewer.showModal();
     kinshipViewer.scrollTop = 0;
@@ -19011,15 +20048,20 @@ async function mountViewer(model, edition, source, template, guided = false) {
       openItem(item);
       return;
     }
+    const more = event.target.closest('.more-photos');
+    if (more) return toggleBiographyPhotos(more, more.getAttribute('aria-expanded') === 'true');
     const link = event.target.closest('.gallery-link');
     if (!link) return;
-    const gallery = document.getElementById(link.hash.slice(1));
-    if (!gallery) return;
+    const targetId = link.hash.slice(1);
     if (tour) {
+      if (!document.getElementById(targetId) && !model.personProfileIds?.has(targetId)) return;
       event.preventDefault();
-      showPersonDetails(gallery.id.slice('profile-'.length),link);
+      showPersonDetails(targetId.slice('profile-'.length),link);
       return;
     }
+    ensureBiographies();
+    const gallery = document.getElementById(targetId);
+    if (!gallery) return;
     gallery.closest('#biographies').open = true;
     gallery.open = true;
   });
@@ -19029,7 +20071,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const fullGraph = treeKinshipGraph(model);
   const familyView = {graph:fullGraph, ...diagramFamilies(model)};
   const hasFamilyParents = fullGraph.familyParents.size > 0;
-  let diagramView = familyView, lineageView;
+  let diagramView = familyView, lineageView, documentedView;
   const peopleOptions = new Map(options.map(option => [option.value, option]));
   const personName = id => peopleOptions.get(id)?.dataset.name;
   const searchGroup = document.querySelector('.person-search');
@@ -19148,12 +20190,18 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const pdfStatus = document.querySelector('#pdf-status'), svgStatus = document.querySelector('#svg-status');
   const exportContent = document.querySelector('#export-content');
   const exportAppendix = document.querySelector('#export-appendix');
+  const appendixImages = document.querySelector('#appendix-images');
+  function currentBiographies() {
+    return selectedBiographies(svg,model,displayGraph || (lineage && lineageGraph(lineage)));
+  }
   function updateExportAppendix() {
     const available = privateEdition && !isPedigree() && canAppendProfiles(exportContent.value, viewPicker.value);
     exportAppendix.parentElement.hidden = !available;
     if (!available) exportAppendix.checked = false;
+    appendixImages.parentElement.hidden = !exportAppendix.checked ||
+      !currentBiographies().some(profile => profile.notes.some(note => note.media.some(item => item.url)));
   }
-  exportContent.onchange = updateExportAppendix;
+  exportAppendix.onchange = exportContent.onchange = updateExportAppendix;
   const fitButton = document.querySelector('#fit');
   const minus = document.querySelector('#minus'), plus = document.querySelector('#plus');
   const scrollControl = document.querySelector('#tree-scroll');
@@ -19266,64 +20314,68 @@ async function mountViewer(model, edition, source, template, guided = false) {
     function move(group, x, y) {
       group.setAttribute('transform','translate('+x+' '+y+')');
     }
-    const panels = Array.from(drawing.children, panel => {
-      const items = Array.from(panel.children, node => {
-        switch (node.localName) {
-          case 'g': {
-            const {x,y} = position(node);
-            const anchor = Number(node.dataset.unionY ?? y);
-            return shift => move(node,x,y+shift(anchor));
-          }
-          case 'path': {
-            const path = node.getAttribute('d');
-            // A curved branch can span rows that expand independently.
-            if (path.includes('C')) {
-              const [x1,y1,ax,ay,bx,by,x2,y2] = path.slice(1).split(/[C ]/).map(Number);
+    let panels = null;
+    function buildPanels() {
+      return Array.from(drawing.children, panel => {
+        const items = Array.from(panel.children, node => {
+          switch (node.localName) {
+            case 'g': {
+              const {x,y} = position(node);
+              const anchor = Number(node.dataset.unionY ?? y);
+              return shift => move(node,x,y+shift(anchor));
+            }
+            case 'path': {
+              const path = node.getAttribute('d');
+              // A curved branch can span rows that expand independently.
+              if (path.includes('C')) {
+                const [x1,y1,ax,ay,bx,by,x2,y2] = path.slice(1).split(/[C ]/).map(Number);
+                return (shift, entryOffsets) => {
+                  const start = y1 + shift(y1), end = y2 + shift(y2) + (entryOffsets.get(x2+','+y2) || 0);
+                  const scale = (end-start)/(y2-y1);
+                  node.setAttribute('d', 'M'+x1+' '+start+'C'+ax+' '+(start+(ay-y1)*scale)
+                    +' '+bx+' '+(start+(by-y1)*scale)+' '+x2+' '+end);
+                };
+              }
+              // Move each straight segment of a bridged diagonal with its
+              // row. The arcs are relative and keep their original size.
+              return (shift, entryOffsets) => node.setAttribute('d',path.replace(/([ML])([^ ]+) ([-+.\de]+)|V([-+.\de]+)/g,
+                (match,command,x,y,end,index) => {
+                  if (end !== undefined) return 'V'+(+end+shift(+end));
+                  const entry = command === 'L' && index+match.length === path.length;
+                  const offset = entry ? entryOffsets.get(x+','+y) || 0 : 0;
+                  return command+x+' '+(+y+shift(+y)+offset);
+                }));
+            }
+            case 'line': {
+              const y1 = Number(node.getAttribute('y1')), y2 = Number(node.getAttribute('y2'));
+              const x1 = Number(node.getAttribute('x1')), x2 = Number(node.getAttribute('x2'));
+              const diagonal = x1 !== x2 && y1 !== y2;
               return (shift, entryOffsets) => {
-                const start = y1 + shift(y1), end = y2 + shift(y2) + (entryOffsets.get(x2+','+y2) || 0);
-                const scale = (end-start)/(y2-y1);
-                node.setAttribute('d', 'M'+x1+' '+start+'C'+ax+' '+(start+(ay-y1)*scale)
-                  +' '+bx+' '+(start+(by-y1)*scale)+' '+x2+' '+end);
+                node.setAttribute('y1', y1 + shift(y1));
+                const offset = diagonal ? entryOffsets.get(x2 + ',' + y2) || 0 : 0;
+                node.setAttribute('y2', y2 + shift(y2) + offset);
               };
             }
-            // Move each straight segment of a bridged diagonal with its
-            // row. The arcs are relative and keep their original size.
-            return (shift, entryOffsets) => node.setAttribute('d',path.replace(/([ML])([^ ]+) ([-+.\de]+)|V([-+.\de]+)/g,
-              (match,command,x,y,end,index) => {
-                if (end !== undefined) return 'V'+(+end+shift(+end));
-                const entry = command === 'L' && index+match.length === path.length;
-                const offset = entry ? entryOffsets.get(x+','+y) || 0 : 0;
-                return command+x+' '+(+y+shift(+y)+offset);
-              }));
+            default: {
+              const attr = node.localName === 'circle' ? 'cy' : 'y';
+              const y = Number(node.getAttribute(attr));
+              return shift => node.setAttribute(attr,y+shift(y));
+            }
           }
-          case 'line': {
-            const y1 = Number(node.getAttribute('y1')), y2 = Number(node.getAttribute('y2'));
-            const x1 = Number(node.getAttribute('x1')), x2 = Number(node.getAttribute('x2'));
-            const diagonal = x1 !== x2 && y1 !== y2;
-            return (shift, entryOffsets) => {
-              node.setAttribute('y1', y1 + shift(y1));
-              const offset = diagonal ? entryOffsets.get(x2 + ',' + y2) || 0 : 0;
-              node.setAttribute('y2', y2 + shift(y2) + offset);
-            };
-          }
-          default: {
-            const attr = node.localName === 'circle' ? 'cy' : 'y';
-            const y = Number(node.getAttribute(attr));
-            return shift => node.setAttribute(attr,y+shift(y));
-          }
-        }
+        });
+        const entries = Array.from(panel.querySelectorAll('.card-info'), details => {
+          const card = details.closest('.person'), rect = card.querySelector('rect');
+          const {x, y} = position(card), height = rect.height.baseVal.value;
+          return {details, rect, body:details.parentNode, content:card.querySelector('.card-content'),
+                  ancestors:card.querySelector('.ancestor-group'), row:Number(card.dataset.rowEdge), height,
+                  entry:x+','+(inverted ? y+height/2 : y-height/2),
+                  summaryHeight:details.parentNode.height.baseVal.value};
+        });
+        return {panel, ...position(panel), items, entries};
       });
-      const entries = Array.from(panel.querySelectorAll('.card-info'), details => {
-        const card = details.closest('.person'), rect = card.querySelector('rect');
-        const {x, y} = position(card), height = rect.height.baseVal.value;
-        return {details, rect, body:details.parentNode, content:card.querySelector('.card-content'),
-                ancestors:card.querySelector('.ancestor-group'), row:Number(card.dataset.rowEdge), height,
-                entry:x+','+(inverted ? y+height/2 : y-height/2),
-                summaryHeight:details.parentNode.height.baseVal.value};
-      });
-      return {panel, ...position(panel), items, entries};
-    });
+    }
     function update(expanded = true) {
+      panels ??= buildPanels();
       const panelRows = new Map();
       for (const {y, items, entries} of panels) {
         const growth = new Map(), entryOffsets = new Map();
@@ -19361,24 +20413,46 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const geometry = disclosureGeometry(drawing);
     if (!geometry) return null;
     const {disclosures, update} = geometry;
-    let anchor = null;
+    let anchor = null, hasExpanded = false;
     function rememberAnchor(node) {
       if (overview || !node) return;
       const box = node.getBoundingClientRect(), frame = viewport.getBoundingClientRect();
       if (box.bottom >= frame.top && box.top <= frame.bottom &&
           box.right >= frame.left && box.left <= frame.right) anchor = {node, top:box.top};
     }
+    const observer = new ResizeObserver(scheduleLayout);
+    function syncOpenDisclosures() {
+      let anyOpen = false;
+      for (const details of disclosures) {
+        if (details.open) {
+          anyOpen = true;
+          populateCardDisclosure(details, model.biographies, linkPlaces);
+          observer.observe(details);
+        } else {
+          observer.unobserve(details);
+        }
+      }
+      return anyOpen;
+    }
+    function syncToggleButton(allOpen) {
+      toggle.textContent = ui(allOpen ? 'Hide details' : 'Show details');
+      toggle.setAttribute('aria-expanded',String(allOpen));
+    }
     function layoutInfo() {
       if (svg !== drawing) return;
+      const anyOpen = syncOpenDisclosures();
+      if (!anyOpen && !hasExpanded) {
+        syncToggleButton(false);
+        return;
+      }
+      hasExpanded = anyOpen;
       update();
       if (overview) fit(); else resize(zoom);
       if (anchor) {
         viewport.scrollBy(0,anchor.node.getBoundingClientRect().top-anchor.top);
         anchor = null;
       }
-      const allOpen = disclosures.every(d=>d.open);
-      toggle.textContent = ui(allOpen ? 'Hide details' : 'Show details');
-      toggle.setAttribute('aria-expanded',String(allOpen));
+      syncToggleButton(anyOpen && disclosures.every(d=>d.open));
     }
     let pending = false;
     function scheduleLayout() {
@@ -19386,15 +20460,25 @@ async function mountViewer(model, edition, source, template, guided = false) {
       pending = true;
       requestAnimationFrame(()=>{pending=false;layoutInfo()});
     }
-    for (const details of disclosures) {
-      const summary = details.querySelector('summary');
-      summary.addEventListener('click',()=>rememberAnchor(summary));
-      details.addEventListener('toggle',scheduleLayout);
-    }
-    const observer = new ResizeObserver(scheduleLayout);
+    drawing.addEventListener('click', event => {
+      const summary = event.target.closest('.card-info > summary');
+      if (summary) rememberAnchor(summary);
+    });
+    drawing.addEventListener('toggle', event => {
+      const details = event.target;
+      if (!details.classList?.contains('card-info')) return;
+      if (details.open) {
+        populateCardDisclosure(details, model.biographies, linkPlaces);
+        observer.observe(details);
+      } else {
+        observer.unobserve(details);
+      }
+      scheduleLayout();
+    }, true);
     return {
       disclosures, layoutInfo,
       copyCollapsed() {
+        if (!hasExpanded && !disclosures.some(d => d.open)) return drawing.cloneNode(true);
         update(false);
         try {
           return drawing.cloneNode(true);
@@ -19403,7 +20487,6 @@ async function mountViewer(model, edition, source, template, guided = false) {
         }
       },
       start() {
-        for (const details of disclosures) observer.observe(details);
         toggle.onclick = () => {
           rememberAnchor(drawing.querySelector('.selected .name'));
           const open = !disclosures.every(d=>d.open);
@@ -19433,7 +20516,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const card = selected ? svg.querySelector('#' + CSS.escape(selected)) : null;
     selectPerson(card);
     applyBackground();
-    applyKinshipColors();
+    applyKinshipColors(true);
     if (centered) centerTree();
     else {
       fit();
@@ -19446,12 +20529,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }
   whiteBackground.checked = whiteBackground.defaultChecked;
   whiteBackground.onchange = applyBackground;
-  function applyKinshipColors() {
+  function applyKinshipColors(skipAlign = false) {
     main.classList.toggle('kinship-colors', kinshipColors.checked);
     svg.classList.toggle('monochrome', !kinshipColors.checked);
     const shown = highlightKinship(svg, kinshipColors.checked ? highlights : noHighlights);
+    if (svg.querySelector('.link.challenged')) shown.add('challenged');
     kinshipLegend.hidden = !shown.size;
-    for (const kind of ['ancestor', 'descendant', 'blood']) {
+    for (const kind of ['ancestor', 'descendant', 'blood', 'challenged']) {
       kinshipLegend.querySelector('.kinship-' + kind).hidden = !shown.has(kind);
     }
     kinshipNote.hidden = !shown.has('ancestor');
@@ -19459,7 +20543,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (legendAnchor) {
       if (svg.hasAttribute('data-inverted')) scrollControl.after(kinshipLegend);
       else viewport.before(kinshipLegend);
-      alignKinshipLegend();
+      if (skipAlign !== true) alignKinshipLegend();
     }
   }
   kinshipColors.checked = kinshipColors.defaultChecked;
@@ -19467,6 +20551,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
   function traceConnections(enabled) {
     tracing = enabled && Boolean(selected);
     highlightTreeConnections(svg, tracing && selected, diagramView.graph.partners);
+  }
+  let hoverKinshipAnchor = null;
+  function ensureHoverKinship() {
+    if (!relationshipAnchor) return noHighlights;
+    if (hoverKinshipAnchor !== relationshipAnchor) {
+      hoverKinshipAnchor = relationshipAnchor;
+      hoverKinship = kinshipHighlights(relationshipAnchor.value, fullGraph);
+    }
+    return hoverKinship;
   }
   function selectPerson(card, trace = tracing) {
     const old = svg.querySelector('.selected');
@@ -19478,9 +20571,10 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (anchor !== relationshipAnchor) {
       hideRelationshipTooltip();
       relationshipAnchor = anchor;
-      hoverKinship = anchor ? kinshipHighlights(anchor.value, fullGraph) : noHighlights;
+      hoverKinshipAnchor = null;
+      hoverKinship = noHighlights;
     }
-    highlights = branchOption && !comparison ? hoverKinship : noHighlights;
+    highlights = branchOption && !comparison ? ensureHoverKinship() : noHighlights;
     if (suggestions.hidden) search.value = peopleOptions.get(selected)?.dataset.pickerName || '';
     const sameAnchor = selected === branchOption?.value;
     filter.disabled = !selected || (sameAnchor && scope === 'branch');
@@ -19572,11 +20666,21 @@ async function mountViewer(model, edition, source, template, guided = false) {
       const focused = focusedGraph && displayGraph.people.has(id);
       const graph = focused ? focusedGraph : diagramView.graph;
       const paths = focused ? focusedPaths : labelPaths;
-      if (collapsed && cardIndex && !focused && id !== anchor) {
+      if (cardIndex && !focused && id !== anchor) {
         if (!cardPreviews.has(id)) {
           cardPreviews.set(id,cardIndex.preview(id,sex,personName,paths));
         }
-        return cardPreviews.get(id);
+        const preview = cardPreviews.get(id);
+        if (collapsed) return preview;
+        if (!preview.length) {
+          relativeLabels.set(id, []);
+          return [];
+        }
+        if (!preview[0].more) {
+          const single = [{term:preview[0].term, description:preview[0].description}];
+          relativeLabels.set(id, single);
+          return single;
+        }
       }
       const labels = id === anchor ? [{term:ui('Reference person')}]
         : distinctKinshipLabels(kinshipLabels(anchor, id, graph, sex, personName, paths, true))
@@ -19594,6 +20698,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       inverted:oldestAtBottom.checked, mirrored:flipHorizontal.checked,
       pedigree, alignTips:alignTips.checked, wildwood:layoutPicker.value === 'wildwood',
       treeWidth:widthSlider.valueAsNumber, birthYears, parentGroups:diagramView.parentGroups,
+      challenged:diagramView.challenged,
       ancestorRoot: !comparison && (scope === 'direct' || scope === 'ancestors')
         ? branchRoot(branchOption,scope,recent.checked)?.value : null};
     const key = view + (layout.compact ? '-compact' : '') +
@@ -19632,8 +20737,22 @@ async function mountViewer(model, edition, source, template, guided = false) {
     linkPlaces(drawing);
     return drawing;
   }
-  let profiles = Array.from(document.querySelectorAll('#biographies > details'));
   const profileList = document.querySelector('#biographies');
+  let profiles = Array.from(profileList?.querySelectorAll(':scope > details') || []);
+  let currentVisibleProfiles = null;
+  function syncBiographyVisibility() {
+    if (!profiles.length) return;
+    const scoped = Boolean(currentVisibleProfiles);
+    for (const profile of profiles) {
+      const hide = scoped && !currentVisibleProfiles.has(profile.id);
+      if (profile.hidden !== hide) profile.hidden = hide;
+    }
+  }
+  function ensureBiographies() {
+    if (!profiles.length && model.ensureBiographies) {
+      profiles = model.ensureBiographies();
+    }
+  }
   async function showView({centered = false, sliding = false, focus = false} = {}) {
     const scoped = Boolean(branchOption || recent.checked);
     wordInput.placeholder = ui(branchOption ? 'Name or relationship, e.g. cousin…'
@@ -19662,7 +20781,6 @@ async function mountViewer(model, edition, source, template, guided = false) {
     for (const legend of document.querySelectorAll('.display-row .legend, #kinship-legend, #recent-legend, #lineage-legend')) {
       legend.style.fontFamily = fontPicker.value;
     }
-    updateExportAppendix();
     const view = pedigree ? 'pedigree' : viewPicker.value;
     showPortraits.parentElement.hidden = pedigree || !imageTypes.has('portraits');
     showArms.parentElement.hidden = pedigree || !imageTypes.has('arms');
@@ -19671,14 +20789,18 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const drawing = simplified ? relationshipDrawing(view) : (branchDrawing ??= relationshipDrawing('detailed'));
     main.querySelector('.branch-collection')?.classList.remove('branch-collection');
     main.classList.toggle('compact-view', simplified);
-    const visibleProfiles = new Set(Array.from(drawing.querySelectorAll('.gallery-link'), link => link.hash.slice(1)));
-    for (const profile of profiles) profile.hidden = scoped && !visibleProfiles.has(profile.id);
-    if (profileList) profileList.hidden = !profiles.length || (scoped && !visibleProfiles.size);
+    currentVisibleProfiles = scoped
+      ? new Set(Array.from(drawing.querySelectorAll('.gallery-link'), link => link.hash.slice(1)))
+      : null;
+    syncBiographyVisibility();
+    const totalProfiles = model.personProfileIds ? model.personProfileIds.size : profiles.length;
+    if (profileList) profileList.hidden = !totalProfiles || (scoped && !currentVisibleProfiles.size);
     const empty = !drawing.querySelector('.person[id]');
     widthControl.hidden = !drawing.querySelector('[data-adjustable-width]');
     syncWidthValue();
     saveAs.disabled = exporting || empty;
     showDrawing(drawing, centered);
+    updateExportAppendix();
     if (focus && selected) focusDemoFamily(drawing.querySelector('.person.selected'));
     wordSearch.refresh(drawing);
     mainPicker.refresh();
@@ -19698,7 +20820,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     directOptions.forEach((option, degree) => {
       const base = scopes[degree];
       const total = base && showPartners.checked
-        ? withDocumentedPartners(base, familyView.families).count : base?.count;
+        ? withDocumentedPartnersCount(base, familyView.families) : base?.count;
       option.textContent = directLabel(degree) + (id ? ' (' + total + ')' : '');
     });
     if (id && recent.checked) {
@@ -19718,6 +20840,12 @@ async function mountViewer(model, edition, source, template, guided = false) {
     compareCollapse.textContent = expanded ? ui('Closest only') : uiMessage('All relationships ({0})', comparison.labels.length);
     compareRelationships.scrollTop = 0;
   }
+  compareRelationships.addEventListener('scroll', () => {
+    if (compareListState.rendered < compareListState.labels.length
+        && compareRelationships.scrollTop + compareRelationships.clientHeight >= compareRelationships.scrollHeight - 200) {
+      renderRelationshipBatch(compareRelationships, compareListState);
+    }
+  }, {passive:true});
   compareCollapse.onclick = () => expandComparison(compareCollapse.getAttribute('aria-expanded') !== 'true');
   async function changeScope(option, selection = selected, nextScope = comparison ? 'branch' : scope,
     nextComparison = null, nextDegree = directDegree, direction = null) {
@@ -19745,16 +20873,26 @@ async function mountViewer(model, edition, source, template, guided = false) {
     comparison = nextComparison;
     compareStatus.hidden = !comparison?.description;
     compareRelationships.replaceChildren();
+    compareListState.labels = [];
+    compareListState.rendered = 0;
     if (comparison?.description) {
       const {labels, description} = comparison;
-      if (labels.length) compareRelationships.append(...labels.map(relationshipRow));
-      else compareRelationships.append(htmlElement('li', description));
+      if (labels.length) {
+        compareListState.labels = labels;
+        renderRelationshipBatch(compareRelationships, compareListState);
+      } else {
+        compareRelationships.append(htmlElement('li', description));
+      }
       compareCollapse.hidden = labels.length < 2;
       expandComparison(!keepCollapsed);
     }
     for (const button of lineageButtons) button.setAttribute('aria-pressed', String(scope === button.dataset.lineage));
-    const nextView = hasFamilyParents && (lineage || comparison?.through)
-      ? (lineageView ??= lineageDiagram(model, fullGraph)) : familyView;
+    let nextView = familyView;
+    if (hasFamilyParents && (lineage || comparison?.through)) {
+      nextView = lineageView ??= lineageDiagram(model, fullGraph);
+    } else if ((lineage || comparison) && familyView.challenged.size) {
+      nextView = documentedView ??= {graph:fullGraph, ...diagramFamilies(model,null,false)};
+    }
     if (diagramView !== nextView) {
       diagramView = nextView;
       labelAnchor = labelPaths = null;
@@ -19853,7 +20991,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const input = group.querySelector('input'), dropdown = group.querySelector('button');
     const popup = group.querySelector('.person-suggestions'), results = popup.querySelector('ul');
     const status = popup.querySelector('p');
-    let matches = [], activeResult = -1;
+    const batchSize = 80;
+    let matches = [], activeResult = -1, renderedCount = 0, useDetailed = true, lastPointerType = '';
     function sync() {
       input.value = getOption()?.dataset.pickerName || '';
     }
@@ -19864,22 +21003,34 @@ async function mountViewer(model, edition, source, template, guided = false) {
       dropdown.setAttribute('aria-expanded', 'false');
       input.removeAttribute('aria-activedescendant');
     }
-    function update() {
-      const terms = searchWords(input.value);
-      const searching = terms.length > 0;
-      matches = personPickerMatches(searchPeople, terms, included);
-      activeResult = -1;
-      input.removeAttribute('aria-activedescendant');
-      results.replaceChildren(...matches.map(({option, alias}, index) => {
+    function renderUpTo(target) {
+      const end = Math.min(matches.length, target);
+      if (renderedCount >= end) return;
+      const fragment = document.createDocumentFragment();
+      for (let index = renderedCount; index < end; index++) {
+        const {option, alias} = matches[index];
         const result = document.createElement('li');
         result.id = results.id + '-' + option.value;
         result.dataset.index = index;
         result.setAttribute('role', 'option');
         result.setAttribute('aria-selected', 'false');
-        const label = detailed(searching) ? option.textContent : option.dataset.pickerName;
+        const label = useDetailed ? option.textContent : option.dataset.pickerName;
         result.textContent = alias && !label.includes(alias) ? label + ' | ' + alias : label;
-        return result;
-      }));
+        fragment.append(result);
+      }
+      results.append(fragment);
+      renderedCount = end;
+    }
+    function update() {
+      const terms = searchWords(input.value);
+      const searching = terms.length > 0;
+      useDetailed = detailed(searching);
+      matches = personPickerMatches(searchPeople, terms, included);
+      activeResult = -1;
+      renderedCount = 0;
+      input.removeAttribute('aria-activedescendant');
+      results.replaceChildren();
+      renderUpTo(batchSize);
       results.scrollTop = 0;
       popup.hidden = false;
       input.setAttribute('aria-expanded', 'true');
@@ -19887,6 +21038,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       status.hidden = !searching && matches.length > 0;
       status.textContent = matches.length ? countLabel(matches.length, 'match') : ui('No matches');
     }
+    results.addEventListener('scroll', () => {
+      if (renderedCount < matches.length && results.scrollTop + results.clientHeight >= results.scrollHeight - 160) {
+        renderUpTo(renderedCount + batchSize);
+      }
+    }, {passive:true});
     function open() {
       if (!popup.hidden) return;
       input.value = '';
@@ -19894,12 +21050,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     async function choose(option) {
       const searching = searchWords(input.value).length > 0;
-      input.focus({preventScroll: true});
+      const fromTouch = lastPointerType === 'touch';
+      lastPointerType = '';
+      if (!fromTouch) input.focus({preventScroll: true});
+      else if (document.activeElement === input) input.blur();
       close();
       await onChoose(option, searching);
       if (popup.hidden) {
         sync();
-        if (document.activeElement === input) input.select();
+        if (!fromTouch && document.activeElement === input) input.select();
       }
     }
     input.oninput = update;
@@ -19936,12 +21095,16 @@ async function mountViewer(model, edition, source, template, guided = false) {
         results.children[activeResult]?.setAttribute('aria-selected', 'false');
         activeResult = event.key === 'ArrowDown' ? Math.min(matches.length - 1, activeResult + 1)
           : activeResult < 0 ? matches.length - 1 : Math.max(0, activeResult - 1);
+        if (activeResult >= renderedCount) renderUpTo(activeResult + batchSize);
         const result = results.children[activeResult];
         result.setAttribute('aria-selected', 'true');
         input.setAttribute('aria-activedescendant', result.id);
         result.scrollIntoView({block: 'nearest'});
       }
     };
+    results.addEventListener('pointerdown', event => {
+      if (event.target.closest('[role="option"]')) lastPointerType = event.pointerType || '';
+    });
     results.onmousedown = event => {
       if (event.target.closest('[role="option"]')) event.preventDefault();
     };
@@ -19967,11 +21130,17 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }, option => !visiblePeople || visiblePeople.has(option.value),
   searching => viewPicker.value === 'detailed' && (searching || !visiblePeople));
 
+  let comparePairCache = null;
   function currentComparison(requested = compareScope.value, descendants = descendantControls.map(control => control.value),
     extendAncestors = compareAncestors.checked) {
     const [first, second] = compareOptions;
     if (!first || !second) return null;
-    const result = compareKinship(first.value, second.value, fullGraph, second.dataset.sex, requested, personName, extendAncestors);
+    if (comparePairCache?.first !== first.value || comparePairCache?.second !== second.value
+        || comparePairCache?.sex !== second.dataset.sex) {
+      comparePairCache = prepareComparisonPair(first.value, second.value, fullGraph, second.dataset.sex, personName);
+    }
+    const result = compareKinship(first.value, second.value, fullGraph, second.dataset.sex, requested, personName,
+      extendAncestors, comparePairCache);
     compareAncestors.checked = result.extendedAncestors;
     compareAncestors.disabled = !result.canExtendAncestors;
     descendantControls.forEach((control,i) => {
@@ -20196,7 +21365,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (kinshipLegend.hidden) return null;
     return {
       samples: Array.from(kinshipLegend.querySelectorAll('.kinship-sample:not([hidden])'), sample => ({
-        text: sample.textContent, color: getComputedStyle(sample).getPropertyValue('--swatch').trim()
+        text: sample.textContent, color: getComputedStyle(sample).getPropertyValue('--swatch').trim(),
+        dashed: sample.classList.contains('kinship-challenged')
       })),
       note: kinshipNote.hidden ? '' : kinshipNote.textContent
     };
@@ -20242,6 +21412,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       }
       const drawing = drawingForExport(content);
       if (print && print.mode !== 'diagram') {
+        if (print.mode === 'book') populateCardDisclosures(drawing, model.biographies, linkPlaces);
         const cards = new Map(Array.from(drawing.querySelectorAll('.person[id]'), card => [card.id,card]));
         const ids = options.map(option => option.value).filter(id => cards.has(id));
         const images = portraitMode ? await prepareTreeImages(drawing, inCards, model.portraitCredits, model.documentImages) : null;
@@ -20254,10 +21425,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       // Only profiles expand the copy.
       const copy = portraitMode ? (layouts.get(drawing)?.copyCollapsed() ?? drawing.cloneNode(true)) : drawing;
       const source = exportWithDisplayOptions(copy);
+      if (inCards) populateCardDisclosures(source, model.biographies, linkPlaces);
       const legend = exportKinshipLegend();
-      const profiles = appendix
-        ? treeProfiles(svg, model.families, displayGraph || (lineage && lineageGraph(lineage))) : [];
-      const images = portraitMode ? await prepareTreeImages(source, inCards, model.portraitCredits, model.documentImages) : undefined;
+      const profiles = appendix ? treeProfiles(currentBiographies(),appendixImages.checked) : [];
+      const images = portraitMode || profiles.length
+        ? await prepareTreeImages(source, inCards, model.portraitCredits, model.documentImages, profiles) : undefined;
       if (inCards) {
         if (isPdf) await loadTreePdfFonts();
         vectorizeDisclosures(source, disclosureGeometry, images, source.getAttribute('font-family') || (isPdf ? 'tree-sans' : ''));
@@ -20354,7 +21526,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
         : relation[0].toLocaleUpperCase(viewerLanguage) + relation.slice(1) + ui(' relative to ') + name;
       const more = labels[0]?.more ?? labels.length - 1;
       if (more > 0) relationshipTooltip.textContent += ' (+' + more + ')';
-      const expected = id === anchor ? 1 : hoverKinship.get(id)?.expected;
+      const expected = id === anchor ? 1 : ensureHoverKinship().get(id)?.expected;
       relationshipTooltip.textContent += expected === undefined
         ? ui(' – No recorded blood relationship')
         : ui(' – Expected shared autosomal DNA – ') + dnaPercent.format(expected);
@@ -20377,7 +21549,21 @@ async function mountViewer(model, edition, source, template, guided = false) {
       }
     }
   });
-  window.addEventListener('resize',()=>{if(overview) fit(); else syncHorizontalScroll()});
+  let resizeFrame = 0, lastViewportWidth = viewport.clientWidth;
+  window.addEventListener('resize', () => {
+    if (resizeFrame) return;
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0;
+      const width = viewport.clientWidth;
+      const widthChanged = width !== lastViewportWidth;
+      lastViewportWidth = width;
+      const active = document.activeElement;
+      const typing = active?.matches?.('input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea');
+      if (typing && !widthChanged) return;
+      if (overview) fit();
+      else syncHorizontalScroll();
+    });
+  });
   viewport.classList.add('ready');
   const wordInput = document.getElementById('word-search');
   const wordVisible = document.getElementById('word-visible');
@@ -20473,7 +21659,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (!option) return;
     recent.checked = false;
     return changeScope(option, option.value, 'branch');
-  }, archive, showRelative, id => branchOption ? labelsFor(branchOption.value, id).map(label => label.term) : []);
+  }, archive, showRelative, id => branchOption ? labelsFor(branchOption.value, id).map(label => label.term) : [],
+  model, linkPlaces);
   wordInput.addEventListener('input', () => { navigation.remember(); navigation.save(true); });
   for (const button of document.querySelectorAll('#word-examples button')) {
     button.onclick = () => {
@@ -20502,7 +21689,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
       align_tips:alignTips.checked, oldest_at_bottom:oldestAtBottom.checked, mirror:flipHorizontal.checked,
       white_background:whiteBackground.checked, kinship_colors:kinshipColors.checked,
       all_relationships:allCardRelationships.checked, content:privateEdition && !isPedigree() ? exportContent.value : 'tree',
-      appendix:exportAppendix.checked, search:wordInput.value, search_scope:wordVisible.checked ? 'visible' : 'all'
+      appendix:exportAppendix.checked, appendix_images:appendixImages.checked,
+      search:wordInput.value, search_scope:wordVisible.checked ? 'visible' : 'all'
     };
   }
   const currentPeople = () => visiblePeople || allPersonIds;
@@ -20538,6 +21726,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     portraitPreference = preset.portraits ?? null;
     showArms.checked = preset.arms ?? true;
     exportContent.value = preset.content;
+    appendixImages.checked = preset.appendix_images ?? true;
     fontPicker.value = preset.font;
     appliedWidth = widthSlider.value = String(preset.width);
     if (preset.search) wordInput.value = preset.search;
@@ -20622,13 +21811,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const activeCollection = main.querySelector('.branch-collection')?.id;
     model.refreshLanguage();
     updateEdition();
-    galleries = Array.from(document.querySelectorAll('.collection[data-place]'));
+    indexGalleries();
     profiles = Array.from(profileList.querySelectorAll(':scope > details'));
+    syncBiographyVisibility();
     linkPlaces(document.getElementById('archive-details'));
     searchPeople = personPickerIndex(options, archive);
     comparePickers.forEach(picker => picker.sync());
     dnaPercent = percentFormat();
     originalCards = model.cards('detailed');
+    comparePairCache = null;
     relativeLabels.clear();
     cardPreviews.clear();
     wordSearch.resetIndex(originalCards);
@@ -20660,10 +21851,13 @@ function selectedMedia(files, gedcoms) {
   };
 }
 
-async function cropPhoto(item) {
-  const image = new Image();
-  image.src = item.url;
-  await image.decode();
+async function cropPhoto(item, loadedImage = null) {
+  let image = loadedImage;
+  if (!image) {
+    image = new Image();
+    image.src = item.url;
+    await image.decode();
+  }
   const [x,y,w,h] = item.crop;
   const width = w || image.naturalWidth-x, height = h || image.naturalHeight-y;
   if (![x,y,width,height].every(n => Number.isInteger(n) && n >= 0) || !width || !height
@@ -20673,6 +21867,15 @@ async function cropPhoto(item) {
   canvas.width = Math.max(1,Math.round(width*ratio));
   canvas.height = Math.max(1,Math.round(height*ratio));
   canvas.getContext('2d').drawImage(image,x,y,width,height,0,0,canvas.width,canvas.height);
+  if (!item.demo && typeof canvas.toBlob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    const type = attachmentFiles.get(item)?.type;
+    const mime = type === 'image/png' || type === 'image/gif' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.86));
+    if (blob) {
+      item.preview = URL.createObjectURL(blob);
+      return;
+    }
+  }
   item.preview = canvas.toDataURL('image/png');
 }
 
@@ -20707,6 +21910,7 @@ async function attachMedia(tree, lookup) {
     }
     return copies.size ? [...copies.values()] : [base];
   }
+  const cropsByUrl = new Map();
   for (const group of mediaGroups(tree)) {
     group.media = group.media.flatMap(inlineCopies);
     for (const item of group.media) {
@@ -20725,8 +21929,43 @@ async function attachMedia(tree, lookup) {
       item.filename = file.name;
       item.pdf = !download && file.type === 'application/pdf';
       if (item.pdf || item.downloadOnly) continue;
-      await registerPhoto(tree, item);
+      item.id = 'photo-' + tree.photos.size;
+      tree.photos.set(item.id, item);
+      if (item.crop) {
+        if (!cropsByUrl.has(item.url)) cropsByUrl.set(item.url, []);
+        cropsByUrl.get(item.url).push(item);
+      }
     }
+  }
+  if (cropsByUrl.size) {
+    const previews = new Map();
+    const entries = [...cropsByUrl.entries()];
+    let next = 0;
+    async function worker() {
+      while (next < entries.length) {
+        const [url, items] = entries[next++];
+        let image;
+        try {
+          image = new Image();
+          image.src = url;
+          await image.decode();
+        } catch {
+          continue;
+        }
+        for (const item of items) {
+          const key = url + '|' + item.crop.join(',');
+          if (previews.has(key)) {
+            item.preview = previews.get(key);
+            continue;
+          }
+          try {
+            await cropPhoto(item, image);
+            if (item.preview) previews.set(key, item.preview);
+          } catch { /* Keep the original available. */ }
+        }
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(4, entries.length)}, worker));
   }
 }
 

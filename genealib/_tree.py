@@ -65,7 +65,9 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
     ``search_scope="visible"`` to limit it to the current diagram. A report
     can contain personal names, notes and citations. Set ``hide_addresses=True``
     to omit event addresses and their citations while keeping places and
-    coordinates. No files are written.
+    coordinates. Private family rows list uncertain child IDs separately
+    in ``challenged``. These links are excluded from ``edges`` and kinship
+    calculations. No files are written.
 
     Raises:
         ValueError: Invalid input, incompatible selectors or an ambiguous person.
@@ -213,7 +215,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                 language="en", layout="standard", view="detailed", width=100, font="default",
                 compact=True, rounded=False, diagonal=False, junction_dots=False, align_tips=False,
                 oldest_at_bottom=False, mirror=False, white_background=False, kinship_colors=True,
-                all_relationships=False, content=None, portraits=None, arms=True, appendix=False, media=None, print_mode=None,
+                all_relationships=False, content=None, portraits=None, arms=True, appendix=False,
+                appendix_images=True, media=None, print_mode=None,
                 paper="a4", years=False, search="", search_scope="all",
                 generations=None, expand=(), selection_only=False, hide_addresses=False):
     """Save a standalone .html, a vector .svg or a .pdf of a selected tree.
@@ -236,6 +239,9 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
     unless you set ``portraits`` explicitly. PDF and SVG use the displayed
     card images by default. Set ``content="tree"`` to omit them. Privacy
     editions, pedigree diagrams and grouped sheets default to tree only.
+    Set ``appendix=True`` to add biographies below a detailed diagram.
+    Set ``appendix_images=False`` for a text-only appendix. Card portraits
+    and coats of arms follow the diagram settings independently.
     Print layouts require PDF.
     Only tree PDF and SVG require a local renderer.
 
@@ -278,7 +284,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                   oldest_at_bottom=oldest_at_bottom, mirror=mirror, white_background=white_background,
                   kinship_colors=kinship_colors, all_relationships=all_relationships, content=content,
                   portraits=portraits, arms=arms,
-                  appendix=appendix, print_mode=print_mode, paper=paper, years=years, **search_options)
+                  appendix=appendix, appendix_images=appendix_images, print_mode=print_mode,
+                  paper=paper, years=years, **search_options)
     if fmt == "HTML":
         if not selection_only:
             tree["source"] = source_info

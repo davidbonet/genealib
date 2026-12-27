@@ -51,6 +51,15 @@ test('copy code uses IDs for ambiguous names and repeats reviewed matches and ex
   assert.match(python,/selection_only=True/);
 });
 
+test('copy code preserves a text-only appendix but omits it for print', () => {
+  const preset = {language:'en',scope:'full',appendix:true,appendix_images:false};
+  const flags = print => api.treeFlags({privateEdition:true},preset,null,print);
+  const {cli,python} = api.exportCode('tree',{files:['tree.ged']},flags(),'svg');
+  assert.match(cli,/--appendix --no-appendix-images/);
+  assert.match(python,/appendix=True,\s+appendix_images=False/);
+  assert.equal(flags({print_mode:'book'}).appendix_images,undefined);
+});
+
 test('copy code quotes file names, keywords and map titles as literals', () => {
   const title = "O'Brien $(example) ; & \"family\"";
   const {cli,python} = api.exportCode('map',{files:['a b.ged']},{

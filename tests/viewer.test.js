@@ -1769,6 +1769,63 @@ test('a coat of arms has its own slot and belongs only to its explicit links', (
   assert.equal(api.treeExportOptions('SVG','shown','basic').portraitMode,true);
 });
 
+test('a confirmed place leaves only the approximate date highlighted on its own event', () => {
+  const input = `0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @A@ INDI
+1 NAME Robin
+1 BIRT
+2 DATE ABT 1800
+2 PLAC Pine Hill
+3 SNOTE @OTHER@
+3 SNOTE @LLOC_CONFIRMAT@
+1 DEAT
+2 DATE 1870
+2 PLAC Pine Hill
+3 SNOTE @LLOC_CONFIRMAT@
+1 RESI
+2 DATE ABT 1830
+2 PLAC Pine Hill
+0 @OTHER@ SNOTE A different note
+0 @LLOC_CONFIRMAT@ SNOTE Confirmed place
+0 TRLR`;
+  const context = {measureText:text => ({width:text.length*8})};
+  const renderer = vm.createContext({
+    document:{createElement:() => ({getContext:() => context})},
+    treeCardLines:api.treeCardLines, wrapTreeSvgText:api.wrapTreeSvgText,
+    treeSvgElement:(tag, attrs, text) => ({
+      tag, ...attrs, text, children:[], classList:{add() {}}, setAttribute() {},
+      append(...nodes) { this.children.push(...nodes); },
+      replaceChildren(...nodes) { this.children = nodes; }
+    })
+  });
+  vm.runInContext(read('scripts/cards.js'),renderer);
+  const makeCard = renderer.cardFactory(new Set());
+  for (const source of [input, [sample,input]]) {
+    const person = readGedcom(source,{strict:true}).people.find(p => p.name === 'Robin');
+    for (const view of ['basic','dates-places','detailed']) {
+      for (const compact of [false,true]) {
+        const {node} = makeCard(person,view,compact);
+        const facts = node.children[1].children.filter(row => row.class.startsWith('fact'));
+        const [prefix,date,suffix] = facts[0].children;
+        assert.equal(facts[0].class,'fact');
+        assert.equal(prefix,'✳ ');
+        assert.equal(date.tag,'tspan');
+        assert.equal(date.class,'approximate');
+        assert.equal(date.text,'≈ 1800');
+        assert.equal(suffix, view === 'basic' ? '' : compact ? ', Pine' : ', Pine Hill');
+        if (view === 'basic') continue;
+        if (compact) assert.equal(facts[1].text,'Hill');
+        const residence = facts.findIndex(row => row.text.startsWith('Residence'));
+        assert.ok(residence > 0);
+        assert.ok(facts.slice(1,residence).every(row => !row.class.includes('approximate') && !row.children.length));
+        assert.ok(facts.slice(residence).every(row => row.class.includes('approximate')));
+      }
+    }
+  }
+});
+
 test('a font change remeasures names, relationships, facts, family labels and pedigree codes', () => {
   const fonts = new Set();
   const context = {measureText(text) {
@@ -2116,6 +2173,70 @@ test('adoptive and challenged links do not become birth parents', () => {
   assert.ok(adopted.families[1].children.includes(kite));
   const disputed = readGedcom(sample.replace('1 FAMC @HOUSE_B@','1 FAMC @HOUSE_B@\n2 STAT CHALLENGED'));
   assert.ok(!disputed.families[1].children.includes(kite));
+});
+
+test('challenged children are drawn separately from established parentage and never become DNA paths', () => {
+  const change = status => sample.replace('1 FAMC @HOUSE_A@','1 FAMC @HOUSE_A@\n2 STAT '+status);
+  const source = change('CHALLENGED');
+  const model = readGedcom(source,{strict:true});
+  const parents = [pine,wren];
+  assert.deepEqual(model.families[0].challenged,[reed]);
+  assert.deepEqual(model.families[0].children,[fern]);
+  assert.equal(model.people.find(p => p.id === reed).father,undefined);
+  const graph = api.treeKinshipGraph(model);
+  const {families,challenged} = api.diagramFamilies(model);
+  assert.deepEqual([...challenged.get(reed)],parents);
+  assert.ok(!challenged.has(fern));
+  assert.ok(!graph.birthParents.get(reed)?.length);
+  assert.ok(!api.kinshipHighlights(pine,graph).has(reed));
+  assert.ok(!api.lineageDiagram(model,graph).families[0][1].includes(reed));
+  for (const mode of ['branch','blood-branch','direct','descendants']) {
+    const branch = api.branchKinshipScope(pine,graph,families,{mode});
+    assert.ok(branch.people.has(reed) && branch.people.has(fern),mode);
+    assert.ok(branch.edges.some(([a,b,n]) => a===pine && b===reed && n===1));
+  }
+  assert.ok(api.branchKinshipScope(reed,graph,families,{mode:'ancestors'}).people.has(wren));
+  for (const options of [{filtered:true},{anonymize:true}]) {
+    const restricted = readGedcom(source,options);
+    assert.ok(!restricted.families.some(f => f.challenged));
+  }
+  for (const s of ['DISPROVEN','UNKNOWN','CHALLENGED\n2 STAT DISPROVEN']) {
+    const other = readGedcom(change(s),{strict:true});
+    assert.ok(!api.diagramFamilies(other).families[0][1].includes(reed));
+  }
+  const oneWay = readGedcom(source.replace('1 CHIL @REED@\n',''),{strict:true});
+  assert.deepEqual(oneWay.families[0].challenged,[reed]);
+});
+
+test('a possible second parent does not overwrite a known parent or expose an omitted sibling', () => {
+  const model = readGedcom(sample.replace('1 FAMC @HOUSE_C@',
+    '1 FAMC @HOUSE_C@\n1 FAMC @ALT@\n2 STAT CHALLENGED')
+    .replace('0 TRLR','0 @ALT@ FAM\n1 HUSB @PINE@\n1 WIFE @FERN@\n1 CHIL @MOSS@\n0 TRLR'));
+  const {challenged,parentGroups} = api.diagramFamilies(model);
+  assert.deepEqual([...challenged.get(moss)],[pine]);
+  assert.ok(parentGroups.get(moss).some(group => group.length===1 && group[0]===fern));
+  assert.equal(model.people.find(p => p.id===moss).mother,fern);
+  const family = {partners:[],children:[kite,reed],challenged:[moss]};
+  const selection = {people:new Set(['siblings-0',kite,reed]),edges:[]};
+  assert.deepEqual(api.treeProfileFamilies([family],selection),[]);
+});
+
+test('only the uncertain part of a sibling fork is red and dashed', () => {
+  const strokes = [];
+  const node = (parents,children,targets) => {
+    const classes = new Set();
+    const line = api.treeConnection({classList:classes},{parents,children},targets);
+    strokes.push(line);
+    return classes;
+  };
+  const shared = node([pine,wren],[fern,reed]);
+  const solid = node([pine,wren],[fern,reed],[fern]);
+  const dashed = node([pine,wren],[fern,reed],[reed]);
+  const another = node([lark],[reed]);
+  const single = node([pine],[reed]);
+  const panel = {querySelectorAll(selector) { assert.equal(selector,'.link.descent'); return strokes; }};
+  api.markChallengedLinks(panel,new Map([[reed,new Set([pine,wren])]]));
+  assert.deepEqual([shared,solid,dashed,another,single].map(s=>s.has('challenged')),[false,false,true,false,true]);
 });
 
 test('resolves shared notes, event citations and media without opening a path', () => {

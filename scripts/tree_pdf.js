@@ -24,8 +24,8 @@ function paintTreePdfLabels(chart) {
   const replacements = [];
   const labels = [];
   for (const text of chart.querySelectorAll('text')) {
-    // Appended profiles have one positioned tspan per line.
-    const lines = text.children.length ? text.children : [text];
+    // Profile spans are positioned lines. Card spans are inline colors.
+    const lines = text.firstElementChild?.hasAttribute('y') ? text.children : [text];
     const transform = text.getCTM();
     const images = [];
     for (const line of lines) {
@@ -44,7 +44,14 @@ function paintTreePdfLabels(chart) {
       pen.scale(scale,scale);
       pen.font = font;
       pen.fillStyle = fill;
-      pen.fillText(value,left,top);
+      if (line.children.length) {
+        let prefix = '';
+        for (const part of line.childNodes) {
+          pen.fillStyle = part.nodeType === Node.TEXT_NODE ? fill : getComputedStyle(part).fill;
+          pen.fillText(part.textContent,left + pen.measureText(prefix).width,top);
+          prefix += part.textContent;
+        }
+      } else pen.fillText(value,left,top);
       const offset = textAnchor === 'middle' ? metrics.width/2 : textAnchor === 'end' ? metrics.width : 0;
       const x = Number(line.getAttribute('x')) - offset, y = Number(line.getAttribute('y'));
       images.push(treeSvgElement('image',{x:x-left, y:y-top, width,height,href:canvas.toDataURL()}));

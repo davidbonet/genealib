@@ -1047,3 +1047,99 @@ test('Greek kinship names the intermediary and keeps both sides of the family di
     assert.equal(api.partnerTerm('survivor','F'),'χήρα');
   });
 });
+
+test('card index keeps fast summaries below unparented sibling ancestors and skips unrelated lines', () => {
+  const {graph,id} = fixture({sib1:M,sib2:F,mate1:F,mate2:M,child1:M,child2:M,stranger:M,strangerMate:F}, [
+    [null,null,['sib1','sib2']],
+    ['sib1','mate1',['child1'],wedding],
+    ['sib2','mate2',['child2'],wedding],
+    ['stranger','strangerMate',[],wedding]
+  ]);
+  const anchor = id('child1');
+  const paths = api.ancestryPaths(anchor,graph,true);
+  const index = api.kinshipCardIndex(anchor,graph);
+  assert.ok(index);
+  const cousinSummary = index.summarize(anchor,id('child2'));
+  assert.equal(cousinSummary?.count,1);
+  const [cousinPreview] = index.preview(id('child2'),'M',String,paths);
+  assert.equal(cousinPreview.term,'paternal first cousin');
+  assert.equal(cousinPreview.more,0);
+  const unrelatedSummary = index.summarize(anchor,id('stranger'));
+  assert.equal(unrelatedSummary?.count,0);
+  assert.deepEqual([...index.preview(id('stranger'),'M',String,paths)],[]);
+});
+
+test('keyword search skips relationship computation when the query cannot match any kinship term', () => {
+  const checks = [
+    ['en', ['cousin','3rd great-grandfather','co-sister-in-law','14th cousin'], ['arthur','leo bellmere','lantern island','1895']],
+    ['es', ['primo','bisabuela','consuegro','12.º'], ['arturo','bellmere','madrid','1924']],
+    ['ca', ['cosi','cosina germana','oncle valencia','rebesavi','15e'], ['arthur bellmere','ruth mercer','barcelona','1936']],
+    ['ru', ['двоюродный','прапрапрапрадед','свекровь','12-юродный'], ['николай','петербург','1812']],
+    ['el', ['ξαδελφος','προγιαγια','πεθερα','14ης'], [' αθηνα ','ολυμπια','1950'].map(s => s.trim())]
+  ];
+  for (const [lang, matching, nonMatching] of checks) {
+    inLanguage(lang, () => {
+      for (const query of matching) {
+        const folded = api.foldTreeText(query);
+        assert.equal(api.canMatchKinshipQuery(folded),true,lang + ' should match ' + query);
+      }
+      for (const query of nonMatching) {
+        const folded = api.foldTreeText(query);
+        assert.equal(api.canMatchKinshipQuery(folded),false,lang + ' should skip ' + query);
+        let called = 0;
+        const hit = api.treeSearchMatches({id:'p1',fields:[api.treeSearchField('Unrelated Name')]},folded,() => {
+          called++;
+          return ['cousin'];
+        });
+        assert.equal(hit,false);
+        assert.equal(called,0,lang + ' must not evaluate termsFor on ' + query);
+      }
+    });
+  }
+});
+
+test('card index prunes unrelated branches even when the reference person has step-ancestry', () => {
+  const {graph,id} = fixture({
+    stepGrand:F, grand:M, bioGrand:F, dad:M+'\n1 BIRT\n2 DATE 1941', mom:F, anchor:M,
+    outsiderRoot:M, outsiderParent:F, outsiderChild:M, outsiderSpouse:F
+  }, [
+    ['grand','bioGrand',['dad'],'1 MARR\n2 DATE 1940'],
+    ['grand','stepGrand',[],'1 MARR\n2 DATE 1945'],
+    ['dad','mom',['anchor'],'1 MARR\n2 DATE 1970'],
+    ['outsiderRoot',null,['outsiderParent']],
+    [null,'outsiderParent',['outsiderChild']],
+    ['outsiderChild','outsiderSpouse',[],wedding]
+  ]);
+  const anchor = id('anchor');
+  const paths = api.ancestryPaths(anchor,graph,true);
+  const index = api.kinshipCardIndex(anchor,graph);
+  assert.ok(index);
+  assert.equal(index.summarize(anchor,id('outsiderChild'))?.count,0);
+  assert.equal(index.summarize(anchor,id('outsiderSpouse'))?.count,0);
+  assert.deepEqual([...index.preview(id('outsiderChild'),'M',String,paths)],[]);
+  const [stepPreview] = index.preview(id('stepGrand'),'F',String,paths);
+  assert.equal(stepPreview.term,'stepgrandmother');
+  assert.equal(stepPreview.more,0);
+});
+
+test('prepared comparison pairs reuse shared ancestry across scopes and earlier generations', () => {
+  const {graph,id,tree} = fixture({g1:M,g2:F,p1:M,p2:F,a:M,b:F,old:M}, [
+    ['old',null,['g1']],
+    ['g1','g2',['p1','p2']],
+    ['p1',null,['a']],
+    [null,'p2',['b']]
+  ]);
+  const name = key => tree.people.find(p => p.id === key)?.name;
+  const first = id('a'), second = id('b');
+  const prepared = api.prepareComparisonPair(first,second,graph,'F',name);
+  for (const scope of ['all-paths','nearest','shared-direct','via-' + id('g1')]) {
+    for (const extend of [false,true]) {
+      const cached = api.compareKinship(first,second,graph,'F',scope,name,extend,prepared);
+      const fresh = api.compareKinship(first,second,graph,'F',scope,name,extend);
+      assert.equal(cached.description,fresh.description);
+      assert.deepEqual([...cached.people].sort(),[...fresh.people].sort());
+      assert.equal(cached.edges.length,fresh.edges.length);
+      assert.equal(cached.extendedAncestors,fresh.extendedAncestors);
+    }
+  }
+});

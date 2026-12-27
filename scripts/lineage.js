@@ -84,6 +84,19 @@ function treeConnection(node, route, children, fork, joint) {
   return node;
 }
 
+// A stem or a sibling bar can serve several children. Only style
+// segments used exclusively by the challenged parent-child links.
+function markChallengedLinks(panel, challenged) {
+  if (!challenged?.size) return;
+  for (const stroke of panel.querySelectorAll('.link.descent')) {
+    const link = treeConnections.get(stroke);
+    if (!link?.children.length || !link.parents.length) continue;
+    if (link.children.every(child => link.parents.every(parent => challenged.get(child)?.has(parent)))) {
+      stroke.classList.add('challenged');
+    }
+  }
+}
+
 function highlightTreeConnections(drawing, id, partners) {
   if (drawing.classList.contains('tracing')) {
     drawing.classList.remove('tracing');
@@ -277,6 +290,7 @@ function renderComparison(comparison, first, second, sourceCards, disclosureSize
   const panel = treeSvgElement('g', {transform: 'translate(0 0)'});
   if (adjustable) panel.setAttribute('data-adjustable-width', '');
   const bridgedUnions = drawComparisonWires(panel, wires, joints, options.rounded, inverted, options);
+  markChallengedLinks(panel, options.challenged);
   for (const {x,y} of questions || []) {
     panel.append(treeSvgElement('text',{class:'family-question',x,y:y+7,'text-anchor':'middle'},'?'));
   }
@@ -901,8 +915,18 @@ function partnerInset(flag) {
 }
 
 function comparisonTrackCrossings(upper, lower) {
-  const inside = (track, x) => track.left < x && x < track.right;
-  return lower.sources.filter(x => inside(upper, x)).length + upper.targets.filter(x => inside(lower, x)).length;
+  const ul = upper.left, ur = upper.right, ll = lower.left, lr = lower.right;
+  if (ur <= ll || lr <= ul) return 0;
+  let count = 0;
+  for (let i = 0; i < lower.sources.length; i++) {
+    const x = lower.sources[i];
+    if (ul < x && x < ur) count++;
+  }
+  for (let i = 0; i < upper.targets.length; i++) {
+    const x = upper.targets[i];
+    if (ll < x && x < lr) count++;
+  }
+  return count;
 }
 
 function comparisonDetour(exit, entry, blocked) {
@@ -966,6 +990,7 @@ function placeComparisonCards(edges, cards, rank, partners, {routes}, padding, f
         const first = tracks[i];
         for (let j = i + 1; j < tracks.length; j++) {
           const second = tracks[j];
+          if (first.right <= second.left || second.right <= first.left) continue;
           score += Math.min(comparisonTrackCrossings(first, second), comparisonTrackCrossings(second, first))
             * (meanWidth + gap) * 4;
         }
@@ -1923,15 +1948,36 @@ function slantComparisonBranches(layout, cards, familyCards, pedigree) {
 }
 
 function comparisonCrossings(wires) {
-  const stems = wires.filter(({y1, y2}) => y1 !== y2);
+  const stems = [];
+  for (let i = 0; i < wires.length; i++) {
+    const stem = wires[i];
+    if (stem.y1 === stem.y2) continue;
+    stems.push({
+      stem, index:stems.length,
+      minX:Math.min(stem.x1, stem.x2), maxX:Math.max(stem.x1, stem.x2),
+      minY:Math.min(stem.y1, stem.y2), maxY:Math.max(stem.y1, stem.y2)
+    });
+  }
+  stems.sort((a, b) => a.minX - b.minX);
   const crossings = new Map();
   for (const rail of wires) {
     if (rail.y1 !== rail.y2) continue;
+    const y = rail.y1;
     const left = Math.min(rail.x1, rail.x2), right = Math.max(rail.x1, rail.x2);
-    const cut = stems.filter(stem => rail.route !== stem.route && stem.joins?.get(rail.route) !== rail.y1
-      && Math.min(stem.y1, stem.y2) < rail.y1 && rail.y1 < Math.max(stem.y1, stem.y2)
-      && left < branchX(stem,rail.y1) && branchX(stem,rail.y1) < right);
-    if (cut.length) crossings.set(rail, cut);
+    let hits = null;
+    for (let i = 0; i < stems.length; i++) {
+      const entry = stems[i];
+      if (entry.minX >= right) break;
+      if (entry.maxX <= left || entry.minY >= y || y >= entry.maxY) continue;
+      const {stem} = entry;
+      if (rail.route === stem.route || stem.joins?.get(rail.route) === y) continue;
+      const x = branchX(stem, y);
+      if (left < x && x < right) (hits ??= []).push(entry);
+    }
+    if (hits) {
+      if (hits.length > 1) hits.sort((a, b) => a.index - b.index);
+      crossings.set(rail, hits.map(entry => entry.stem));
+    }
   }
   return crossings;
 }

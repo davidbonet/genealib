@@ -152,6 +152,7 @@ function treeFlags(model, preset, name, print) {
     mirror:false,white_background:false,junction_dots:false,all_relationships:false,appendix:false,
     search:'',search_scope:'all'};
   for (const [key,value] of Object.entries(defaults)) if (preset[key] !== value) flags[key] = preset[key];
+  if (!print && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
   if (preset.font) flags.font = preset.font.split(',')[0];
   if (print) {
     delete flags.appendix;

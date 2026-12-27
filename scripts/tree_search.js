@@ -88,7 +88,8 @@ function treeMatchRanges({text, folded}, query) {
 // straddles a place link. Never parse the query or archive text as HTML.
 function markedTreeField(field, query, tag = 'p') {
   const fromText = typeof field.source === 'string';
-  const block = fromText ? document.createElement(tag) : field.source.cloneNode(true);
+  const block = fromText ? document.createElement(tag)
+    : typeof field.source === 'function' ? field.source() : field.source.cloneNode(true);
   if (fromText) block.textContent = field.text;
   const ranges = treeMatchRanges(field, query);
   if (!ranges.length) return block;
@@ -129,7 +130,47 @@ function treeSearchFacts(card) {
   return facts.map(treeSearchField);
 }
 
-function treeSearchIndex(options, originalCards, archive) {
+function lazyNoteField(note, prepareNode) {
+  const refs = note.refs.length ? note.refs.join(' – ') : '';
+  const text = note.text + refs;
+  return {
+    text, folded: foldTreeText(text),
+    source() {
+      const p = htmlElement('p', note.text, 'description');
+      if (refs) p.append(htmlElement('small', refs));
+      prepareNode?.(p);
+      return p;
+    }
+  };
+}
+
+function lazyCaptionField(item, inline, prepareNode) {
+  const text = photoCaptionText(item, inline);
+  return {
+    text, folded: foldTreeText(text),
+    source() {
+      const caption = document.createElement('div');
+      caption.className = 'word-caption';
+      const fig = photoFigure(item, false, inline).querySelector('figcaption');
+      caption.append(...fig.childNodes);
+      prepareNode?.(caption);
+      return caption;
+    }
+  };
+}
+
+function lazyParagraphField(text, prepareNode) {
+  return {
+    text, folded: foldTreeText(text),
+    source() {
+      const p = htmlElement('p', text);
+      prepareNode?.(p);
+      return p;
+    }
+  };
+}
+
+function treeSearchIndex(options, originalCards, archive, model = null, prepareNode = null) {
   const byPerson = new Map(), aliases = new Map();
   for (const event of archive?.events || []) {
     if (event.alias && event.nameForms) {
@@ -144,24 +185,56 @@ function treeSearchIndex(options, originalCards, archive) {
     }
   }
   const families = new Map();
-  for (const group of document.querySelectorAll('details[data-partners]')) {
-    const fields = Array.from(group.querySelectorAll(':scope > div > p, .illustrated-note p.description, figcaption'),
-      treeSearchField);
-    if (!fields.length) continue;
-    const title = group.querySelector('summary').textContent;
-    for (const id of group.dataset.partners.split(' ')) {
-      if (!families.has(id)) families.set(id, []);
-      families.get(id).push({title, fields});
+  if (model?.biographies && model.families) {
+    const names = new Map(options.map(option => [option.value, option.dataset.name]));
+    for (const family of model.families) {
+      if (!family.partners.length) continue;
+      const profile = model.biographies.get(family.id);
+      const fields = family.facts.map(fact => lazyParagraphField(fact, prepareNode));
+      for (const item of profile?.portraits || []) fields.push(lazyCaptionField(item, false, prepareNode));
+      for (const note of profile?.notes || []) {
+        fields.push(lazyNoteField(note, prepareNode));
+        for (const item of note.media) fields.push(lazyCaptionField(item, true, prepareNode));
+      }
+      if (!fields.length) continue;
+      const partners = namedPeopleFirst(family.partners, id => names.get(id));
+      const title = profile?.groupTitle || uiNames(partners.map(id => names.get(id)));
+      for (const id of partners) {
+        if (!families.has(id)) families.set(id, []);
+        families.get(id).push({title, fields});
+      }
+    }
+  } else {
+    for (const group of document.querySelectorAll('details[data-partners]')) {
+      const fields = Array.from(group.querySelectorAll(':scope > div > p, .illustrated-note p.description, figcaption'),
+        treeSearchField);
+      if (!fields.length) continue;
+      const title = group.querySelector('summary').textContent;
+      for (const id of group.dataset.partners.split(' ')) {
+        if (!families.has(id)) families.set(id, []);
+        families.get(id).push({title, fields});
+      }
     }
   }
   return options.map(option => {
     const id = option.value, card = originalCards.get(id);
     const name = treeSearchField(option.dataset.name);
     const facts = treeSearchFacts(card);
-    const gallery = card.querySelector('.gallery-link')?.getAttribute('href');
-    const profile = gallery && document.getElementById(gallery.slice(1));
-    const notes = Array.from(profile?.querySelectorAll('p.description') || [], treeSearchField);
-    const captions = Array.from(profile?.querySelectorAll('figcaption') || [], treeSearchField);
+    let notes, captions;
+    if (model?.biographies) {
+      const profile = card.querySelector('.gallery-link') ? model.biographies.get(id) : null;
+      notes = (profile?.notes || []).map(note => lazyNoteField(note, prepareNode));
+      captions = [];
+      for (const item of profile?.portraits || []) captions.push(lazyCaptionField(item, false, prepareNode));
+      for (const note of profile?.notes || []) {
+        for (const item of note.media) captions.push(lazyCaptionField(item, true, prepareNode));
+      }
+    } else {
+      const gallery = card.querySelector('.gallery-link')?.getAttribute('href');
+      const profile = gallery && document.getElementById(gallery.slice(1));
+      notes = Array.from(profile?.querySelectorAll('p.description') || [], treeSearchField);
+      captions = Array.from(profile?.querySelectorAll('figcaption') || [], treeSearchField);
+    }
     for (const title of card.querySelectorAll('image title')) {
       if (!captions.some(caption => caption.text.includes(title.textContent))) {
         captions.push(treeSearchField(title.textContent));
@@ -250,19 +323,21 @@ function treeSearchResult(person, query, onSelect, inView, relationship) {
     summary.textContent = ui('More from this biography');
     rest.append(summary);
     for (const note of person.notes) {
-      if (!passages.includes(note)) rest.append(note.source.cloneNode(true));
+      if (!passages.includes(note)) {
+        rest.append(typeof note.source === 'function' ? note.source() : note.source.cloneNode(true));
+      }
     }
     article.append(rest);
   }
   return article;
 }
 
-function treeSearchMatches(person, query, termsFor) {
+function treeSearchMatches(person, query, termsFor, checkTerms = typeof canMatchKinshipQuery !== 'function' || canMatchKinshipQuery(query)) {
   return person.fields.some(field => field.folded.includes(query))
-    || termsFor(person.id).some(term => foldTreeText(term).includes(query));
+    || (checkTerms && termsFor(person.id).some(term => foldTreeText(term).includes(query)));
 }
 
-function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, openPerson, archive, relative, termsFor) {
+function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, openPerson, archive, relative, termsFor, model = null, prepareNode = null) {
   const input = document.getElementById('word-search');
   const examples = document.getElementById('word-examples');
   const visibleOnly = document.getElementById('word-visible');
@@ -306,9 +381,10 @@ function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, 
   }
   function update() {
     query = foldTreeText(input.value.trim());
-    if (query) index ??= treeSearchIndex(options, originalCards, archive);
+    if (query) index ??= treeSearchIndex(options, originalCards, archive, model, prepareNode);
+    const checkTerms = query ? (typeof canMatchKinshipQuery !== 'function' || canMatchKinshipQuery(query)) : false;
     const found = query ? index.filter(person => (!visibleOnly.checked || cards.has(person.id))
-      && treeSearchMatches(person, query, termsFor)) : [];
+      && treeSearchMatches(person, query, termsFor, checkTerms)) : [];
     const matching = new Set(found.filter(person => cards.has(person.id)).map(person => person.id));
     const hasOutside = matching.size < found.length;
     results = namedPeopleFirst(found, person => person.name.text,

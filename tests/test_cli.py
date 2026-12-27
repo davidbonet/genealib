@@ -36,6 +36,14 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(result or 0, code, err.getvalue())
         return err.getvalue() if code else out.getvalue()
 
+    def test_appendix_images_can_be_switched_off_separately(self):
+        target = self.folder / "diagram.svg"
+        with patch("genealib._cli.export_tree", return_value=target) as render:
+            for flags, images in [((), True), (("--no-appendix-images",), False)]:
+                self.run_cli("tree", self.source, "--appendix", *flags, "-o", target)
+                self.assertTrue(render.call_args.kwargs["appendix"])
+                self.assertEqual(render.call_args.kwargs["appendix_images"], images)
+
     def test_graphic_cli_maps_editor_options_and_requires_separate_outputs(self):
         result = self.folder / "figure.png"
         with patch("genealib._cli.export_graphic", return_value=result) as render:

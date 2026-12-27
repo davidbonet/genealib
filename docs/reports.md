@@ -22,7 +22,7 @@ for a, b, steps in tree["edges"]:
 | --- | --- |
 | `scope` | Effective scope string. Includes `full` for a plain query and `via-person-N` for a specific ancestor. Check this value if a combined lineage falls back to one arm. |
 | `people` | Array of person rows after the selection and search rules. An empty array is a valid search result. |
-| `families` | Families touching at least one result. `partners` and `children` contain only IDs present in `people`. A partial family can have only one member. |
+| `families` | Families touching at least one result. `partners`, `children` and the optional `challenged` list contain only IDs present in `people`. A partial family can have only one member. |
 | `edges` | Arrays of `[a, b, steps]`. Zero connects partners. Positive steps lead from an older to a younger relative, usually 1 for parent to child or 2 for a recorded grandparent link. |
 | `events` | [Event rows](#event-rows) involving a result. Includes records without places, such as names. |
 | `conflicts` | Arrays of `[parentId, childId]` with contradictory parentage evidence, restricted to returned IDs. Review the original records. |
@@ -30,6 +30,8 @@ for a, b, steps in tree["edges"]:
 | `matched` | When present, counts of consolidated `people` and `families` across input files. These cover the import before searching. |
 
 ### People and families
+
+In private reports, a family’s optional `challenged` array lists the child IDs marked `STAT CHALLENGED` for that family. The diagram can include these people. Their tentative links stay out of `children`, `edges` and kinship calculations.
 
 - Both have a string `id`, for example `person-6` or `family-0`. Use these as join keys within an import. File order, matching and privacy settings can change their meaning. File-local GEDCOM pointers and [match keys](user_guide/matching.md) are different identifiers.
 - `facts` contains formatted strings. Use event tags and dates for analysis. `notes` contains objects with `text`, `refs` and optionally `media`. Each media entry has `title`, `refs` and an optional `caption`. Tagged coats of arms also have `role` set to `"arms"`. The record can also have its own `media` array. References are strings. The report holds descriptions without image bytes.

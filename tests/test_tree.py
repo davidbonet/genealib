@@ -28,6 +28,41 @@ class TreeTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
+    def test_challenged_children_are_visible_but_reported_separately(self):
+        source = self.folder / "uncertain.ged"
+        source.write_text(DEMO.read_text(encoding="utf-8").replace("1 FAMC @F1@", "1 FAMC @F1@\n2 STAT CHALLENGED", 1),
+                          encoding="utf-8")
+        opts = dict(focus="Arthur Bellmere", scope="descendants", generations=1, partners=False)
+        data = genealib.tree_data(source, **opts)
+        people = {row["name"]: row for row in data["people"]}
+        martin = people["Martin Bellmere"]
+        self.assertEqual(martin["relationships"], [])
+        self.assertFalse(any(martin["id"] in edge for edge in data["edges"]))
+        family = next(f for f in data["families"] if f.get("challenged"))
+        self.assertEqual(family["challenged"], [martin["id"]])
+        self.assertEqual(family["children"], [people["Nora Bellmere"]["id"]])
+        page = genealib.export_tree(source, self.folder / "one.html", selection_only=True, **opts)
+        prepared = json.loads(re.search(r'<script id="preload" type="application/json">([^<]+)</script>', page.read_text())[1])
+        self.assertEqual(prepared["families"][0]["challenged"], [martin["id"]])
+        self.assertEqual(len(prepared["families"][0]["partners"]), 1)
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_challenged_child_stroke_and_legend_in_svg(self):
+        source = self.folder / "uncertain.ged"
+        source.write_text(DEMO.read_text(encoding="utf-8").replace("1 FAMC @F1@", "1 FAMC @F1@\n2 STAT CHALLENGED", 1),
+                          encoding="utf-8")
+        for layout in ("standard", "pedigree", "wildwood"):
+            target = genealib.export_tree(source, self.folder / (layout + ".svg"), layout=layout,
+                                          focus="Arthur Bellmere", scope="direct", language="ca")
+            root = ET.parse(target)
+            strokes = [e.get("class", "").split() for e in root.iter() if "link" in e.get("class", "").split()]
+            self.assertTrue(any("challenged" in c and "descent" in c for c in strokes), layout)
+            self.assertTrue(any("challenged" not in c and "descent" in c for c in strokes))
+            self.assertFalse(any("challenged" in c and "union" in c for c in strokes))
+            svg = target.read_text(encoding="utf-8")
+            self.assertIn("Filiació dubtosa", svg)
+            self.assertRegex(svg, r"\.link\.challenged\{[^}]*stroke:#c12b32[^}]*stroke-dasharray:8 5")
+
     def test_lineages_and_comparison_scopes_select_the_same_people_for_maps(self):
         lines = genealib.tree_data(KENNEDY, focus="Bobby Shriver", scope="chrY-chrMT")
         self.assertEqual(len(lines["lineage"]["paternal"]), 7)
@@ -249,6 +284,25 @@ class TreeTests(unittest.TestCase):
         self.assertIn("Οικογένεια – Ποσειδώνας", text)
         self.assertIn("Αίθρα", text)
         self.assertEqual(text.count("Οικογένεια – "), 1)
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Set GENEALIB_TEST_RENDER=1 with local Chrome or Chromium")
+    def test_illustrated_appendix_preserves_credits_and_respects_the_selected_branch(self):
+        options = dict(focus="John", scope="ancestors", generations=1, content="tree", appendix=True)
+        source = ROYALS[0]
+        for illustrated in (True, False):
+            path = genealib.export_tree(source, self.folder / "diagrams.svg",
+                                        appendix_images=illustrated, **options)
+            root = ET.parse(path).getroot()
+            images = root.findall(".//{*}image")
+            self.assertEqual(len(images), 2 if illustrated else 0)
+            self.assertTrue(all(i.get("href").startswith("data:image/") for i in images))
+            self.assertIn("Magna Carta", "".join(root.itertext()))
+            self.assertEqual("curid=31452785" in path.read_text(encoding="utf-8"), illustrated)
+            self.assertNotIn("curid=109919710", path.read_text(encoding="utf-8"))
+        if shutil.which("pdfimages"):
+            path = genealib.export_tree(source, self.folder / "diagram.pdf", **options)
+            listing = subprocess.check_output(["pdfimages", "-list", str(path)], encoding="utf-8")
+            self.assertEqual(len(re.findall(r"^\s*\d+\s+\d+\s+image\s", listing, re.MULTILINE)), 2)
 
     @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Set GENEALIB_TEST_RENDER=1 with local Chrome or Chromium")
     def test_offline_tree_rendering(self):

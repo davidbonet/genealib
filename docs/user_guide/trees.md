@@ -58,6 +58,8 @@ genealib tree examples/demo.ged --layout wildwood --width 145 \
 
 ### Adjust spacing and lines
 
+In a private tree, a red dashed line marks uncertain parentage (`2 STAT CHALLENGED` under `1 FAMC`). In a group of siblings, follow the separate line to each child. When the entire group shares the uncertainty, the common stem is dashed too. Comparisons, kinship calculations and chromosome views skip these links. Disproven links and private hypotheses in filtered exports stay hidden.
+
 - `width` controls horizontal spacing across all layouts. Supply an integer from 60 to 500 in steps of 5. A value of 100 starts with the default spacing. Use wider settings to separate crowded routes. For a tree that grows upward from one person, select `scope="ancestors"` and `generations="all"`. Standard and Pedigree center each child under their parents when the branches are independent. Shared ancestors can require bends.
 - `diagonal` allows sloping branches. A small bridge marks a crossing. A line may bend to clear an obstacle. `rounded` curves connections. With both off, Standard uses right angles.
 - `junction_dots` marks joins. `mirror` flips left and right while keeping the text upright. `oldest_at_bottom` reverses the vertical direction.
@@ -65,13 +67,17 @@ genealib tree examples/demo.ged --layout wildwood --width 145 \
 
 ## Include portraits and documents
 
-Open the [British monarchy](https://genealib.com/en/?demo=britain) in **Detailed** view and search for `Magna Carta` by keyword. Open **Details** on John’s card, then **Photos and documents**. Click either thumbnail in the biography to inspect the charter or John’s Great Seal. The seal shown here belonged to the earlier Articles of the Barons.
+Open the [British monarchy](https://genealib.com/en/?demo=britain) in **Detailed** view and search for `Magna Carta` by keyword. Open **Details** on John’s card. Choose **Full biography** for the wider view. Click either thumbnail in the biography to inspect the charter or John’s Great Seal. The seal shown here belonged to the earlier Articles of the Barons.
 
 ![John’s biography with Magna Carta and his Great Seal](../screenshots/john-biography.en.webp)
 
+An illustration stays with the first note that cites it, then with the relevant event if no note cites it. Additional photos and documents follow the text. Different crops, captions and sources remain distinct. On a card, choose **Show more** to expand groups of more than four attachments. Illustrated exports include the entire group.
+
 The default, `content="shown"`, preserves the view and visible card images. Use `"tree"` for the diagram alone, `"portraits"` for ordinary images, or `"profiles"` for images and biographies in the cards.
 
-To put biographies and family notes below the diagram, use `appendix=True` with `view="detailed"` and either `content="shown"` or `content="tree"` in Standard or Wildwood. In the viewer, choose **Detailed** and either **As shown** or **Tree only**, open **Save as**, check **Append biographies** and select **PDF** or **SVG**. The full tree includes all family notes, even for a family with one recorded parent. A filtered tree includes notes for the selected relationships.
+To put biographies and family notes below the diagram, use `appendix=True` with `view="detailed"` and either `content="shown"` or `content="tree"` in Standard or Wildwood. In the viewer, choose **Detailed** and either **As shown** or **Tree only**, open **Save as**, check **Append biographies** and select **PDF**, **SVG** or **PNG**. The full tree includes all family notes, even for a family with one recorded parent. A branch includes notes for the selected relationships.
+
+**Include images and documents** appears when the selection has linked media for the appendix. It starts on, even when **Tree only** hides card images in the diagram. Clear it for a smaller, text-only appendix, or use `--no-appendix-images` in the CLI or `appendix_images=False` in Python. For local scans, use **Open folder** or pass the media directory with `--media` or `media=`. PDF attachments and download-only files keep their captions in the illustrated appendix. Open the interactive viewer for the original files.
 
 ```sh
 genealib tree examples/kennedy/kennedy.ged \
@@ -131,7 +137,7 @@ To add your own shield, link a multimedia record from a person (`INDI`), a coupl
 
 In a GEDCOM 7 header, declare `2 TAG _GENEALIB_ROLE https://genealib.com/gedcom/role` under `1 SCHMA`. Open the folder containing the GEDCOM and its images. The first available shield gets a separate slot alongside up to three ordinary images. Pedigree symbols have no image slots.
 
-PDF, SVG and the viewer’s PNG export default to **As shown**, which keeps the current card images. **Tree only** omits both kinds, **Tree with portraits** omits shields, and **Portraits and biographies** includes both. Hiding images on cards leaves the attachments in the interactive HTML and galleries.
+PDF, SVG and the viewer’s PNG export default to **As shown**, which keeps the current card images. **Tree only** omits both kinds, **Tree with portraits** omits shields, and **Portraits and biographies** includes both. Hiding images on cards leaves the attachments in the interactive HTML and full biographies.
 
 ```python
 import genealib

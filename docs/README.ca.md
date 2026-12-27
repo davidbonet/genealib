@@ -281,7 +281,7 @@ Cerca `Cal·líope` o `Καλλιόπη` per obrir la fitxa que comparteixen les
 
 Per veure la família del Minotaure, escriu `Pasífae` a **Cerca una persona** i selecciona el seu nom. Prem **Descendents** per veure els dos fills que apareixen en aquest arbre, Ariadna i el Minotaure. Després activa **Mostra les parelles** i prem **Ajusta la branca** per veure els set personatges.
 
-Els noms són en els cinc idiomes. Els relats són en anglès i grec i inclouen episodis de violència i incest. El diagrama segueix una versió de cada genealogia. Les notes en recullen d’altres, marcades amb `STAT CHALLENGED` al fitxer per excloure-les del càlcul del parentiu. [Fonts i crèdits de les imatges](../examples/mythology/CREDITS.md)
+Els noms són en els cinc idiomes. Els relats són en anglès i grec i inclouen episodis de violència i incest. Una línia vermella discontínua indica una filiació dubtosa (`STAT CHALLENGED`). Les notes expliquen les versions alternatives. Genealib les exclou del càlcul del parentiu. [Fonts i crèdits de les imatges](../examples/mythology/CREDITS.md)
 
 ### Explora la família Kennedy
 

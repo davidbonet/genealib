@@ -14,10 +14,13 @@ function selectedMedia(files, gedcoms) {
   };
 }
 
-async function cropPhoto(item) {
-  const image = new Image();
-  image.src = item.url;
-  await image.decode();
+async function cropPhoto(item, loadedImage = null) {
+  let image = loadedImage;
+  if (!image) {
+    image = new Image();
+    image.src = item.url;
+    await image.decode();
+  }
   const [x,y,w,h] = item.crop;
   const width = w || image.naturalWidth-x, height = h || image.naturalHeight-y;
   if (![x,y,width,height].every(n => Number.isInteger(n) && n >= 0) || !width || !height
@@ -27,6 +30,15 @@ async function cropPhoto(item) {
   canvas.width = Math.max(1,Math.round(width*ratio));
   canvas.height = Math.max(1,Math.round(height*ratio));
   canvas.getContext('2d').drawImage(image,x,y,width,height,0,0,canvas.width,canvas.height);
+  if (!item.demo && typeof canvas.toBlob === 'function' && typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
+    const type = attachmentFiles.get(item)?.type;
+    const mime = type === 'image/png' || type === 'image/gif' ? 'image/png' : 'image/jpeg';
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.86));
+    if (blob) {
+      item.preview = URL.createObjectURL(blob);
+      return;
+    }
+  }
   item.preview = canvas.toDataURL('image/png');
 }
 
@@ -61,6 +73,7 @@ async function attachMedia(tree, lookup) {
     }
     return copies.size ? [...copies.values()] : [base];
   }
+  const cropsByUrl = new Map();
   for (const group of mediaGroups(tree)) {
     group.media = group.media.flatMap(inlineCopies);
     for (const item of group.media) {
@@ -79,8 +92,43 @@ async function attachMedia(tree, lookup) {
       item.filename = file.name;
       item.pdf = !download && file.type === 'application/pdf';
       if (item.pdf || item.downloadOnly) continue;
-      await registerPhoto(tree, item);
+      item.id = 'photo-' + tree.photos.size;
+      tree.photos.set(item.id, item);
+      if (item.crop) {
+        if (!cropsByUrl.has(item.url)) cropsByUrl.set(item.url, []);
+        cropsByUrl.get(item.url).push(item);
+      }
     }
+  }
+  if (cropsByUrl.size) {
+    const previews = new Map();
+    const entries = [...cropsByUrl.entries()];
+    let next = 0;
+    async function worker() {
+      while (next < entries.length) {
+        const [url, items] = entries[next++];
+        let image;
+        try {
+          image = new Image();
+          image.src = url;
+          await image.decode();
+        } catch {
+          continue;
+        }
+        for (const item of items) {
+          const key = url + '|' + item.crop.join(',');
+          if (previews.has(key)) {
+            item.preview = previews.get(key);
+            continue;
+          }
+          try {
+            await cropPhoto(item, image);
+            if (item.preview) previews.set(key, item.preview);
+          } catch { /* Keep the original available. */ }
+        }
+      }
+    }
+    await Promise.all(Array.from({length:Math.min(4, entries.length)}, worker));
   }
 }
 

@@ -34,6 +34,13 @@ async function exportShareImage(preview, format, credits) {
   return format === 'svg' ? svg : svgToPng(svg);
 }
 
+// Keep the full picker order stable for manual choices and saved drafts.
+// Only portraits attached to this person should appear automatically.
+function graphicPortraitIndex(items, direct) {
+  const index = items.findIndex(item => item.role !== 'document' && item.role !== 'arms' && direct.includes(item));
+  return index < 0 ? '' : String(index);
+}
+
 function wireShareImages(model, graph, options, wirePersonPicker, current) {
   const get = key => document.getElementById('share-'+key);
   const panel = get('panel'), layout = get('layout'), preview = get('preview'), status = get('status');
@@ -42,7 +49,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
   const chosen = {}, pickers = [], edits = new Map();
   const sex = id => options.get(id)?.dataset.sex;
   const fullName = id => options.get(id)?.dataset.name || ui('Siblings');
-  const media = new Map(), drafts = new Map(), archiveImages = [];
+  const media = new Map(), portraits = new Map(), drafts = new Map(), archiveImages = [];
   let records, pendingRoute;
   let snapshot, previous, comparison, aliases, saving = false;
   const fields = ['title','subtitle','summary','note'];
@@ -80,6 +87,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
 
   function indexMedia() {
     media.clear();
+    portraits.clear();
     archiveImages.length = 0;
     const seen = new Map();
     for (const record of [...model.people,...model.families,...model.collections || []]) {
@@ -96,6 +104,9 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
         media.get(id).push(...items.filter(item => !record.partners || item.role === 'document'));
       }
     }
+    for (const person of model.people) {
+      portraits.set(person.id,graphicPortraitIndex(media.get(person.id),person.media || []));
+    }
     archiveImages.push(...seen.values());
     archiveImages.sort((a,b) => Number(b.role === 'document')-Number(a.role === 'document'));
     get('photos').parentElement.hidden = !archiveImages.length;
@@ -111,7 +122,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
   function cardData(id) {
     if (aliases.has(id)) return {name:aliases.get(id)};
     const custom = edits.get(id), items = media.get(id) || [];
-    const index = custom?.index ?? (items.length ? '0' : '');
+    const index = custom?.index ?? portraits.get(id) ?? '';
     const image = get('photos').checked && index !== '' ? thumbnail(items[index]) : null;
     return {name:custom?.name || fullName(id),detail:custom?.detail,photo:image,index};
   }

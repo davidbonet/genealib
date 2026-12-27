@@ -56,9 +56,11 @@ function batchInput(inputs, config, report) {
     preset.generations = config.generations ?? 3;
     preset.expand = (config.expand || []).map(resolve);
   }
-  let visible = null, comparison, lineage, drawing, labelGraph = graph;
+  let visible = null, comparison, lineage, drawing, challenged, labelGraph = graph;
   if (anchor || recent) {
-    const diagram = graph.familyParents.size && (line || through) ? lineageDiagram(tree,graph) : diagramFamilies(tree);
+    const diagram = graph.familyParents.size && (line || through)
+      ? lineageDiagram(tree,graph) : diagramFamilies(tree,null,!line && !compare);
+    challenged = diagram.challenged;
     const {families} = diagram;
     labelGraph = diagram.graph || graph;
     const eligible = recent ? new Set(tree.people.filter(p => p.withoutDeath).map(p => p.id)) : null;
@@ -84,12 +86,12 @@ function batchInput(inputs, config, report) {
     if (partners) drawing = withDocumentedPartners(drawing,families,eligible);
     visible = new Set([...drawing.people].filter(id => names.has(id)));
   }
-  return {tree,resolve,name,visible,suggestions,graph,labelGraph,comparison,lineage,preset,drawing,options};
+  return {tree,resolve,name,visible,suggestions,graph,labelGraph,comparison,lineage,preset,drawing,options,challenged};
 }
 
 // The diagram selection stays fixed even when a keyword finds people outside it.
 function batchTree(inputs,config,report) {
-  const {tree,name,visible,suggestions,graph,labelGraph,comparison,lineage,preset,drawing,options,resolve} = batchInput(inputs,config,report);
+  const {tree,name,visible,suggestions,graph,labelGraph,comparison,lineage,preset,drawing,options,resolve,challenged} = batchInput(inputs,config,report);
   if (!report) {
     if (config.graphic) {
       const settings = preset.graphic = config.graphic;
@@ -140,38 +142,62 @@ function batchTree(inputs,config,report) {
   const details = record => [...(record.media || []).flatMap(mediaFields),
     ...(record.notes || []).flatMap(n => [n.text,...n.refs,...(n.media || []).flatMap(mediaFields)])];
   if (needle) for (const f of tree.families) index(f.partners,[...f.facts,...details(f)]);
+  const checkKinshipTerms = Boolean(needle && preset.anchor && canMatchKinshipQuery(needle));
+  const cardIndex = checkKinshipTerms && !focused ? kinshipCardIndex(preset.anchor, labelGraph) : null;
+  function labelsForPerson(id, sex, shown) {
+    if (id === preset.anchor) return [{term:ui('Reference person')}];
+    if (comparison && id === preset.compare[1]) return comparison.labels;
+    if (!preset.anchor) return [];
+    const onPath = focused && shown;
+    if (!onPath && cardIndex) {
+      const preview = cardIndex.preview(id, sex, name, paths);
+      if (!preview.length) return [];
+      if (!preview[0].more) return [{term:preview[0].term, description:preview[0].description}];
+    }
+    return distinctKinshipLabels(kinshipLabels(preset.anchor, id, onPath ? focused : labelGraph,
+      sex, name, onPath ? focusedPaths : paths, true));
+  }
   const people = [];
   for (const person of needle ? pickerPeople(tree.people) : tree.people) {
     const {id,sex} = person;
     const shown = inView(id);
     if ((!shown && !searchAll) || (config.find && !hits.has(id))) continue;
-    const onPath = focused && shown;
-    const labels = id === preset.anchor ? [{term:ui('Reference person')}]
-      : comparison && id === preset.compare[1] ? comparison.labels
-      : preset.anchor ? distinctKinshipLabels(kinshipLabels(preset.anchor,id,onPath ? focused : labelGraph,
-          sex,name,onPath ? focusedPaths : paths,true)) : [];
-    const row = {...info(person),name:name(id),relationships:labels.map(({term,description}) => ({term,description}))};
+    const personName = name(id);
+    let computedLabels = null;
+    const getLabels = () => (computedLabels ??= labelsForPerson(id, sex, shown));
     if (needle) {
       // Search-only spellings belong to the name picker (find), never the keyword index.
-      const fields = [row.name,...row.facts,
+      const fields = [personName,...(person.facts || []),
         ...(person.nameForms || []).map(f => f.name),...(extra.get(id) || []),
-        ...details(row)];
-      if (!treeSearchMatches({id,fields:fields.filter(Boolean).map(treeSearchField)},needle,() => labels.map(l => l.term))) continue;
-      row.in_view = shown;
+        ...details(person)];
+      if (!treeSearchMatches({id,fields:fields.filter(Boolean).map(treeSearchField)},
+          needle, () => getLabels().map(l => l.term), checkKinshipTerms)) continue;
     }
+    const labels = getLabels();
+    const row = {...info(person),name:personName,relationships:labels.map(({term,description}) => ({term,description}))};
+    if (needle) row.in_view = shown;
     people.push(row);
   }
   const results = needle ? namedPeopleFirst(people, p => p.name,
     (a,b) => Number(b.in_view) - Number(a.in_view)) : people;
   const ids = new Set(results.map(p => p.id));
-  const edges = (drawing?.edges || tree.links).filter(([a,b]) => ids.has(a) && ids.has(b));
+  // A visible hypothesis is not evidence for a relationship in data exports.
+  const edges = (drawing?.edges || tree.links).filter(([a,b,steps]) =>
+    ids.has(a) && ids.has(b) && !(steps === 1 && challenged?.get(b)?.has(a)));
   if (drawing && searchAll) {
     for (const [a,b,steps] of tree.links) {
       if (ids.has(a) && ids.has(b) && (!inView(a) || !inView(b))) edges.push([a,b,steps]);
     }
   }
-  return {people:results,edges,families:tree.families.filter(f => [...f.partners,...f.children].some(id => ids.has(id)))
-      .map(f => ({...info(f),partners:f.partners.filter(id => ids.has(id)),children:f.children.filter(id => ids.has(id))})),
+  const families = [];
+  for (const family of tree.families) {
+    const partners = family.partners.filter(id => ids.has(id));
+    const children = family.children.filter(id => ids.has(id));
+    const possible = family.challenged?.filter(id => ids.has(id));
+    if (!partners.length && !children.length && !possible?.length) continue;
+    families.push({...info(family),partners,children,...(possible?.length && {challenged:possible})});
+  }
+  return {people:results,edges,families,
     events:mapEventRows(events.filter(e => e.ids.some(id => ids.has(id))),e => e.coord,ids,name),
     matched:tree.matched,suggestions,scope:preset.scope,lineage,
     ...(drawing?.direction && {generations:preset.generations,max_generations:drawing.direction.depth,

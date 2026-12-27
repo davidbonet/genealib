@@ -476,10 +476,13 @@ class SelectionTests(unittest.TestCase):
                     layout.value = mode;
                     await layout.onchange();
                 }
+                const challenged = tree.querySelector('.link.descent.challenged[data-connected]');
+                const style = challenged && getComputedStyle(challenged);
                 views.push([names(), Boolean(tree.querySelector('.link.union[data-connected]')),
                     Boolean(tree.querySelector('.link.descent[data-connected]')),
                     Boolean(tree.querySelector('.joint[data-connected]')),
-                    getComputedStyle(tree.querySelector('.link:not([data-connected])')).opacity < 0.5]);
+                    getComputedStyle(tree.querySelector('.link:not([data-connected])')).opacity < 0.5,
+                    style?.stroke, style?.strokeDasharray, !get('kinship-legend').hidden]);
             }
             click('Apollo');
             await pause();
@@ -496,11 +499,15 @@ class SelectionTests(unittest.TestCase):
         """)
         self.assertEqual(result["start"], [109, "false", "standard", "basic", "Verdana, sans-serif", "85",
                                            True, True, True, False, True, [], True])
-        for names, union, descent, dot, faded in result["views"]:
+        for names, union, descent, dot, faded, stroke, dashes, legend in result["views"]:
             self.assertEqual(names, result["views"][0][0])
             self.assertTrue({"Zeus", "Cronus", "Rhea", "Hera", "Alcmene", "Mnemosyne", "Athena", "Muses"} <= set(names))
             self.assertNotIn("Hades", names)
-            self.assertNotIn("Aphrodite", names)
+            # The alternative link to Zeus is visible even with kinship colors off.
+            self.assertIn("Aphrodite", names)
+            self.assertEqual(stroke, "rgb(193, 43, 50)")
+            self.assertEqual(dashes, "8px, 5px")
+            self.assertTrue(legend)
             self.assertTrue(union and descent and dot and faded)
         self.assertEqual(result["child"], ["Apollo", "Leto", "Zeus"])
         self.assertEqual(result["single"], ["Athena", "Zeus"])
@@ -1067,6 +1074,74 @@ class SelectionTests(unittest.TestCase):
         self.assertTrue(all(result.values()), result)
 
     @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_illustrations_in_the_card_full_biography_and_appendix(self):
+        # Arbitrary relative paths, with a scan shared by a note and an event.
+        source = self.folder / "tree.ged"
+        image = next((SPAIN.parent / "portraits").glob("*.webp")).read_bytes()
+        scans = []
+        for i in range(6):
+            (self.folder / f"scan{i}.webp").write_bytes(image)
+            scans.append(f"0 @M{i}@ OBJE\n1 FILE scan{i}.webp\n2 TITL Scan {i}\n1 _GENEALIB_ROLE DOCUMENT\n")
+        source.write_text(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @A@ INDI\n1 NAME Reader\n"
+            "1 OBJE @M0@\n1 EDUC University\n2 DATE 1900\n2 SOUR @S@\n3 OBJE @M0@\n"
+            "1 NOTE A short account.\n2 SOUR @S@\n" +
+            "".join(f"3 OBJE @M{i}@\n" for i in range(1, 6)) +
+            "0 @S@ SOUR\n1 TITL Register\n" + "".join(scans) + "0 TRLR\n", encoding="utf-8")
+        page = genealib.export_tree(source, self.folder / "test.html", media=self.folder,
+                                    language="ca", content="tree").read_text(encoding="utf-8")
+        result = run_viewer(page, """
+            const card = document.querySelector('#tree .card-info'), report = {};
+            card.open = true;
+            await pause();
+            report.link = card.querySelector('.gallery-link').textContent;
+            const list = selector => Array.from(document.querySelectorAll(selector+' .note-photos img'),img=>img.alt);
+            report.card = list('#tree .card-info');
+            report.full = list('#biographies');
+            const more = card.querySelector('.more-photos');
+            const visible = () => [...card.querySelectorAll('figure')].filter(f=>f.getClientRects().length).length;
+            report.before = visible();
+            more.click();
+            report.after = visible();
+            more.click();
+            get('save-as').click();
+            const check = get('appendix-images');
+            report.hidden = check.parentElement.hidden;
+            get('export-appendix').click();
+            report.available = !check.parentElement.hidden && check.checked;
+            async function save(mode, format = 'svg') {
+              get('export-content').value = mode;
+              get('export-content').onchange();
+              let file;
+              downloadTree = blob => { file = blob; };
+              get('save-'+format).click();
+              while (get('save-as').disabled) await pause();
+              if (format === 'png') {
+                const header = new DataView(await file.slice(0,24).arrayBuffer());
+                return header.getUint32(0) === 0x89504e47 && header.getUint32(20) > 1000;
+              }
+              const text = await file.text();
+              const doc = new DOMParser().parseFromString(text,'image/svg+xml');
+              return [doc.querySelectorAll('image').length, text.includes('A short account.'),
+                text.includes('Scan 5'), text.includes('blob:')];
+            }
+            report.illustrated = await save('tree');
+            report.png = await save('tree', 'png');
+            check.click();
+            report.plain = await save('tree');
+            report.cards = await save('profiles');
+            send(report);
+        """)
+        self.assertEqual(result["link"], "Biografia completa")
+        self.assertEqual(result["card"], result["full"])
+        self.assertEqual(result["full"], [f"Scan {i}" for i in (1, 2, 3, 4, 5, 0)])
+        self.assertEqual((result["before"], result["after"]), (5, 6))
+        self.assertTrue(result["hidden"] and result["available"] and result["png"])
+        self.assertEqual(result["illustrated"], [6, True, True, False])
+        self.assertEqual(result["plain"], [0, True, False, False])
+        self.assertEqual(result["cards"], [6, True, True, False])
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
     def test_save_picker_appendix_and_keyboard(self):
         page = genealib.export_tree(DEMO, self.folder / "base.html", view="detailed").read_text(encoding="utf-8")
         result = run_viewer(page, """
@@ -1077,6 +1152,7 @@ class SelectionTests(unittest.TestCase):
             report.available = !!appendix.getClientRects().length;
             appendix.click();
             report.open = !options.hidden && appendix.checked;
+            report.noImages = get('appendix-images').parentElement.hidden;
             key(appendix, 'Escape');
             report.closed = options.hidden && document.activeElement === trigger;
             key(trigger, 'End');
