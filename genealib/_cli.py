@@ -36,6 +36,7 @@ def _selection(args):
     return dict(language=args.language, matches=args.match_mode or args.match, focus=args.focus, compare=args.compare,
                 compare_descendants=args.compare_descendants, compare_ancestors=args.compare_ancestors,
                 through=args.through, partners=args.partners, recent=args.recent, scope=args.scope,
+                exclude_in_laws=args.exclude_in_laws,
                 generations=args.generations, expand=args.expand, hide_addresses=args.hide_addresses)
 
 
@@ -129,6 +130,9 @@ def _selectors(command):
                        help="Show the next generation for this person. Repeat to follow one line.")
     group.add_argument("--partners", action=argparse.BooleanOptionalAction,
                        help="Defaults off for ancestors, descendants and chromosome lines.")
+    group.add_argument("--exclude-in-laws", action="store_true",
+                       help="Filter in-law branches without changing the branch or direct-line degree. "
+                            "Use --no-partners to hide extra partners too.")
     group.add_argument("--recent", action="store_true", help="Only people without recorded deaths and their connectors.")
     group.add_argument("--hide-addresses", action="store_true",
                        help="Omit event addresses and their citations. Places and coordinates remain visible.")

@@ -251,7 +251,7 @@ const greekText = {
   'Show branch':'Εμφάνιση κλάδου',
   'Include ancestors, their descendants and partners':'Συμπερίληψη προγόνων, απογόνων τους και συντρόφων',
   'Exclude in-laws':'Χωρίς συγγενείς εξ αγχιστείας',
-  'Include ancestors and all their descendants':'Συμπερίληψη προγόνων και όλων των απογόνων τους',
+  'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Απόκρυψη κλάδων που συνδέονται μόνο μέσω γάμου. Η εμφάνιση των συντρόφων ρυθμίζεται χωριστά.',
   'Lineages':'Γραμμές καταγωγής',
   'Show both parental lines':'Εμφάνιση και των δύο γονικών γραμμών',
   'Follow fathers':'Από πατέρα σε πατέρα',

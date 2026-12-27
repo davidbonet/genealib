@@ -530,7 +530,7 @@ Per descriure avantpassats dels quals desconeixes la generació exacta, afegeix 
 
 ## Explora i exporta l’arbre
 
-Selecciona una fitxa o cerca un nom. Arrossega per desplaçar-te i fes servir els controls de zoom per canviar d’escala. **Mostra la branca** inclou els nuclis familiars relacionats. **Sense família política** ressegueix els ascendents i descendents. **Línia directa** permet afegir fins a cinc graus de parentiu. **Generacions recents** conserva les persones de les quals no consta la defunció i els avantpassats necessaris per connectar-les.
+Selecciona una fitxa o cerca un nom. Arrossega per desplaçar-te i fes servir els controls de zoom per canviar d’escala. **Mostra la branca** inclou els nuclis familiars relacionats. **Línia directa** permet afegir fins a cinc graus de parentiu. Marca **Sense família política** per amagar les branques vinculades només per matrimoni i mantenir el grau triat. Si també vols amagar les parelles, desmarca **Mostra les parelles**. **Generacions recents** conserva les persones de les quals no consta la defunció i els avantpassats necessaris per connectar-les.
 
 **Mostra les parelles** està activat per defecte. Si l’únic vincle familiar registrat d’una persona és amb la seva parella, **Cerca una persona** mostra la mateixa família que si cerquessis la parella. La persona que has cercat es manté seleccionada i serveix de referència per als parentius. Desactiva **Mostra les parelles** per veure només la seva línia.
 

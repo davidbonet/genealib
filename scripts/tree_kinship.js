@@ -1352,7 +1352,7 @@ function partnerBranchRoots(graph, families) {
   return roots;
 }
 
-function directKinshipScopes(anchor, graph, families) {
+function directKinshipScopes(anchor, graph, families, excludeInLaws = false) {
   const parents = new Map(), children = new Map();
   const links = [];
   function addLink(parent, child, steps) {
@@ -1374,8 +1374,9 @@ function directKinshipScopes(anchor, graph, families) {
     }
   }
   // Follow ascent and descent independently, as in the ordinary direct view.
-  const direct = [...kinshipDistances([[anchor, 0]], parents).keys(),
-    ...kinshipDistances([[anchor, 0]], children).keys()].filter(id => id.startsWith('person-'));
+  const ancestors = kinshipDistances([[anchor, 0]], parents);
+  const direct = [...ancestors.keys(), ...kinshipDistances([[anchor, 0]], children).keys()]
+    .filter(id => id.startsWith('person-'));
   const people = new Set(direct);
   for (const [partners, members] of families) {
     if (members.includes(anchor)) members.forEach(id => people.add(id));
@@ -1384,6 +1385,14 @@ function directKinshipScopes(anchor, graph, families) {
   const selections = [people];
   for (const layer of kinshipLayers(direct, graph, 5)) {
     selections.push(new Set([...selections.at(-1), ...layer]));
+  }
+  // Intersect each original degree with the reference person's family.
+  // Never widen the degree or drop a partner who is also a relative.
+  if (excludeInLaws) {
+    const relatives = kinshipDistances(ancestors,children);
+    for (const visible of selections) {
+      for (const id of visible) if (!relatives.has(id)) visible.delete(id);
+    }
   }
   return selections.map(visible => {
     const count = visible.size;
@@ -1512,7 +1521,7 @@ function generationScope(anchor, links, grandparents, generations, expand) {
 }
 
 function branchKinshipScope(anchor, graph, families,
-    {mode = 'branch', allPeople = null, withoutDeath = null, generations = 3, expand = []} = {}) {
+    {mode = 'branch', allPeople = null, withoutDeath = null, generations = 3, expand = [], excludeInLaws = false} = {}) {
   const knownPeople = allPeople ? new Set(allPeople) : new Set();
   if (!allPeople) {
     for (const [partners, children] of families) {
@@ -1583,9 +1592,12 @@ function branchKinshipScope(anchor, graph, families,
         up ? grandparentPairs.map(([a,b]) => [b,a]) : grandparentPairs,generations,expand);
       visible = direction.visible;
     } else {
-      visible = new Set([...reachable([anchor], directParents), ...reachable([anchor], directChildren)]
-        .filter(p => knownPeople.has(p)));
-      for (const cp of coparents.get(anchor) || []) if (knownPeople.has(cp)) visible.add(cp);
+      const forebears = reachable([anchor], directParents);
+      visible = new Set([...forebears, ...reachable([anchor], directChildren)].filter(p => knownPeople.has(p)));
+      const relatives = excludeInLaws && coparents.has(anchor) && reachable(forebears, directChildren);
+      for (const cp of coparents.get(anchor) || []) {
+        if (knownPeople.has(cp) && (!relatives || relatives.has(cp))) visible.add(cp);
+      }
       for (const parent of parents.get(anchor) || []) {
         for (const sib of descendants.get(parent) || []) if (knownPeople.has(sib)) visible.add(sib);
       }
@@ -1596,7 +1608,7 @@ function branchKinshipScope(anchor, graph, families,
       if ((kp.length && kc.length) || siblingGroup || (direction && kp.length === 2)) branchFamilies.push([idx, kp, kc]);
     }
     associations = grandparentPairs.filter(([e, y]) => visible.has(e) && visible.has(y));
-  } else if (mode === 'blood-branch') {
+  } else if (mode === 'blood-branch' || excludeInLaws) {
     const forebears = reachable([anchor], directParents);
     visible = new Set([...reachable(forebears, directChildren)].filter(p => knownPeople.has(p)));
     for (const [idx, [partners, children]] of families.entries()) {

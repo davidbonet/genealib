@@ -11,7 +11,7 @@ function treeExportOptions(format, content, view, append = false) {
   };
 }
 
-function treeExportFilename({people, scope, through, degree, partners, recent, view, edition, monochrome, content, appendix}, format) {
+function treeExportFilename({people, scope, through, degree, partners, recent, excludeInLaws, view, edition, monochrome, content, appendix}, format) {
   const nameLimit = 120 / Math.max(1, people.length + (through ? 1 : 0));
   function shortName({dataset, value}) {
     const slug = dataset.name.toLowerCase().normalize('NFKD')
@@ -24,7 +24,7 @@ function treeExportFilename({people, scope, through, degree, partners, recent, v
   }
   const names = people.map(shortName);
   if (through) scope = 'via-' + shortName(through);
-  const range = people.length ? [scope, degree, recent && 'recent'].filter(Boolean).join('-')
+  const range = people.length ? [scope, degree, excludeInLaws && 'no-in-laws', recent && 'recent'].filter(Boolean).join('-')
     : recent ? 'recent' : 'full';
   const vectorPdf = format === 'pdf-vector';
   const contents = {shown: 'shown', portraits: 'portraits', profiles: 'profiles'};

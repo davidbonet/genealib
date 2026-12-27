@@ -257,7 +257,7 @@ const catalanText = {
   'Include ancestors, their descendants and partners':
     'Inclou els avantpassats, els seus descendents i les parelles',
   'Exclude in-laws':'Sense família política',
-  'Include ancestors and all their descendants':'Inclou els avantpassats i tots els seus descendents',
+  'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Amaga les branques vinculades només per matrimoni. Per amagar també les parelles, desmarca «Mostra les parelles».',
   'Lineages':'Línies familiars',
   'Show both parental lines':'Mostra les línies paterna i materna',
   'Follow fathers':'Segueix la línia paterna',

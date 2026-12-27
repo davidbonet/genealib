@@ -28,6 +28,7 @@ Use these with `tree`, `view`, `graphic` and `map` and the corresponding Python 
 | `--generations N` | `generations` | Positive integer or `"all"`. Only for ancestors or descendants. Defaults to 3. |
 | `--expand PERSON` | `expand` | Expand one visible person in the chosen direction. Repeat in order or pass a string, list or tuple. Default empty. |
 | `--partners`, `--no-partners` | `partners=True` or `False` | `None` lets the scope decide. Off for directional and chromosome views, on otherwise. |
+| `--exclude-in-laws` | `exclude_in_laws=True` | Off. Hide branches connected only through partners. Keeps the selected `branch`, `direct` or `direct-1` through `direct-5` scope. Use `--no-partners` to omit the partners too. |
 | `--recent` | `recent=True` | Off. Limit a full tree, `branch`, `blood-branch` or `direct` to people without recorded deaths and connecting ancestors. |
 | `--hide-addresses` | `hide_addresses=True` | Off. Omit event addresses (`ADDR`) and their citations from searches, reports and exports, including embedded HTML data. Place names (`PLAC`) and coordinates remain. |
 

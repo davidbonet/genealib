@@ -38,7 +38,14 @@ for scope in ("direct", "direct-1", "direct-2"):
 
 The first selection has five people. The next adds Nora, Leo's aunt. The third adds Ruth, his cousin. The number after `direct-` measures extra layers of relatives. The separate `generations` control sets a depth in one direction.
 
-**Partners** add context. Directional and chromosome selections start with this off. Other scopes default to on. When a person's only connection is a partner, showing partners can reveal that partner's branch. The selected person remains the reference. Switching partners off still keeps people needed for the chosen relationships.
+**Exclude in-laws** filters the current branch or direct line. For example, choose **Direct line + 2** and check **Exclude in-laws**. The tree keeps the same reference person and degree. Uncheck it to bring back the other branches. Use `exclude_in_laws=True` in Python or `--exclude-in-laws` on the command line. On a whole branch this gives the same selection as `blood-branch`.
+
+```sh
+genealib tree examples/kennedy/kennedy.ged --focus "John F. Kennedy" \
+  --scope direct-2 --exclude-in-laws --no-partners -o local/jfk-relatives.html
+```
+
+**Show partners** adds partners to the filtered selection. A partner who is also a relative stays visible through that relationship even when this option is off. Directional and chromosome selections start with this off. Other scopes default to on. With **Exclude in-laws** off, showing partners can reveal the partner's branch if the selected person's only connection is that partner. The selected person remains the reference. Switching partners off still keeps people needed for the chosen relationships.
 
 **Recent only** keeps people without recorded deaths and ancestors that connect them. It works on the whole tree and with `branch`, `blood-branch` or `direct`. Missing death information can be incomplete. For sharing, use the [privacy controls](sharing.md).
 

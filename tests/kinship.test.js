@@ -682,6 +682,28 @@ test('successive adoptions retain each family, event and biological lineage', ()
   assert.equal(api.compareKinship(id('child'),id('older'),lineage.graph,'U','all-paths').edges.length,0);
 });
 
+test('filtering in-laws keeps a partner with a shared ancestor and honours the partner switch', () => {
+  const {tree,id,graph} = fixture({
+    elder:M, parent:M, aunt:F, focus:M, cousin:F, partner:F, inLaw:M, first:U, second:U
+  },[
+    ['elder',null,['parent','aunt']], ['parent',null,['focus']], [null,'aunt',['cousin']],
+    ['inLaw',null,['partner']], ['focus','cousin',['first']], ['focus','partner',['second']]
+  ]);
+  const {families} = api.diagramFamilies(tree);
+  const scopes = api.directKinshipScopes(id('focus'),graph,families,true);
+  const direct = api.branchKinshipScope(id('focus'),graph,families,{mode:'direct',excludeInLaws:true});
+  assert.ok(api.directKinshipScopes(id('focus'),graph,families)[2].people.has(id('inLaw')));
+  for (const selection of [direct,...scopes]) {
+    assert.ok(selection.people.has(id('cousin')));
+    assert.ok(selection.people.has(id('second')));
+    assert.ok(!selection.people.has(id('partner')));
+    assert.ok(!selection.people.has(id('inLaw')));
+    const shown = api.withDocumentedPartners(selection,families);
+    assert.ok(shown.people.has(id('partner')));
+    assert.ok(!shown.people.has(id('inLaw')));
+  }
+});
+
 test('a single adopter stays separate from the partner in every branch and the names-only tree', () => {
   const dead = '\n1 DEAT Y';
   for (const filtered of [false,true]) {

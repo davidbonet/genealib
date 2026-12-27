@@ -196,11 +196,13 @@ padding-block:12px;font-size:1rem}
 .lineage-actions button:last-child,#plus{border-radius:0 2px 2px 0}
 .lineage-actions button[hidden]+button:last-child{border-radius:2px;margin-left:0}
 .lineage-actions button:is(:hover,:focus-visible),.zoom-steps button:focus-visible{z-index:1}
+.in-law-filter{line-height:1.2}
+.in-law-filter input{flex:none}
 .display-options{display:contents}
 .display-row{flex-wrap:wrap;gap:6px 14px}
-.display-row label,.word-actions label,.export-appendix{display:inline-flex;align-items:center;gap:7px;min-height:26px;cursor:pointer}
-.display-row label:has(:disabled){color:#6c786f;cursor:default}
-.display-row input,.word-actions input,.export-appendix input{margin:0;width:1rem;height:1rem;accent-color:#315b46}
+.in-law-filter,.display-row label,.word-actions label,.export-appendix{display:inline-flex;align-items:center;gap:7px;min-height:26px;cursor:pointer}
+.in-law-filter:has(:disabled),.display-row label:has(:disabled){color:#6c786f;cursor:default}
+.in-law-filter input,.display-row input,.word-actions input,.export-appendix input{margin:0;width:1rem;height:1rem;accent-color:#315b46}
 #tree-width-control,#generation-control{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-width:0}
 #generation-control{flex-wrap:wrap;flex:auto}
 #generation-hint{font-size:.8rem;color:#526659}
@@ -1962,8 +1964,9 @@ For more information on this, and how to apply and follow the GNU AGPL, see
     <div class="branch-filters">
       <button type="button" id="filter-branch" aria-controls="tree"
               title="Include ancestors, their descendants and partners" disabled>Show branch</button>
-      <button type="button" id="filter-strict-branch" aria-controls="tree"
-              title="Include ancestors and all their descendants" disabled>Exclude in-laws</button>
+      <label class="in-law-filter" title="Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.">
+        <input type="checkbox" id="filter-strict-branch" aria-controls="tree" disabled> Exclude in-laws
+      </label>
     </div>
     <div class="branch-filters">
       <button type="button" data-direction="ancestors" aria-controls="tree" aria-pressed="false" disabled>Ancestors</button>
@@ -3666,7 +3669,7 @@ const spanishText = {
   'Include ancestors, their descendants and partners':
     'Incluir antepasados, sus descendientes y parejas',
   'Exclude in-laws':'Sin familia política',
-  'Include ancestors and all their descendants':'Incluir antepasados y todos sus descendientes',
+  'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Oculta las ramas que solo se conectan por matrimonio. Para ocultar también las parejas, desmarca «Mostrar parejas».',
   'Lineages':'Líneas familiares',
   'Show both parental lines':'Mostrar las líneas paterna y materna',
   'Follow fathers':'Seguir la línea paterna',
@@ -4298,7 +4301,7 @@ const catalanText = {
   'Include ancestors, their descendants and partners':
     'Inclou els avantpassats, els seus descendents i les parelles',
   'Exclude in-laws':'Sense família política',
-  'Include ancestors and all their descendants':'Inclou els avantpassats i tots els seus descendents',
+  'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Amaga les branques vinculades només per matrimoni. Per amagar també les parelles, desmarca «Mostra les parelles».',
   'Lineages':'Línies familiars',
   'Show both parental lines':'Mostra les línies paterna i materna',
   'Follow fathers':'Segueix la línia paterna',
@@ -4910,7 +4913,7 @@ const russianText = {
   'Show matches outside the current view.':'Показать совпадения за пределами этой части древа.',
   'Branches and lineages':'Ветви и линии родства', 'Show branch':'Показать ветвь',
   'Include ancestors, their descendants and partners':'Включить предков, их потомков и партнёров',
-  'Exclude in-laws':'Без свойственников', 'Include ancestors and all their descendants':'Включить предков и всех их потомков',
+  'Exclude in-laws':'Без свойственников', 'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Скрыть ветви, связанные только через брак. Отображение партнёров настраивается отдельно.',
   'Lineages':'Линии родства', 'Show both parental lines':'Показать обе родительские линии',
   'Follow fathers':'По отцовской линии', 'Follow mothers':'По материнской линии',
   'Show full tree':'Всё древо', 'Compare people':'Сравнить людей', 'Person 1':'Человек 1', 'Person 2':'Человек 2',
@@ -5381,7 +5384,7 @@ const greekText = {
   'Show branch':'Εμφάνιση κλάδου',
   'Include ancestors, their descendants and partners':'Συμπερίληψη προγόνων, απογόνων τους και συντρόφων',
   'Exclude in-laws':'Χωρίς συγγενείς εξ αγχιστείας',
-  'Include ancestors and all their descendants':'Συμπερίληψη προγόνων και όλων των απογόνων τους',
+  'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Απόκρυψη κλάδων που συνδέονται μόνο μέσω γάμου. Η εμφάνιση των συντρόφων ρυθμίζεται χωριστά.',
   'Lineages':'Γραμμές καταγωγής',
   'Show both parental lines':'Εμφάνιση και των δύο γονικών γραμμών',
   'Follow fathers':'Από πατέρα σε πατέρα',
@@ -7674,7 +7677,7 @@ function treeExportOptions(format, content, view, append = false) {
   };
 }
 
-function treeExportFilename({people, scope, through, degree, partners, recent, view, edition, monochrome, content, appendix}, format) {
+function treeExportFilename({people, scope, through, degree, partners, recent, excludeInLaws, view, edition, monochrome, content, appendix}, format) {
   const nameLimit = 120 / Math.max(1, people.length + (through ? 1 : 0));
   function shortName({dataset, value}) {
     const slug = dataset.name.toLowerCase().normalize('NFKD')
@@ -7687,7 +7690,7 @@ function treeExportFilename({people, scope, through, degree, partners, recent, v
   }
   const names = people.map(shortName);
   if (through) scope = 'via-' + shortName(through);
-  const range = people.length ? [scope, degree, recent && 'recent'].filter(Boolean).join('-')
+  const range = people.length ? [scope, degree, excludeInLaws && 'no-in-laws', recent && 'recent'].filter(Boolean).join('-')
     : recent ? 'recent' : 'full';
   const vectorPdf = format === 'pdf-vector';
   const contents = {shown: 'shown', portraits: 'portraits', profiles: 'profiles'};
@@ -15157,7 +15160,7 @@ function partnerBranchRoots(graph, families) {
   return roots;
 }
 
-function directKinshipScopes(anchor, graph, families) {
+function directKinshipScopes(anchor, graph, families, excludeInLaws = false) {
   const parents = new Map(), children = new Map();
   const links = [];
   function addLink(parent, child, steps) {
@@ -15179,8 +15182,9 @@ function directKinshipScopes(anchor, graph, families) {
     }
   }
   // Follow ascent and descent independently, as in the ordinary direct view.
-  const direct = [...kinshipDistances([[anchor, 0]], parents).keys(),
-    ...kinshipDistances([[anchor, 0]], children).keys()].filter(id => id.startsWith('person-'));
+  const ancestors = kinshipDistances([[anchor, 0]], parents);
+  const direct = [...ancestors.keys(), ...kinshipDistances([[anchor, 0]], children).keys()]
+    .filter(id => id.startsWith('person-'));
   const people = new Set(direct);
   for (const [partners, members] of families) {
     if (members.includes(anchor)) members.forEach(id => people.add(id));
@@ -15189,6 +15193,14 @@ function directKinshipScopes(anchor, graph, families) {
   const selections = [people];
   for (const layer of kinshipLayers(direct, graph, 5)) {
     selections.push(new Set([...selections.at(-1), ...layer]));
+  }
+  // Intersect each original degree with the reference person's family.
+  // Never widen the degree or drop a partner who is also a relative.
+  if (excludeInLaws) {
+    const relatives = kinshipDistances(ancestors,children);
+    for (const visible of selections) {
+      for (const id of visible) if (!relatives.has(id)) visible.delete(id);
+    }
   }
   return selections.map(visible => {
     const count = visible.size;
@@ -15317,7 +15329,7 @@ function generationScope(anchor, links, grandparents, generations, expand) {
 }
 
 function branchKinshipScope(anchor, graph, families,
-    {mode = 'branch', allPeople = null, withoutDeath = null, generations = 3, expand = []} = {}) {
+    {mode = 'branch', allPeople = null, withoutDeath = null, generations = 3, expand = [], excludeInLaws = false} = {}) {
   const knownPeople = allPeople ? new Set(allPeople) : new Set();
   if (!allPeople) {
     for (const [partners, children] of families) {
@@ -15388,9 +15400,12 @@ function branchKinshipScope(anchor, graph, families,
         up ? grandparentPairs.map(([a,b]) => [b,a]) : grandparentPairs,generations,expand);
       visible = direction.visible;
     } else {
-      visible = new Set([...reachable([anchor], directParents), ...reachable([anchor], directChildren)]
-        .filter(p => knownPeople.has(p)));
-      for (const cp of coparents.get(anchor) || []) if (knownPeople.has(cp)) visible.add(cp);
+      const forebears = reachable([anchor], directParents);
+      visible = new Set([...forebears, ...reachable([anchor], directChildren)].filter(p => knownPeople.has(p)));
+      const relatives = excludeInLaws && coparents.has(anchor) && reachable(forebears, directChildren);
+      for (const cp of coparents.get(anchor) || []) {
+        if (knownPeople.has(cp) && (!relatives || relatives.has(cp))) visible.add(cp);
+      }
       for (const parent of parents.get(anchor) || []) {
         for (const sib of descendants.get(parent) || []) if (knownPeople.has(sib)) visible.add(sib);
       }
@@ -15401,7 +15416,7 @@ function branchKinshipScope(anchor, graph, families,
       if ((kp.length && kc.length) || siblingGroup || (direction && kp.length === 2)) branchFamilies.push([idx, kp, kc]);
     }
     associations = grandparentPairs.filter(([e, y]) => visible.has(e) && visible.has(y));
-  } else if (mode === 'blood-branch') {
+  } else if (mode === 'blood-branch' || excludeInLaws) {
     const forebears = reachable([anchor], directParents);
     visible = new Set([...reachable(forebears, directChildren)].filter(p => knownPeople.has(p)));
     for (const [idx, [partners, children]] of families.entries()) {
@@ -16537,6 +16552,7 @@ function selectionPreset(preset, ids) {
   delete copy.search;
   if (ids && copy.anchor && !ids.has(copy.anchor)) {
     delete copy.anchor;
+    delete copy.exclude_in_laws;
     copy.scope = 'full';
     copy.recent = false;
   }
@@ -16680,6 +16696,7 @@ function selectionFlags(preset, name) {
   if (preset.scope.startsWith('via-')) flags.through = name(preset.scope.slice(4));
   else if (preset.anchor) flags.scope = preset.scope;
   if (preset.recent) flags.recent = true;
+  if (preset.exclude_in_laws) flags.exclude_in_laws = true;
   const defaultPartners = !directionalScope(preset.scope) && !preset.scope.startsWith('chr');
   if ((preset.anchor || preset.recent) && preset.partners !== defaultPartners) flags.partners = preset.partners;
   if (directionalScope(preset.scope)) {
@@ -20578,7 +20595,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (suggestions.hidden) search.value = peopleOptions.get(selected)?.dataset.pickerName || '';
     const sameAnchor = selected === branchOption?.value;
     filter.disabled = !selected || (sameAnchor && scope === 'branch');
-    strictFilter.disabled = !selected || (sameAnchor && scope === 'blood-branch');
+    strictFilter.disabled = !(branchOption || selected) || Boolean(comparison || lineage || directionalScope(scope));
     for (const button of directions) {
       const active = scope === button.dataset.direction;
       button.disabled = !selected || (sameAnchor && active);
@@ -20634,13 +20651,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
   let originalCards = model.cards('detailed');
   const partnerRoots = partnerBranchRoots(fullGraph, familyView.families);
   function branchRoot(option, mode, useRecent) {
-    if (!option || !showPartners.checked || !['branch', 'direct', 'direct-expanded'].includes(mode)) return option;
+    if (!option || strictFilter.checked || !showPartners.checked || !['branch', 'direct', 'direct-expanded'].includes(mode)) return option;
     const partner = partnerRoots.get(option.value);
     return partner && (!useRecent || withoutDeathSet.has(partner)) ? peopleOptions.get(partner) : option;
   }
   function computeBranch(option, mode, useRecent) {
     return branchKinshipScope(option ? option.value : '', fullGraph, familyView.families, {
-      mode, generations:generationLimit, expand:expandedLines,
+      mode, excludeInLaws:strictFilter.checked, generations:generationLimit, expand:expandedLines,
       allPeople: allPersonIds,
       withoutDeath: useRecent ? withoutDeathSet : null
     });
@@ -20807,8 +20824,9 @@ async function mountViewer(model, edition, source, template, guided = false) {
     navigation.save(sliding);
   }
   function directScopesFor(id) {
-    if (directSelection?.id !== id) {
-      directSelection = {id, scopes: directKinshipScopes(id, fullGraph, familyView.families)};
+    const excludeInLaws = strictFilter.checked;
+    if (directSelection?.id !== id || directSelection.excludeInLaws !== excludeInLaws) {
+      directSelection = {id, excludeInLaws, scopes:directKinshipScopes(id, fullGraph, familyView.families, excludeInLaws)};
     }
     return directSelection.scopes;
   }
@@ -20864,6 +20882,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       scope = lineage.scope;
       showPartners.checked = false;
     }
+    if (!option || nextComparison || lineage || directionalScope(scope)) strictFilter.checked = false;
     directDegree = scope === 'direct-expanded' ? nextDegree : 0;
     // Keep the searched person as the reference for labels, selection and history.
     const root = branchRoot(option, scope, recent.checked && !directDegree);
@@ -20950,7 +20969,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       visiblePeople = people;
       const label = (lineageLabels.get(scope) || (range ? ui(scope === 'ancestors' ? 'Ancestors' : 'Descendants')
         : expandedDirect ? directLabel(directDegree)
-        : ui(scope === 'direct' ? 'Direct line' : scope === 'blood-branch' ? 'Branch without in-laws' : 'Branch')))
+        : ui(scope === 'direct' ? 'Direct line' : strictFilter.checked ? 'Branch without in-laws' : 'Branch')))
         + (recent.checked ? ui(' recent') : '');
       branchStatus.textContent = comparison
         ? uiNames(Array.from(new Set(compareOptions), (person, index) => {
@@ -21211,7 +21230,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
     changeScope(peopleOptions.get(selected), selected, 'branch');
     (saveAs.disabled ? clear : saveAs).focus();
   };
-  strictFilter.onclick = () => changeScope(peopleOptions.get(selected), selected, 'blood-branch');
+  strictFilter.checked = false;
+  strictFilter.onchange = () => {
+    const anchor = branchOption || peopleOptions.get(selected);
+    return changeScope(anchor,anchor.value,scope,null,directDegree);
+  };
   for (const button of directions) button.onclick = () => {
     showPartners.checked = false;
     return changeScope(peopleOptions.get(selected),selected,button.dataset.direction);
@@ -21340,7 +21363,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       through: comparison?.through && peopleOptions.get(comparison.through),
       degree: directionalScope(scope) ? generationLimit : directDegree,
       partners: showPartners.checked && !showPartners.disabled,
-      recent: recent.checked,
+      recent: recent.checked, excludeInLaws:strictFilter.checked,
       view: content === 'tree' || content === 'shown' ? (isPedigree() ? 'pedigree' : viewPicker.value) : 'detailed',
       edition: privateEdition ? '' : 'filtered',
       monochrome: !kinshipColors.checked,
@@ -21598,6 +21621,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     treeWidth: widthSlider.value, inverted: oldestAtBottom.checked, mirrored: flipHorizontal.checked,
     allCardRelationships: allCardRelationships.checked,
     portraits:portraitPreference, arms:showArms.checked,
+    excludeInLaws:strictFilter.checked,
     recent: recent.checked, partners: showPartners.checked, compare: comparison && compareOptions.map(o => o.value),
     compareScope: comparison && compareScope.value, compareDescendants:comparison?.descendants,
     compareAncestors:comparison?.extendedAncestors
@@ -21605,6 +21629,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   async function restoreView(state, frame) {
     mainPicker.close();
     recent.checked = state.recent;
+    strictFilter.checked = Boolean(state.excludeInLaws);
     showPartners.checked = state.partners;
     roundedBranches.checked = state.rounded;
     diagonalBranches.checked = state.diagonal;
@@ -21678,6 +21703,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return {
       language:viewerLanguage, anchor:branchOption?.value, compare:comparison && compareOptions.map(o => o.value),
       scope:comparison ? compareScope.value : expandedDirect ? 'direct-'+directDegree : branchOption ? scope : 'full',
+      ...(strictFilter.checked && {exclude_in_laws:true}),
       ...(comparison?.extendedAncestors && {compare_ancestors:true}),
       ...(comparison?.descendants && {compare_descendants:comparison.descendants}),
       ...(directionalScope(scope) && {generations:generationLimit,expand:expandedLines}),
@@ -21721,6 +21747,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       [kinshipColors,preset.kinship_colors],[allCardRelationships,preset.all_relationships],
       [whiteBackground,preset.white_background],[exportAppendix,preset.appendix]
     ]) control.checked = value;
+    strictFilter.checked = Boolean(preset.exclude_in_laws || preset.scope === 'blood-branch');
     layoutPicker.value = preset.layout;
     viewPicker.value = preset.view;
     portraitPreference = preset.portraits ?? null;
@@ -21739,7 +21766,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     } else {
       const degree = preset.scope.startsWith('direct-') ? Number(preset.scope.at(-1)) : 0;
       await changeScope(peopleOptions.get(preset.anchor),preset.anchor || '',
-        degree ? 'direct-expanded' : preset.scope,null,degree,preset);
+        degree ? 'direct-expanded' : preset.scope === 'blood-branch' ? 'branch' : preset.scope,null,degree,preset);
     }
     if (preset.render) {
       if (saveAs.disabled) throw new Error('No people to export.');

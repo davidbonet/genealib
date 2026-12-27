@@ -532,7 +532,7 @@ To describe earlier ancestors whose exact generation is unknown, add an individu
 
 ## Explore and export
 
-Select a card or search for a name. Drag to pan and use the zoom controls to change scale. **Show branch** includes related households. **Exclude in-laws** follows ancestry and descent. **Direct line** adds up to five degrees of relatives. **Recent only** keeps people without a recorded death and the ancestors needed to connect them.
+Select a card or search for a name. Drag to pan and use the zoom controls to change scale. **Show branch** includes related households. **Direct line** adds up to five degrees of relatives. Check **Exclude in-laws** to hide branches connected only through partners while keeping your chosen degree. Uncheck **Show partners** to hide the partners too. **Recent only** keeps people without a recorded death and the ancestors needed to connect them.
 
 **Show partners** is on by default. If someone’s only recorded family link is to one partner, **Find a person** shows the same family as a search for that partner. The person you searched for stays selected, and relationship labels refer to them. Turn off **Show partners** to see their own line alone.
 

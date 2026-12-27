@@ -237,7 +237,7 @@ const russianText = {
   'Show matches outside the current view.':'Показать совпадения за пределами этой части древа.',
   'Branches and lineages':'Ветви и линии родства', 'Show branch':'Показать ветвь',
   'Include ancestors, their descendants and partners':'Включить предков, их потомков и партнёров',
-  'Exclude in-laws':'Без свойственников', 'Include ancestors and all their descendants':'Включить предков и всех их потомков',
+  'Exclude in-laws':'Без свойственников', 'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Скрыть ветви, связанные только через брак. Отображение партнёров настраивается отдельно.',
   'Lineages':'Линии родства', 'Show both parental lines':'Показать обе родительские линии',
   'Follow fathers':'По отцовской линии', 'Follow mothers':'По материнской линии',
   'Show full tree':'Всё древо', 'Compare people':'Сравнить людей', 'Person 1':'Человек 1', 'Person 2':'Человек 2',

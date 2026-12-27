@@ -70,7 +70,7 @@ def _pair(values):
 
 def _selection(language, matches, focus, compare, through, scope, partners, recent,
                filtered=False, anonymize=False, generations=None, expand=(), hide_addresses=False,
-               compare_descendants=None, compare_ancestors=False):
+               compare_descendants=None, compare_ancestors=False, exclude_in_laws=False):
     if language not in LANGUAGES:
         raise ValueError("Language must be en, es, ca, ru or el.")
     if matches == "none":
@@ -88,6 +88,8 @@ def _selection(language, matches, focus, compare, through, scope, partners, rece
             raise ValueError("Choose either a shared ancestor or a comparison scope.")
     elif through or (scope and scope not in (BRANCHES if focus else ('full',))):
         raise ValueError("Use focus with a branch or lineage, or compare two people.")
+    if type(exclude_in_laws) is not bool or (exclude_in_laws and (not focus or scope in LINES or scope in DIRECTIONS)):
+        raise ValueError("Use exclude_in_laws with a focused branch or direct line.")
     if type(compare_ancestors) is not bool or (compare_ancestors and not compare):
         raise ValueError("Use compare_ancestors=True with a comparison.")
     if compare_descendants is not None:
@@ -108,4 +110,5 @@ def _selection(language, matches, focus, compare, through, scope, partners, rece
     return dict(language=language, matches=matches, focus=focus, compare=compare, through=through,
                 compare_descendants=compare_descendants, compare_ancestors=compare_ancestors,
                 generations=generations, expand=expand, hide_addresses=hide_addresses,
-                scope=scope, partners=partners, recent=recent, filtered=filtered, anonymize=anonymize)
+                scope=scope, partners=partners, recent=recent, exclude_in_laws=exclude_in_laws,
+                filtered=filtered, anonymize=anonymize)

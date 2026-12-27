@@ -259,7 +259,7 @@ const spanishText = {
   'Include ancestors, their descendants and partners':
     'Incluir antepasados, sus descendientes y parejas',
   'Exclude in-laws':'Sin familia política',
-  'Include ancestors and all their descendants':'Incluir antepasados y todos sus descendientes',
+  'Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.':'Oculta las ramas que solo se conectan por matrimonio. Para ocultar también las parejas, desmarca «Mostrar parejas».',
   'Lineages':'Líneas familiares',
   'Show both parental lines':'Mostrar las líneas paterna y materna',
   'Follow fathers':'Seguir la línea paterna',

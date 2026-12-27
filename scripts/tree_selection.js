@@ -58,6 +58,7 @@ function selectionPreset(preset, ids) {
   delete copy.search;
   if (ids && copy.anchor && !ids.has(copy.anchor)) {
     delete copy.anchor;
+    delete copy.exclude_in_laws;
     copy.scope = 'full';
     copy.recent = false;
   }

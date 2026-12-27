@@ -41,7 +41,7 @@ def _rows(rows, kind):
 
 def export_graphic(source, output, *, config=None, layout=None, focus=None, compare=None, through=None,
                    compare_descendants=None, compare_ancestors=False, scope=None, generations=None, expand=(),
-                   recent=False, partners=None, third=None,
+                   recent=False, partners=None, exclude_in_laws=False, third=None,
                    route=None, me=None, mask=None, include_me=False, width=None, photos=None,
                    title=None, subtitle=None, summary=None, note=None, cards=None, records=None,
                    language=None, matches=(), filtered=False, anonymize=False, hide_addresses=False, media=None):
@@ -52,7 +52,8 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
     With a comparison the default layout is "generations". Passing
     ``compare_ancestors=True`` or ``compare_descendants`` as in ``tree_data``
     selects the "tree" layout.
-    Without a comparison the default is "tree".
+    Without a comparison the default is "tree". In that layout,
+    ``exclude_in_laws=True`` filters a branch or direct line as in ``tree_data``.
     Select "paths" for all routes, "branches" for one ancestral family
     or "records" for documentary evidence. Route numbers start at one, as in
     the editor. Use names or IDs for people. Set me and mask (0 through 3)
@@ -86,9 +87,10 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
     if config is not None:
         if not isinstance(settings, dict) or settings.get("format") != "genealib-graphic" or settings.get("version") != 1:
             raise ValueError("Choose a Genealib graphic draft (version 1).")
-        if any(v is not None for v in (layout, focus, compare, through, compare_descendants,
-                                       scope, generations, partners, third,
-                                       route, me, mask, width, photos, cards, records)) or expand or recent or include_me or compare_ancestors:
+        overrides = (layout, focus, compare, through, compare_descendants, scope, generations, partners,
+                     third, route, me, mask, width, photos, cards, records)
+        if (any(v is not None for v in overrides) or expand or recent or exclude_in_laws
+                or include_me or compare_ancestors):
             raise ValueError("Use the draft's selection and layout with config. Only text overrides are supported.")
         settings = dict(settings)
         language = language or settings.get("language")
@@ -104,8 +106,8 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
             raise ValueError("Choose a supported graphic layout.")
         if layout in ("generations", "paths", "branches") and (not _pair(compare) or compare[0] == compare[1]):
             raise ValueError("Choose two different people to compare.")
-        if layout != "tree" and (scope or recent or generations is not None or expand):
-            raise ValueError("Use scope, recent, generations or expand with the tree layout.")
+        if layout != "tree" and (scope or recent or exclude_in_laws or generations is not None or expand):
+            raise ValueError("Use scope, recent, exclude_in_laws, generations or expand with the tree layout.")
         if focus and layout not in ("tree", "records"):
             raise ValueError("Use focus with the tree or records layout.")
         if layout != "generations" and (third or include_me):
@@ -141,7 +143,8 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
                 raise ValueError(f"Invalid graphic {key}.")
             settings[key] = value
     options = _selection(language or "en", matches, focus, compare, through, scope, partners, recent,
-                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors)
+                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors,
+                         exclude_in_laws=exclude_in_laws)
     options["graphic"] = settings
     tree, _ = _prepare_tree(paths, options, media, destination=output)
     tree["preset"].update(render=fmt, layout="standard", view="detailed", font="", width=100,

@@ -50,7 +50,9 @@ function batchInput(inputs, config, report) {
   const line = scope.startsWith('chr');
   const direction = directionalScope(scope);
   const recent = config.recent, partners = config.partners ?? !(line || direction);
+  const excludeInLaws = config.exclude_in_laws || scope === 'blood-branch';
   const preset = {anchor,compare,scope,recent,partners,language:config.language};
+  if (excludeInLaws) preset.exclude_in_laws = true;
   if (config.hide_addresses) preset.hide_addresses = true;
   if (direction) {
     preset.generations = config.generations ?? 3;
@@ -77,10 +79,10 @@ function batchInput(inputs, config, report) {
       preset.scope = lineage.scope;
       drawing = lineageGraph(lineage);
     } else {
-      const partner = partners && !direction && scope !== 'blood-branch' && partnerBranchRoots(graph,families).get(anchor);
+      const partner = partners && !direction && !excludeInLaws && partnerBranchRoots(graph,families).get(anchor);
       const root = partner && (!eligible || eligible.has(partner)) ? partner : anchor;
-      drawing = scope.startsWith('direct-') ? directKinshipScopes(root,graph,families)[Number(scope.at(-1))]
-        : branchKinshipScope(root || '',graph,families,{mode:scope,allPeople:names.keys(),withoutDeath:eligible,
+      drawing = scope.startsWith('direct-') ? directKinshipScopes(root,graph,families,excludeInLaws)[Number(scope.at(-1))]
+        : branchKinshipScope(root || '',graph,families,{mode:scope,excludeInLaws,allPeople:names.keys(),withoutDeath:eligible,
             generations:preset.generations,expand:preset.expand});
     }
     if (partners) drawing = withDocumentedPartners(drawing,families,eligible);

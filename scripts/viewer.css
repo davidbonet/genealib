@@ -107,11 +107,13 @@ padding-block:12px;font-size:1rem}
 .lineage-actions button:last-child,#plus{border-radius:0 2px 2px 0}
 .lineage-actions button[hidden]+button:last-child{border-radius:2px;margin-left:0}
 .lineage-actions button:is(:hover,:focus-visible),.zoom-steps button:focus-visible{z-index:1}
+.in-law-filter{line-height:1.2}
+.in-law-filter input{flex:none}
 .display-options{display:contents}
 .display-row{flex-wrap:wrap;gap:6px 14px}
-.display-row label,.word-actions label,.export-appendix{display:inline-flex;align-items:center;gap:7px;min-height:26px;cursor:pointer}
-.display-row label:has(:disabled){color:#6c786f;cursor:default}
-.display-row input,.word-actions input,.export-appendix input{margin:0;width:1rem;height:1rem;accent-color:#315b46}
+.in-law-filter,.display-row label,.word-actions label,.export-appendix{display:inline-flex;align-items:center;gap:7px;min-height:26px;cursor:pointer}
+.in-law-filter:has(:disabled),.display-row label:has(:disabled){color:#6c786f;cursor:default}
+.in-law-filter input,.display-row input,.word-actions input,.export-appendix input{margin:0;width:1rem;height:1rem;accent-color:#315b46}
 #tree-width-control,#generation-control{display:flex;align-items:center;gap:8px;grid-column:1/-1;min-width:0}
 #generation-control{flex-wrap:wrap;flex:auto}
 #generation-hint{font-size:.8rem;color:#526659}

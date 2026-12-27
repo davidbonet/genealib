@@ -307,8 +307,9 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
     <div class="branch-filters">
       <button type="button" id="filter-branch" aria-controls="tree"
               title="Include ancestors, their descendants and partners" disabled>Show branch</button>
-      <button type="button" id="filter-strict-branch" aria-controls="tree"
-              title="Include ancestors and all their descendants" disabled>Exclude in-laws</button>
+      <label class="in-law-filter" title="Hide branches connected only through partners. To hide partners too, uncheck “Show partners”.">
+        <input type="checkbox" id="filter-strict-branch" aria-controls="tree" disabled> Exclude in-laws
+      </label>
     </div>
     <div class="branch-filters">
       <button type="button" data-direction="ancestors" aria-controls="tree" aria-pressed="false" disabled>Ancestors</button>

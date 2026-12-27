@@ -528,7 +528,7 @@ Para describir antepasados cuya generación exacta desconoces, añade un `FACT` 
 
 ## Explora y exporta el árbol
 
-Selecciona una ficha o busca un nombre. Arrastra para desplazarte y usa los controles de zoom para cambiar la escala. **Mostrar rama** incluye a las familias relacionadas. **Sin familia política** sigue los ascendientes y descendientes. **Línea directa** permite añadir hasta cinco grados de parentesco. **Generaciones recientes** conserva a quienes no tienen una defunción registrada y a los antepasados necesarios para conectarlos.
+Selecciona una ficha o busca un nombre. Arrastra para desplazarte y usa los controles de zoom para cambiar la escala. **Mostrar rama** incluye a las familias relacionadas. **Línea directa** permite añadir hasta cinco grados de parentesco. Marca **Sin familia política** para ocultar las ramas vinculadas solo por matrimonio y mantener el grado elegido. Si también quieres ocultar las parejas, desmarca **Mostrar parejas**. **Generaciones recientes** conserva a quienes no tienen una defunción registrada y a los antepasados necesarios para conectarlos.
 
 **Mostrar parejas** está activado de forma predeterminada. Si el único vínculo familiar registrado de una persona es con su pareja, **Buscar persona** muestra la misma familia que al buscar a la pareja. La persona que buscaste sigue seleccionada y sirve de referencia para los parentescos. Desactiva **Mostrar parejas** para ver solo su propia línea.
 

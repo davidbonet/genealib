@@ -165,6 +165,14 @@ class CommandTests(unittest.TestCase):
         self.run_cli("map", SPAIN, "--century", 18, "--decade", 1760, "-o", svg, code=2)
 
     @unittest.skipUnless(find_spec("py_mini_racer"), "Install the package for tree reports.")
+    def test_exclude_in_laws_preserves_scope(self):
+        args = ["tree", ROOT / "examples/kennedy/kennedy.ged", "--focus", "John F. Kennedy",
+                "--scope", "direct-2", "--exclude-in-laws", "--no-partners"]
+        report = json.loads(self.run_cli(*args))
+        self.assertEqual(report["scope"], "direct-2")
+        self.assertEqual(len(report["people"]), 84)
+
+    @unittest.skipUnless(find_spec("py_mini_racer"), "Install the package for tree reports.")
     def test_earlier_shared_ancestors(self):
         args = ["tree", ROOT / "examples/kennedy/kennedy.ged", "--compare", "John F. Kennedy",
                 "Robert F. Kennedy", "--no-partners", "--through", "Rose Fitzgerald Kennedy"]

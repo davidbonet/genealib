@@ -179,6 +179,75 @@ class SelectionTests(unittest.TestCase):
             genealib.export_graphic(DEMO, output, config=case)
 
 
+    def test_in_law_filter_intersects_each_degree_and_maps(self):
+        source = ROOT / "examples/kennedy/kennedy.ged"
+        options = dict(focus="John F. Kennedy", partners=False)
+
+        def ids(report):
+            return {person["id"] for person in report["people"]}
+
+        relatives = ids(genealib.tree_data(source, scope="blood-branch", **options))
+        self.assertEqual(ids(genealib.tree_data(source, exclude_in_laws=True, **options)), relatives)
+        for degree in range(6):
+            scope = f"direct-{degree}" if degree else "direct"
+            with self.subTest(scope=scope):
+                original = ids(genealib.tree_data(source, scope=scope, **options))
+                filtered = dict(**options, scope=scope, exclude_in_laws=True)
+                report = genealib.tree_data(source, **filtered)
+                self.assertEqual(report["scope"], scope)
+                self.assertEqual(ids(report), original & relatives)
+                self.assertEqual(ids(genealib.map_data(source, **filtered)), ids(report))
+        for args in ({}, dict(**options, scope="ancestors"), dict(compare=("John F. Kennedy", "Robert F. Kennedy"))):
+            with self.assertRaisesRegex(ValueError, "exclude_in_laws"):
+                genealib.tree_data(source, exclude_in_laws=True, **args)
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_in_law_filter_keeps_direct_degree_in_viewer(self):
+        source = ROOT / "examples/kennedy/kennedy.ged"
+        options = dict(focus="John F. Kennedy", scope="direct-2", language="ca", view="basic")
+        page = genealib.export_tree(source, self.folder / "full.html", **options).read_text()
+        result = run_viewer(page, """
+            const strict = get('filter-strict-branch'), line = get('filter-direct'), partners = get('show-partners');
+            const state = () => [line.value,count(),strict.checked,partners.checked];
+            const steps = [state()];
+            strict.checked = true;
+            await strict.onchange();
+            steps.push(state());
+            await get('tree-back').onclick();
+            steps.push(state());
+            await get('tree-forward').onclick();
+            steps.push(state());
+            partners.checked = false;
+            await partners.onchange();
+            steps.push(state());
+            get('copy-tree').click();
+            const cli = get('code-cli').value, python = get('code-python').value;
+            get('code-panel').close();
+            const degrees = [];
+            for (let i = 0; i <= 5; i++) {
+              line.value = String(i);
+              await line.onchange();
+              degrees.push([state(),line.selectedOptions[0].textContent]);
+            }
+            strict.checked = false;
+            await strict.onchange();
+            send({steps,cli,python,degrees,last:state()});
+        """)
+        original, filtered = ["2", 118, False, True], ["2", 112, True, True]
+        self.assertEqual(result["steps"], [original, filtered, original, filtered, ["2", 84, True, False]])
+        self.assertIn("--scope direct-2", result["cli"])
+        self.assertIn("--exclude-in-laws", result["cli"])
+        self.assertIn("exclude_in_laws=True", result["python"])
+        for i, (state, label) in enumerate(result["degrees"]):
+            self.assertEqual(state, [str(i), [46, 53, 84, 108, 108, 108][i], True, False])
+            self.assertTrue(label.endswith(f"({state[1]})"))
+        self.assertEqual(result["last"], ["5", 141, False, False])
+        limited = genealib.export_tree(source, self.folder / "limited.html", **options,
+                                       selection_only=True, exclude_in_laws=True, partners=False).read_text()
+        self.assertEqual(run_viewer(limited, """
+            send([get('filter-direct').value,count(),get('filter-strict-branch').checked]);
+        """), ["2", 84, True])
+
     def test_earlier_shared_ancestors_match_separate_branches(self):
         source = ROOT / "examples/kennedy/kennedy.ged"
         pair = ("John F. Kennedy", "Robert F. Kennedy")

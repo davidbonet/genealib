@@ -135,6 +135,7 @@ function selectionFlags(preset, name) {
   if (preset.scope.startsWith('via-')) flags.through = name(preset.scope.slice(4));
   else if (preset.anchor) flags.scope = preset.scope;
   if (preset.recent) flags.recent = true;
+  if (preset.exclude_in_laws) flags.exclude_in_laws = true;
   const defaultPartners = !directionalScope(preset.scope) && !preset.scope.startsWith('chr');
   if ((preset.anchor || preset.recent) && preset.partners !== defaultPartners) flags.partners = preset.partners;
   if (directionalScope(preset.scope)) {

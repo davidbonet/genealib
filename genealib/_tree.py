@@ -44,7 +44,7 @@ def _search_options(search, search_scope):
 
 def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=False,
               focus=None, scope=None, compare=None, through=None, compare_descendants=None, compare_ancestors=False,
-              partners=None, recent=False,
+              partners=None, recent=False, exclude_in_laws=False,
               generations=None, expand=(), find="", search="", search_scope="all", hide_addresses=False):
     """Return the selection, relationships, events, biographies and match suggestions.
 
@@ -57,6 +57,9 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
     of ``"none"``, ``"children"`` or ``"all"``, one per person in order.
     Set ``compare_ancestors=True`` to follow the ancestors of each shared
     ancestor in the selected paths. The original relationship stays the same.
+    For a branch or direct line, set ``exclude_in_laws=True`` to keep the
+    selected degree and omit in-law branches. Set ``partners=False`` to
+    hide additional partners too.
     For ancestors or descendants choose a positive generation
     count (default 3) or ``"all"``. Expand visible people in order.
 
@@ -74,7 +77,8 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
         OSError: An input file cannot be read.
     """
     options = _selection(language, matches, focus, compare, through, scope, partners, recent,
-                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors)
+                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors,
+                         exclude_in_laws=exclude_in_laws)
     options.update(_search_options(search, search_scope))
     with _engine() as engine:
         return engine.call("batchTree", _inputs(_paths(source)), dict(options, find=find), True)
@@ -211,7 +215,7 @@ def _prepare_tree(paths, options, media, destination=None):
 
 def export_tree(source, output, *, focus=None, compare=None, through=None, scope=None,
                 compare_descendants=None, compare_ancestors=False,
-                partners=None, recent=False, filtered=False, anonymize=False, matches=(),
+                partners=None, recent=False, exclude_in_laws=False, filtered=False, anonymize=False, matches=(),
                 language="en", layout="standard", view="detailed", width=100, font="default",
                 compact=True, rounded=False, diagonal=False, junction_dots=False, align_tips=False,
                 oldest_at_bottom=False, mirror=False, white_background=False, kinship_colors=True,
@@ -225,6 +229,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
     selects the format. Returns the destination as a ``pathlib.Path`` after
     writing it. Existing exports can be replaced. Set ``width`` to a
     percentage from 60 to 500 in steps of 5 to adjust branch spacing.
+    Use ``exclude_in_laws=True`` to filter a branch or direct line
+    without changing its degree. The partner switch remains independent.
     With a comparison, use ``compare_descendants=("children", "all")``
     to add the first person's children and all descendants of the second.
     Set ``compare_ancestors=True`` to include earlier generations above
@@ -274,7 +280,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
     if print_mode == "families" and content == "profiles":
         raise ValueError("Family pages support tree, shown or portraits.")
     options = _selection(language, matches, focus, compare, through, scope, partners, recent,
-                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors)
+                         filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors,
+                         exclude_in_laws=exclude_in_laws)
     options["selection_only"] = selection_only
     search_options = _search_options("" if selection_only else search, search_scope)
     tree, source_info = _prepare_tree(paths, options, media, destination=output)
