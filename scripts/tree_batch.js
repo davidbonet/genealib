@@ -88,6 +88,29 @@ function batchInput(inputs, config, report) {
     if (partners) drawing = withDocumentedPartners(drawing,families,eligible);
     visible = new Set([...drawing.people].filter(id => names.has(id)));
   }
+  if (config.collapse?.length || config.highlight) {
+    if (!drawing) {
+      const diagram = diagramFamilies(tree);
+      challenged = diagram.challenged;
+      drawing = branchKinshipScope('',graph,diagram.families,{allPeople:names.keys()});
+    }
+    const index = branchIndex(drawing,anchor,names,compare || [],challenged);
+    const cuts = new Set((config.collapse || []).map(resolve));
+    for (const id of cuts) {
+      if (!index.ranges.has(id)) throw new Error('No exclusive branch to fold at '+name(id));
+    }
+    drawing = index.fold(cuts);
+    visible = new Set([...drawing.people].filter(id=>names.has(id)));
+    if (cuts.size && !config.selection_only) preset.collapse = [...cuts];
+    if (config.highlight) {
+      const target = resolve(config.highlight);
+      if (!anchor) throw new Error('Highlight requires a focus or comparison.');
+      const path = index.route(anchor,target,drawing.people);
+      if (!path.length) throw new Error('Choose another connected person in the visible tree.');
+      preset.highlight = target;
+      if (report) preset.highlight_path = path.filter(id=>names.has(id));
+    }
+  }
   return {tree,resolve,name,visible,suggestions,graph,labelGraph,comparison,lineage,preset,drawing,options,challenged};
 }
 
@@ -200,6 +223,7 @@ function batchTree(inputs,config,report) {
     families.push({...info(family),partners,children,...(possible?.length && {challenged:possible})});
   }
   return {people:results,edges,families,
+    ...(preset.highlight_path && {highlight_path:preset.highlight_path}),
     events:mapEventRows(events.filter(e => e.ids.some(id => ids.has(id))),e => e.coord,ids,name),
     matched:tree.matched,suggestions,scope:preset.scope,lineage,
     ...(drawing?.direction && {generations:preset.generations,max_generations:drawing.direction.depth,

@@ -66,7 +66,7 @@ Baixa el visor si el vols obrir més endavant sense connexió a internet. Els fi
 | [![La reina Victòria i la seva família a l’arbre de les tres cases reials](screenshots/combined-royals.ca.webp) **Explora un arbre de 1216 persones**](#combina-tres-cases-reials) | [![Felip VI amb els pares i els avis](screenshots/felipe-ancestors.ca.webp) **Centra’t en una sola branca**](#mostra-només-els-pares-i-els-avis) | [![Cinc camins des de la reina Victòria fins a Felip VI i Carles III](screenshots/victoria-paths.ca.webp) **Descobreix què uneix dos parents**](#segueix-cinc-camins-des-de-la-reina-victòria) |
 | :---: | :---: | :---: |
 | [![Tres parents ressaltats en cercar Mercer](screenshots/bellmere-surname.ca.webp) **Busca un cognom o una paraula clau**](#busca-un-cognom-o-una-paraula-a-tot-larbre) | [![Les línies paterna i materna de Bobby Shriver](screenshots/shriver-branches.ca.webp) **Segueix el cromosoma Y i l’ADN mitocondrial**](#segueix-el-cromosoma-y-i-ladn-mitocondrial) | [![Naixements i defuncions de la família reial espanyola al segle XVIII](screenshots/spanish-monarchy-map.ca.webp) **Recorre la història familiar al mapa**](#mapa-de-la-monarquia-espanyola) |
-| [![Biografia de Joan sense Terra amb la Carta Magna i el gran segell reial](screenshots/john-biography.ca.webp) **Explora biografies i documents**](#explora-documents-en-biografies-i-matrimonis) | [![Leo Bellmere i la família al diagrama de pedigrí](screenshots/bellmere-pedigree.ca.webp) **Mira el mateix arbre de tres maneres**](#mira-el-mateix-arbre-de-tres-maneres) | [![Previsualització de 27 persones agrupades per famílies](screenshots/kennedy-print.ca.webp) **Exporta una branca en PDF**](#imprimeix-en-a4-o-a3) |
+| [![Biografia de Joan sense Terra amb la Carta Magna i el gran segell reial](screenshots/john-biography.ca.webp) **Explora biografies i documents**](#explora-documents-en-biografies-i-matrimonis) | [![Leo Bellmere i la família al diagrama de pedigrí](screenshots/bellmere-pedigree.ca.webp) **Mira el mateix arbre de quatre maneres**](#mira-el-mateix-arbre-de-quatre-maneres) | [![Previsualització de 27 persones agrupades per famílies](screenshots/kennedy-print.ca.webp) **Exporta una branca en PDF**](#imprimeix-en-a4-o-a3) |
 
 ## Comença el teu arbre genealògic
 
@@ -538,13 +538,13 @@ Selecciona una fitxa o cerca un nom. Arrossega per desplaçar-te i fes servir el
 
 Cada persona apareix una sola vegada a l’arbre i als diagrames exportats, amb línies contínues cap a la família biològica i l’adoptiva. Els botons dels cromosomes sempre ressegueixen les línies biològiques.
 
-Si els pares biològics figuren en registres separats i no consta que fossin parella, les seves línies s’uneixen per sota. Una línia centrada arriba fins al fill o fins a la barra que comparteixen els germans. Funciona en les tres distribucions, amb un fitxer o amb més d’un. Els registres familiars originals es mantenen separats.
+Si els pares biològics figuren en registres separats i no consta que fossin parella, les seves línies s’uneixen per sota. Una línia centrada arriba fins al fill o fins a la barra que comparteixen els germans. Funciona en les quatre distribucions, amb un fitxer o amb més d’un. Els registres familiars originals es mantenen separats.
 
 Si per a un mateix progenitor i un mateix fill consten explícitament tant el naixement com l’adopció, apareix l’avís **Filiació contradictòria**. El vincle continua visible a l’arbre i s’exclou de les estimacions genètiques. Que un altre fitxer no especifiqui el tipus de filiació no contradiu l’adopció.
 
-Fes clic en una fitxa o en un símbol del pedigrí per ressaltar els pares, les parelles i els fills visibles de la persona i les línies que els uneixen. La resta de l’arbre queda atenuada. Fes clic en un espai buit o prem **Esc** per treure el ressaltat. Funciona en les tres distribucions.
+Sense persona de referència, fes clic en una fitxa o en un símbol del pedigrí per ressaltar els pares, les parelles i els fills visibles de la persona i les línies que els uneixen. La resta de l’arbre queda atenuada. Fes clic en un espai buit o prem **Esc** per treure el ressaltat. Funciona en les quatre distribucions.
 
-### Mira el mateix arbre de tres maneres
+### Mira el mateix arbre de quatre maneres
 
 A la [família Bellmere](https://genealib.com/ca/?demo=sample), selecciona **Leo Bellmere** i prem **Mostra la branca**. Tria la vista **Bàsica** i fixa’t en on apareixen en Leo i la seva cosina Ruth quan canvies de distribució.
 
@@ -552,7 +552,11 @@ A la [família Bellmere](https://genealib.com/ca/?demo=sample), selecciona **Leo
 | :---: | :---: | :---: |
 | ![Estàndard](screenshots/bellmere-standard.ca.webp) | ![Diagrama de pedigrí](screenshots/bellmere-pedigree.ca.webp) | ![Arbre Wildwood](screenshots/bellmere-wildwood.ca.webp) |
 
-A **Distribució**, tria **Estàndard**, **Diagrama de pedigrí** o **Arbre Wildwood**. En tots tres casos, **Avantpassats a baix** situa les generacions anteriors sota els descendents perquè les branques creixin cap amunt.
+A **Generacions**, en Leo i la Ruth comparteixen fila. A la fila de sobre hi trobaràs els pares i, una més amunt, els avis que tenen en comú.
+
+![La família Bellmere amb una fila etiquetada per generació](screenshots/bellmere-generations.ca.webp)
+
+A **Distribució**, tria **Estàndard**, **Generacions**, **Diagrama de pedigrí** o **Arbre Wildwood**. En totes quatre distribucions, **Avantpassats a baix** situa les generacions anteriors sota els descendents perquè les branques creixin cap amunt.
 
 Fes servir **Capgira horitzontalment** per intercanviar els costats esquerre i dret de tot l’arbre sense invertir el text ni les fotos. Pots combinar aquesta opció amb **Avantpassats a baix**. Els diagrames SVG i PDF conserven l’orientació triada.
 
@@ -572,11 +576,11 @@ Dins de cada dècada, els qui van néixer més tard queden més lluny de l’arr
 
 Quan hi ha dates de naixement de famílies sense parentiu entre si, les distribucions Estàndard i Wildwood les col·loquen l’una al costat de l’altra i alineen les dècades de naixement a tot el diagrama. Si una dècada ocupa diverses files en una família, les altres segueixen els mateixos salts de fila. Els nuclis familiars amb el mateix any de naixement queden a la mateixa altura, encara que calgui eixamplar el diagrama. Les famílies sense cap data de naixement conserven l’ordre generacional propi. El diagrama de pedigrí sempre es basa en els vincles familiars per situar les generacions.
 
-Les tres distribucions admeten diversos matrimonis i branques que es tornen a unir. Cada parella té una línia pròpia. Quan els seus membres no poden quedar de costat, les línies addicionals passen per sota de la fila. Les branques que abasten diverses files passen entre els nuclis familiars intermedis.
+Les quatre distribucions admeten diversos matrimonis i branques que es tornen a unir. Cada parella té una línia pròpia. Quan els seus membres no poden quedar de costat, les línies addicionals passen per sota de la fila. Les branques que abasten diverses files passen entre els nuclis familiars intermedis.
 
 Activa **Punts d’unió** per marcar on s’uneixen les branques. Els punts estan desactivats per defecte, excepte quan obres només la mitologia grega. Els diagrames PDF i SVG respecten aquesta opció.
 
-Activa **Fons blanc** al costat de **Tipus de lletra** per veure l’arbre sobre un fons blanc llis, sense la quadrícula de punts. Es mantenen els colors de parentiu. L’opció s’aplica a les tres distribucions i als diagrames SVG i PDF.
+Activa **Fons blanc** al costat de **Tipus de lletra** per veure l’arbre sobre un fons blanc llis, sense la quadrícula de punts. Es mantenen els colors de parentiu. L’opció s’aplica a les quatre distribucions i als diagrames SVG i PDF.
 
 Ajusta **Amplada de l’arbre** entre el 60 % i el 500 % quan estigui disponible. A **Estàndard** i **Diagrama de pedigrí**, les branques independents se separen perquè cada fill quedi just sota la línia que uneix els seus pares. Si hi ha avantpassats comuns, algunes línies poden fer colzes. Al 100 %, Genealib tria la separació automàticament. A **Estàndard** amb **Vista compacta** activada, Genealib prova primer una distribució estreta. Si moltes branques haguessin de passar en paral·lel entre les files, dona més amplada a aquella part de l’arbre. Mou-lo cap a la dreta per separar les branques o cap a l’esquerra per acostar-les fins a deixar l’espai necessari per a les etiquetes i les connexions. Els diagrames SVG i PDF fan servir l’amplada, la distribució i l’orientació triades.
 
@@ -729,11 +733,24 @@ Les marques importades es mantenen fins que tanques l’arbre o les esborres. De
 
 Per obtenir un altre GEDCOM amb les coordenades incorporades, **Arbre complet (GEDCOM)** ofereix unes instruccions diferents per fer servir amb el teu fitxer. Abans de compartir-lo, revisa tot el fitxer per si conté informació privada. Comprova la còpia que rebis i obre-la com un arbre nou.
 
+<!-- branch-reading -->
+### Com llegir una branca gran
+
+A la [família Kennedy](https://genealib.com/ca/?demo=kennedy), tria **John F. Kennedy**, prem **Avantpassats** i selecciona **Generacions** a Distribució. Cada generació ocupa una fila. Pots desmarcar **Indica les generacions** per amagar les etiquetes del marge.
+
+Clica John Francis Fitzgerald per ressaltar un dels camins més curts fins a en JFK. Clica el fons per treure el ressaltat. **Plega la branca** amaga els parents que només hi connecten per aquella targeta. Clica el recompte amb el signe **+** per tornar-los a veure. Si un avantpassat també hi connecta per una altra branca, continua visible. Per veure tots els camins, compara les dues persones.
+
+A **Lectura i espaiat** pots eixamplar les targetes, separar-les en horitzontal i en vertical, engrandir la lletra i limitar les fotos. Activa **Adapta el detall al zoom** i allunya la vista fins que només vegis els noms. Apropa-la per recuperar les dates, els retrats i el detall triat. Arrossega el **Minimapa** per desplaçar-te. Desmarca **Ressalta el camí fins a la persona de referència** per ressaltar només els parents immediats.
+
+A **Imprimeix en PDF → Arbre per branques (diverses pàgines)**, comença per la línia directa i la família propera. Els enllaços i l’índex et porten a les altres branques. En A3 hi caben grups més grans que en A4. En un HTML complet pots desplegar les branques plegades. Si vols excloure’n els registres, exporta només la selecció.
+
+<!-- /branch-reading -->
+
 ### Imprimeix en A4 o A3
 
 A la [família Kennedy](https://genealib.com/ca/?demo=kennedy), selecciona **John F. Kennedy** i tria **Avantpassats**. Posa **4** a **Generacions**. A **Imprimeix en PDF**, tria **Arbre per famílies (una pàgina)**, selecciona **A4** i inclou els anys de naixement i defunció. La previsualització mostra les 27 persones en un sol full. [Veure la captura](screenshots/kennedy-print.ca.webp).
 
-Quan obres **Imprimeix en PDF**, l’opció seleccionada és **Diagrama actual**. En les tres distribucions, el diagrama actual cap en un sol full.
+Quan obres **Imprimeix en PDF**, l’opció seleccionada és **Diagrama actual**. En les quatre distribucions, el diagrama actual cap en un sol full.
 
 - **Diagrama actual** ajusta tot el dibuix i la llegenda a un full. Genealib tria automàticament l’orientació vertical o horitzontal. Si la lletra queda petita, prova **Arbre per famílies**, el format A3 o una branca més petita.
 - **Arbre per famílies** agrupa pares, parelles i fills en blocs numerats. Cada bloc queda dins d’una sola columna. La fletxa al costat d’un nom indica el número d’una altra família on figura aquella persona. La previsualització mostra la pàgina i la mida dels noms. Pots afegir els anys de naixement i defunció si es coneixen.

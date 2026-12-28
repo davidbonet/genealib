@@ -158,7 +158,7 @@ function highlightTreeConnections(drawing, id, partners) {
   drawing.classList.add('tracing');
 }
 
-function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, rounded, diagonal, inverted, mirrored, pedigree, treeWidth = 100} = {}) {
+function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, rounded, diagonal, inverted, mirrored, pedigree, treeWidth = 100, horizontalGap = 0, verticalGap = 0} = {}) {
   const element = treeSvgElement;
   const {anchor, paternal, maternal, combined} = lineage;
   const ids = new Set([anchor, ...paternal, ...maternal]);
@@ -166,9 +166,9 @@ function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, r
     disclosureSizes?.get(id), inverted)]));
   const widest = Math.max(...Array.from(cards.values(), card => card.width));
   const tallest = Math.max(...Array.from(cards.values(), card => card.height + 2*(card.labelHeight || 0)));
-  const rowStep = tallest + (compact ? 24 : 38);
+  const rowStep = tallest + verticalGap + (compact ? 24 : 38);
   const adjustable = pedigree && combined && (paternal.length || maternal.length);
-  let spread = combined ? Math.ceil((widest + (compact ? 16 : 28)) / 2) : 0;
+  let spread = combined ? Math.ceil((widest + horizontalGap + (compact ? 16 : 28)) / 2) : 0;
   if (adjustable) {
     const minimum = widest/2+4;
     spread = treeWidth < 100 ? minimum+(spread-minimum)*(treeWidth-60)/40 : spread*treeWidth/100;
@@ -340,6 +340,9 @@ function renderComparison(comparison, first, second, sourceCards, disclosureSize
       node.setAttribute('transform', 'translate(' + midX + ' ' + y + ')');
       panel.append(treeConnection(node,{a,b}));
     }
+  }
+  if (options.generations && options.generationLabels) {
+    addGenerationLabels(drawing,panel,position,options.reference,inverted);
   }
   return drawing;
 }
@@ -686,7 +689,7 @@ function routeComparison(people, edges, cards, partners, familyCards, options = 
   const {compact, wildwood} = options;
   const padding = compact ? 12 : 18;
   const panels = connectedPanels(people, edges);
-  if (!wildwood && panels.length === 1) {
+  if (!wildwood && !options.generations && !options.horizontalGap && !options.verticalGap && panels.length === 1) {
     const ancestry = ancestorColumns(people,edges,cards,partners,familyCards,options);
     if (ancestry) {
       // A plain ancestor tree needs no row ordering or wrapping pass.
@@ -757,9 +760,9 @@ function routeComparison(people, edges, cards, partners, familyCards, options = 
     for (const row of rows) row.sort((a,b) => a.x-b.x);
     centerFamilyRows(rows,families.routes,position,cards,familyCards,padding,width-padding,options);
     const routed = routeComparisonLinks(orderedEdges, cards, position, rank, partners,
-      {width, padding, min, max, compact, ancestry:options.ancestry, spacing:options.spacing}, families, familyCards);
+      {width, padding, min, max, compact, ancestry:options.ancestry, spacing:options.spacing, verticalGap:options.verticalGap}, families, familyCards);
     const candidate = {...routed, position};
-    const crossings = people.size > 700 || options.ancestry ? 0 : liftComparisonLeaves(candidate, cards, orderedEdges);
+    const crossings = options.generations || people.size > 700 || options.ancestry ? 0 : liftComparisonLeaves(candidate, cards, orderedEdges);
     const length = candidate.wires.reduce((total, {x1, y1, x2, y2}) => total + Math.abs(x1 - x2) + Math.abs(y1 - y2), 0);
     if (crossings < bestCrossings || (crossings === bestCrossings && length < bestLength)) {
       best = candidate;
@@ -805,7 +808,7 @@ function comparisonFamilies(edges, cards, rank, spanRows = false, parentGroups, 
   return {routes: [...families.values()], parentsByChild};
 }
 
-function comparisonHouseholds(edges, cards, rank, partners, routes, familyCards = null, compact = false, spacing = 1) {
+function comparisonHouseholds(edges, cards, rank, partners, routes, familyCards = null, compact = false, spacing = 1, horizontalGap = 0) {
   const neighbours = new Map(Array.from(rank.keys(), id => [id, new Set()]));
   const pairs = routes.filter(({parents: [a, b]}) => b && partners.get(a)?.has(b))
     .sort((a, b) => b.children.length - a.children.length).map(route => route.parents);
@@ -830,7 +833,7 @@ function comparisonHouseholds(edges, cards, rank, partners, routes, familyCards 
       const width = cards.get(id)?.width ?? 48;
       if (offsets.size) {
         const famW = prev && familyCards ? (familyCards.get([prev, id].sort().join(','))?.width || 0) : 0;
-        block.width += compact ? Math.max(26, famW + 8) : Math.max(44*spacing, famW + 16);
+        block.width += horizontalGap + (compact ? Math.max(26, famW + 8) : Math.max(44*spacing, famW + 16));
       }
       offsets.set(id, block.width + width / 2);
       block.width += width;
@@ -939,9 +942,9 @@ function comparisonDetour(exit, entry, blocked) {
 }
 
 function placeComparisonCards(edges, cards, rank, partners, {routes}, padding, familyCards = null, compact = false,
-  {partnerWeight = 0, balancePartners, spacing = 1} = {}) {
-  const gap = compact ? 18 : 64*spacing;
-  const {rows, household, pairs} = comparisonHouseholds(edges, cards, rank, partners, routes, familyCards, compact, spacing);
+  {partnerWeight = 0, balancePartners, spacing = 1, horizontalGap = 0} = {}) {
+  const gap = horizontalGap + (compact ? 18 : 64*spacing);
+  const {rows, household, pairs} = comparisonHouseholds(edges, cards, rank, partners, routes, familyCards, compact, spacing, horizontalGap);
   const blocks = Array.from(rows.values()).flat();
   const cardX = id => household.get(id).x + household.get(id).offsets.get(id);
   // A card has room for only two adjacent partners. Count each additional
@@ -1264,7 +1267,7 @@ function centerParentJoins(routes, rows, order, position, rank, cards, partners,
   return right-left+2*padding;
 }
 
-function routeComparisonLinks(edges, cards, position, rank, partners, {width, padding, min, max, compact, wildwood, offsets, pedigree, diagonal, tipSpacing, ancestry, spacing:branchSpacing = 1},
+function routeComparisonLinks(edges, cards, position, rank, partners, {width, padding, min, max, compact, wildwood, offsets, pedigree, diagonal, tipSpacing, ancestry, spacing:branchSpacing = 1, verticalGap = 0},
   {routes, parentsByChild} = comparisonFamilies(edges, cards, rank), familyCards = null) {
   const tracks = new Map(), occupied = new Map();
   const connectionWidths = new Map(), railPorts = new Map(), cardPorts = new Map();
@@ -1560,7 +1563,7 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
   }
 
   const spacing = compact ? 22 : 28;
-  const clearance = wildwood ? 44 : pedigree ? 16 : compact ? 20 : 28;
+  const clearance = verticalGap/2 + (wildwood ? 44 : pedigree ? 16 : compact ? 20 : 28);
   const trackSpace = new Map();
   for (const [level, group] of tracks) {
     const lanes = [];

@@ -15,6 +15,25 @@ SPAIN = ROOT / "examples/royals/spain.ged"
 
 
 class CommandTests(unittest.TestCase):
+    @unittest.skipUnless(find_spec("py_mini_racer"), "requires the JS engine")
+    def test_branch_navigation(self):
+        target = self.folder / "reading.html"
+        report = self.folder / "reading.json"
+        with redirect_stdout(StringIO()):
+            main(["tree", str(ROOT / "examples/demo.ged"), "--focus", "Leo Bellmere",
+                  "--layout", "generations", "--collapse", "Martin Bellmere", "--highlight", "Clara Vale",
+                  "--card-width", "222", "--horizontal-gap", "15", "--vertical-gap", "12",
+                  "--max-photos", "1", "--text-size", "113", "--auto-detail", "--no-minimap",
+                  "--no-generation-labels", "--data", str(report), "-o", str(target)])
+        data = json.loads(report.read_text(encoding="utf-8"))
+        self.assertEqual(len(data["people"]), 3)
+        self.assertEqual(len(data["highlight_path"]), 2)
+        preset = json.loads(re.search(r'<script id="preload" type="application/json">([^<]*)</script>',
+                                      target.read_text(encoding="utf-8"))[1])["preset"]
+        self.assertEqual(preset["card_width"], 222)
+        self.assertEqual(preset["text_size"], 113)
+        self.assertFalse(preset["generation_labels"])
+
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)

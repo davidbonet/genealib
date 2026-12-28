@@ -11,10 +11,10 @@ from tempfile import TemporaryDirectory
 from ._runtime import _engine, _inputs, _paths, _selection
 from ._viewer import check_output, _source_options, read_tree, standalone_page, write_page
 
-LAYOUTS = ("standard", "pedigree", "wildwood")
+LAYOUTS = ("standard", "generations", "pedigree", "wildwood")
 VIEWS = ("basic", "dates-places", "detailed")
 CONTENTS = ("tree", "shown", "portraits", "profiles")
-PRINT_MODES = ("diagram", "groups", "families", "book")
+PRINT_MODES = ("diagram", "groups", "families", "branches", "book")
 SEARCH_SCOPES = ("all", "visible")
 FONTS = {"default": "", "Arial": "Arial, sans-serif", "Georgia": "Georgia, serif",
          "Times New Roman": "Times New Roman, serif", "Verdana": "Verdana, sans-serif"}
@@ -42,10 +42,20 @@ def _search_options(search, search_scope):
     return dict(search=search, search_scope=search_scope)
 
 
+def _navigation(collapse, highlight):
+    if isinstance(collapse, str):
+        collapse = [collapse]
+    if not isinstance(collapse, (list, tuple)) or not all(isinstance(s, str) and s for s in collapse):
+        raise ValueError("Choose names or person IDs to collapse.")
+    if highlight is not None and (not isinstance(highlight, str) or not highlight):
+        raise ValueError("Choose a name or person ID to highlight.")
+    return dict(collapse=list(collapse), highlight=highlight)
+
+
 def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=False,
               focus=None, scope=None, compare=None, through=None, compare_descendants=None, compare_ancestors=False,
               partners=None, recent=False, exclude_in_laws=False,
-              generations=None, expand=(), find="", search="", search_scope="all", hide_addresses=False):
+              generations=None, expand=(), collapse=(), highlight=None, find="", search="", search_scope="all", hide_addresses=False):
     """Return the selection, relationships, events, biographies and match suggestions.
 
     Pass a path or an ordered sequence of paths. Set ``language`` to ``en``,
@@ -62,6 +72,9 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
     hide additional partners too.
     For ancestors or descendants choose a positive generation
     count (default 3) or ``"all"``. Expand visible people in order.
+    Use ``collapse`` with a name, ID or list to fold exclusive branches.
+    With a focus or pair, ``highlight`` requests the shortest visible
+    path from the reference to a person, returned as ``highlight_path``.
 
     The result is a JSON-compatible dictionary. A keyword search covers the
     whole privacy edition and marks each match with ``in_view``. Set
@@ -79,7 +92,7 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
     options = _selection(language, matches, focus, compare, through, scope, partners, recent,
                          filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors,
                          exclude_in_laws=exclude_in_laws)
-    options.update(_search_options(search, search_scope))
+    options.update(_navigation(collapse, highlight), **_search_options(search, search_scope))
     with _engine() as engine:
         return engine.call("batchTree", _inputs(_paths(source)), dict(options, find=find), True)
 
@@ -222,7 +235,9 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                 all_relationships=False, content=None, portraits=None, arms=True, appendix=False,
                 appendix_images=True, media=None, print_mode=None,
                 paper="a4", years=False, search="", search_scope="all",
-                generations=None, expand=(), selection_only=False, hide_addresses=False):
+                generations=None, expand=(), selection_only=False, hide_addresses=False,
+                collapse=(), highlight=None, generation_labels=True, auto_detail=False, minimap=True,
+                card_width=0, horizontal_gap=0, vertical_gap=0, text_size=100, max_photos=3):
     """Save a standalone .html, a vector .svg or a .pdf of a selected tree.
 
     Pass one path or an ordered sequence as ``source``. The output extension
@@ -248,7 +263,16 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
     Set ``appendix=True`` to add biographies below a detailed diagram.
     Set ``appendix_images=False`` for a text-only appendix. Card portraits
     and coats of arms follow the diagram settings independently.
-    Print layouts require PDF.
+    Pass a name, ID or list in ``collapse`` to hide exclusive branches.
+    ``highlight`` traces a person back to the focus or first comparison person.
+    Use ``layout="generations"`` for aligned rows with optional generation
+    labels. ``card_width`` sets a preferred card width in pixels (0 for auto,
+    otherwise 120–480). Add 0–160 pixels with ``horizontal_gap`` and
+    ``vertical_gap``. ``text_size`` is 80–160 percent. ``max_photos``
+    limits portraits per card to 0–3. HTML can simplify cards on zoom
+    (``auto_detail``) and shows a draggable ``minimap`` when zoomed in.
+    Print layouts require PDF. Use ``print_mode="branches"`` for linked
+    multi-generation diagrams with an index.
     Only tree PDF and SVG require a local renderer.
 
     Raises:
@@ -277,12 +301,19 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
         raise ValueError("Append biographies to a detailed diagram with content set to shown or tree.")
     if (filtered or anonymize) and (content != "tree" or media or appendix or years):
         raise ValueError("Media, biographies and dates require the full edition.")
-    if print_mode == "families" and content == "profiles":
+    for key, value, minimum, maximum in (
+        ("card_width", card_width, 120 if card_width else 0, 480),
+        ("horizontal_gap", horizontal_gap, 0, 160), ("vertical_gap", vertical_gap, 0, 160),
+        ("text_size", text_size, 80, 160), ("max_photos", max_photos, 0, 3),
+    ):
+        if type(value) is not int or not minimum <= value <= maximum:
+            raise ValueError(f"Use an integer from {minimum} to {maximum} for {key}.")
+    if print_mode in ("families", "branches") and content == "profiles":
         raise ValueError("Family pages support tree, shown or portraits.")
     options = _selection(language, matches, focus, compare, through, scope, partners, recent,
                          filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors,
                          exclude_in_laws=exclude_in_laws)
-    options["selection_only"] = selection_only
+    options.update(_navigation(collapse, highlight), selection_only=selection_only)
     search_options = _search_options("" if selection_only else search, search_scope)
     tree, source_info = _prepare_tree(paths, options, media, destination=output)
     preset = tree["preset"]
@@ -291,6 +322,9 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                   oldest_at_bottom=oldest_at_bottom, mirror=mirror, white_background=white_background,
                   kinship_colors=kinship_colors, all_relationships=all_relationships, content=content,
                   portraits=portraits, arms=arms,
+                  generation_labels=generation_labels, auto_detail=auto_detail, minimap=minimap,
+                  card_width=card_width, horizontal_gap=horizontal_gap, vertical_gap=vertical_gap,
+                  text_size=text_size, max_photos=max_photos,
                   appendix=appendix, appendix_images=appendix_images, print_mode=print_mode,
                   paper=paper, years=years, **search_options)
     if fmt == "HTML":

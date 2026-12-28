@@ -121,6 +121,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       extend.onclick = () => { familyViewer.close(); expandLine.click(); };
       familyBody.append(extend);
     }
+    if (trigger.classList.contains('pedigree') && selected===id && !foldButton.hidden) {
+      const fold=htmlElement('button',foldButton.textContent);
+      fold.onclick=()=>{familyViewer.close();toggleFold(id);};
+      familyBody.append(fold);
+    }
     if (branchOption) {
       for (const label of labelsFor(branchOption.value,id)) {
         familyBody.append(htmlElement('p',label.description || label.term));
@@ -490,6 +495,82 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const allPersonIds = new Set(options.map(option => option.value));
   const withoutDeathSet = new Set(options.filter(option => option.dataset.withoutDeath === '1').map(option => option.value));
   let zoom = 1, overview = true, drag = null, dragged = false;
+  const control = id=>document.getElementById(id);
+  const tracePath=control('trace-path'), autoDetail=control('auto-detail');
+  const generationLabels=control('generation-labels'), showMinimap=control('show-minimap');
+  const mini=treeOverview(viewport,showMinimap);
+  const foldButton=control('fold-branch'), unfoldAll=control('unfold-all');
+  const sizeDefaults={card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3};
+  const sizeInputs=Object.keys(sizeDefaults).map(key=>[key,control(key.replaceAll('_','-'))]);
+  const sizeSettings=()=>Object.fromEntries(sizeInputs.map(([key,input])=>[key,input.value==='' ? sizeDefaults[key] : input.valueAsNumber]));
+  const readingSettings=()=>({...sizeSettings(),generation_labels:generationLabels.checked,
+    auto_detail:autoDetail.checked,minimap:showMinimap.checked,trace_path:tracePath.checked});
+  function setReading(settings={}) {
+    for (const [key,input] of sizeInputs) {
+      const value=settings[key] ?? sizeDefaults[key];
+      input.value=key==='card_width' && !value ? '' : value;
+    }
+    generationLabels.checked=settings.generation_labels ?? true;
+    autoDetail.checked=Boolean(settings.auto_detail && privateEdition);
+    showMinimap.checked=settings.minimap ?? true;
+    tracePath.checked=settings.trace_path ?? true;
+  }
+  let folds=new Set(), restoreFolds=null, unfoldedGraph, branchLookup, highlighted;
+  function fullDiagram() {
+    return unfoldedGraph ??= displayGraph || (lineage ? lineageGraph(lineage) : computeBranch(null,'branch',false));
+  }
+  function branchTools() {
+    return branchLookup ??= branchIndex(fullDiagram(),branchOption?.value,allPersonIds,
+      comparison ? compareOptions.map(o=>o.value) : [],diagramView.challenged);
+  }
+  function updateFoldControls() {
+    const total=selected && (folds.has(selected) || selected!==branchOption?.value) && branchTools().ranges.get(selected)?.count;
+    foldButton.hidden=!total;
+    foldButton.textContent=folds.has(selected) ? ui('Unfold branch')
+      : ui('Fold branch')+(total ? ' ('+total+')' : '');
+    unfoldAll.hidden=!folds.size;
+    control('fold-actions').hidden=!total && !folds.size;
+  }
+  async function toggleFold(id) {
+    navigation.remember();
+    const card=id && svg.querySelector('#'+CSS.escape(id));
+    const offset=card && cardOffset(card), scale=zoom, wasOverview=overview;
+    const next=new Set(folds);
+    if (!id) next.clear();
+    else if (!next.delete(id)) next.add(id);
+    restoreFolds=next;
+    const trace=tracing;
+    await changeScope(branchOption,id || selected,scope,comparison,directDegree);
+    if (wasOverview) fit();
+    else if (card) {
+      overview=false;
+      resize(scale);
+      restoreCardOffset(card,offset);
+    }
+    if (trace) traceConnections(true);
+  }
+  foldButton.onclick=()=>toggleFold(selected);
+  unfoldAll.onclick=()=>toggleFold(null);
+  function applyReading() {
+    cardCache.clear();
+    return changeLayout.call(fontPicker);
+  }
+  for (const [key,input] of sizeInputs) input.onchange=()=>{
+    if (!input.checkValidity() || (!input.value && key!=='card_width')) {
+      input.value=key==='card_width' ? '' : sizeDefaults[key];
+    }
+    return applyReading();
+  };
+  generationLabels.onchange=autoDetail.onchange=applyReading;
+  showMinimap.onchange=()=>{mini.schedule();navigation.save();};
+  tracePath.onchange=()=>{traceConnections(Boolean(selected));navigation.save();};
+  control('reset-reading').onclick=()=>{setReading();return applyReading();};
+  viewport.addEventListener('keydown',event=>{
+    if (event.target.closest('.fold-count') && ['Enter',' '].includes(event.key)) {
+      event.preventDefault();
+      toggleFold(event.target.closest('.person').id);
+    }
+  });
   function fitScale() {
     const {width, height} = svg.viewBox.baseVal;
     return Math.min(1, (viewport.clientWidth-10)/width, (viewport.clientHeight-10)/height);
@@ -520,6 +601,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
   function resize(scale) {
     const {width, height} = svg.viewBox.baseVal;
     zoom = Math.max(fitScale()/2, Math.min(3, scale));
+    applyZoomDetail(svg,zoom,autoDetail.checked && !isPedigree());
+    mini.schedule();
     svg.style.width = (width*zoom)+'px';
     svg.style.height = (height*zoom)+'px';
     svg.style.maxWidth = 'none';
@@ -684,6 +767,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       for (const {panel,x,y} of panels) move(panel,x,y+offsets.get(y));
       view.height = initialHeight+total;
       drawing.setAttribute('height',view.height);
+      if (drawing===svg) mini.redraw(drawing);
     }
     return {disclosures, update};
   }
@@ -784,6 +868,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     hideRelationshipTooltip();
     layouts.get(svg)?.stop();
     svg = drawing;
+    mini.redraw(svg);
     if (stage.firstElementChild !== svg) stage.replaceChildren(svg);
     overview = !centered;
     if (!layouts.has(svg)) layouts.set(svg, disclosureLayout(svg));
@@ -828,7 +913,12 @@ async function mountViewer(model, edition, source, template, guided = false) {
   kinshipColors.onchange = applyKinshipColors;
   function traceConnections(enabled) {
     tracing = enabled && Boolean(selected);
-    highlightTreeConnections(svg, tracing && selected, diagramView.graph.partners);
+    svg.classList.remove('reference-path');
+    const path=tracing && tracePath.checked && branchOption
+      ? branchTools().route(branchOption.value,selected,(displayGraph || fullDiagram()).people) : [];
+    highlighted=path.length ? selected : null;
+    highlightTreeConnections(svg, !highlighted && tracing && selected, diagramView.graph.partners);
+    if (highlighted) markReferencePath(svg,path);
   }
   let hoverKinshipAnchor = null;
   function ensureHoverKinship() {
@@ -845,6 +935,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (card) card.classList.add('selected');
     selected = card ? card.dataset.person || card.id : '';
     traceConnections(trace);
+    updateFoldControls();
     const anchor = branchOption || peopleOptions.get(selected);
     if (anchor !== relationshipAnchor) {
       hideRelationshipTooltip();
@@ -971,7 +1062,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const pedigree = view === 'pedigree';
     const font = fontPicker.value;
     const detailed = view === 'detailed';
-    const layout = {compact:pedigree || compactLayout.checked, rounded:!pedigree && roundedBranches.checked,
+    const generations=layoutPicker.value==='generations';
+    const size=sizeSettings();
+    const folded=new Map([...folds].map(id=>[id,branchTools().ranges.get(id)?.count]));
+    images={...images,folded,cardWidth:size.card_width,textSize:size.text_size,maxPhotos:size.max_photos};
+    const layout = {generations,generationLabels:generationLabels.checked,reference:branchOption?.value,
+      horizontalGap:size.horizontal_gap,verticalGap:size.vertical_gap,
+      compact:pedigree || (!generations && compactLayout.checked), rounded:!pedigree && roundedBranches.checked,
       diagonal:diagonalBranches.checked, junctionDots:junctionDots.checked,
       inverted:oldestAtBottom.checked, mirrored:flipHorizontal.checked,
       pedigree, alignTips:alignTips.checked, wildwood:layoutPicker.value === 'wildwood',
@@ -993,7 +1090,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     const cards = cardCache.get(key);
     const sizes = detailed && privateEdition ? new Map() : null;
-    const activeGraph = displayGraph || (!lineage && computeBranch(null, 'branch', false));
+    const activeGraph = displayGraph || ((!lineage || generations) && fullDiagram());
     let drawing;
     if (activeGraph) {
       const famCards = model.familyCards(activeGraph, view, layout.compact, font, images);
@@ -1012,6 +1109,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (branchOption && !comparison) {
       drawing.querySelector('#' + CSS.escape(branchOption.value))?.classList.add('kinship-reference');
     }
+    if (highlighted && branchOption) {
+      const path=branchTools().route(branchOption.value,highlighted,(displayGraph || fullDiagram()).people);
+      if (path.length) markReferencePath(drawing,path);
+    }
+    if (autoDetail.checked && !pedigree) addZoomSummaries(drawing,archive?.years);
     linkPlaces(drawing);
     return drawing;
   }
@@ -1032,12 +1134,17 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
   }
   async function showView({centered = false, sliding = false, focus = false} = {}) {
-    const scoped = Boolean(branchOption || recent.checked);
+    const scoped = Boolean(branchOption || recent.checked || folds.size);
     wordInput.placeholder = ui(branchOption ? 'Name or relationship, e.g. cousin…'
       : privateEdition ? 'Name, place, occupation, note…' : 'Name or part of a name…');
     const pedigree = isPedigree();
     main.classList.toggle('pedigree-view',pedigree);
-    for (const control of [compactLayout,roundedBranches]) control.parentElement.hidden = pedigree;
+    const rows=layoutPicker.value==='generations';
+    compactLayout.parentElement.hidden=pedigree || rows;
+    generationLabels.parentElement.hidden=!rows;
+    control('reading-options').querySelector('.reading-sizes').hidden=pedigree;
+    autoDetail.parentElement.hidden=pedigree || !privateEdition;
+    roundedBranches.parentElement.hidden=pedigree;
     for (const control of [viewPicker,exportContent]) control.parentElement.hidden = pedigree || !privateEdition;
     allCardRelationships.parentElement.hidden = pedigree || !branchOption;
     alignTips.parentElement.hidden = !pedigree || Boolean(lineage && !displayGraph);
@@ -1136,6 +1243,9 @@ async function mountViewer(model, edition, source, template, guided = false) {
       generationLimit = direction?.generations ?? (scope === nextScope ? generationLimit : 3);
       expandedLines = direction?.expand || [];
     }
+    folds=restoreFolds ?? (branchOption===option && scope===nextScope && comparison===nextComparison ? folds : new Set());
+    restoreFolds=null;
+    unfoldedGraph=branchLookup=null;
     branchOption = option;
     scope = option ? nextScope : 'branch';
     lineage = lineageLabels.has(scope) ? traceLineage(option.value, scope, peopleOptions) : null;
@@ -1194,6 +1304,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       if (lineage) displayGraph = lineageGraph(lineage);
       displayGraph = withDocumentedPartners(displayGraph, diagramView.families, recent.checked ? withoutDeathSet : null);
     }
+    if (folds.size) {
+      const index=branchTools();
+      folds=new Set([...folds].filter(id=>index.ranges.has(id)));
+      if (folds.size) displayGraph=index.fold(folds);
+    }
     const range = displayGraph?.direction;
     generationControl.hidden = !range;
     if (range) {
@@ -1216,14 +1331,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
     branchDrawing = null;
     // Card dimensions depend on the current reference person and comparison.
     cardCache.clear();
-    if (!branchOption && !fontPicker.value) cardCache.set('detailed', originalCards);
+    if (!branchOption && !fontPicker.value && !folds.size &&
+        sizeInputs.every(([key,input])=>input.value===input.defaultValue)) cardCache.set('detailed', originalCards);
     saveAs.disabled = true;
     recentLegend.hidden = true;
     lineageLegend.hidden = !lineage || showPartners.checked;
     main.classList.toggle('filtered', scoped);
     main.classList.toggle('lineage-view', Boolean(lineage));
     main.classList.toggle('comparison-view', Boolean(comparison || expandedDirect));
-    if (scoped) {
+    if (scoped || folds.size) {
       const graph = displayGraph;
       const people = new Set(graph ? Array.from(graph.people).filter(id => peopleOptions.has(id))
         : [lineage.anchor, ...lineage.paternal, ...lineage.maternal]);
@@ -1263,6 +1379,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }
   function showFullTree() {
     recent.checked = false;
+    restoreFolds=new Set();
     return changeScope(null);
   }
   // Browsing follows the active branch. Typing searches the whole edition.
@@ -1699,16 +1816,41 @@ async function mountViewer(model, edition, source, template, guided = false) {
         if (print.mode === 'book') populateCardDisclosures(drawing, model.biographies, linkPlaces);
         const cards = new Map(Array.from(drawing.querySelectorAll('.person[id]'), card => [card.id,card]));
         const ids = options.map(option => option.value).filter(id => cards.has(id));
-        const images = portraitMode ? await prepareTreeImages(drawing, inCards, model.portraitCredits, model.documentImages) : null;
+        let source = drawing;
+        if (portraitMode && print.mode === 'branches') {
+          // Only the first portrait is used on each abbreviated card.
+          source = treeSvgElement('svg');
+          for (const card of cards.values()) {
+            const photo = card.querySelector('image:not([data-arms])');
+            if (photo) source.append(photo.cloneNode(true));
+          }
+        }
+        const images = portraitMode ? await prepareTreeImages(source, inCards, model.portraitCredits, model.documentImages) : null;
         const data = {...print, title, cards, images, ids, name:personName, archive,
           dates:archive?.years || {}, families:model.families, photos:model.photos};
+        if (print.mode==='branches') {
+          return deliver(await printBranchBook({...data,graph:displayGraph || fullDiagram(),
+            reference:branchOption?.value,partners:diagramView.graph.partners,
+            parentGroups:diagramView.parentGroups,challenged:diagramView.challenged,
+            highlights:kinshipColors.checked ? highlights : noHighlights}),filename);
+        }
         const file = print.mode === 'book' ? await printBook(data)
           : await printBranches({...data, drawing, groups:printFamilies(ids, diagramView.families)});
         return deliver(file,filename);
       }
       // Only profiles expand the copy.
       const copy = portraitMode ? (layouts.get(drawing)?.copyCollapsed() ?? drawing.cloneNode(true)) : drawing;
-      const source = exportWithDisplayOptions(copy);
+      let source = exportWithDisplayOptions(copy);
+      if (autoDetail.checked || highlighted) {
+        if (source===svg) source=source.cloneNode(true);
+        exportZoomDetail(source,content==='shown' && !model.preset?.render ? svg.dataset.zoomDetail : '');
+        if (highlighted) {
+          for (const node of source.querySelectorAll('.link, .joint, .family, .person')) {
+            if (!node.hasAttribute('data-connected')) node.classList.add('tree-dim');
+            else if (node.classList.contains('link')) node.classList.add('tree-path');
+          }
+        }
+      }
       if (inCards) populateCardDisclosures(source, model.biographies, linkPlaces);
       const legend = exportKinshipLegend();
       const profiles = appendix ? treeProfiles(currentBiographies(),appendixImages.checked) : [];
@@ -1737,6 +1879,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   document.getElementById('save-png').onclick = () => saveTree('PNG', saveAs, svgStatus);
   document.getElementById('save-pdf').onclick = () => saveTree('PDF', saveAs, pdfStatus);
   const printSnapshot = () => ({
+    graph:displayGraph || fullDiagram(),reference:branchOption?.value,
     title: exportTitle(), people:visiblePeople || allPersonIds,
     view: treeExportLayout(svg, exportKinshipLegend(), fontPicker.value || undefined), font:fontPicker.value,
     families:diagramView.families, records:model.families, name:personName, archive, enabled:!exporting && !saveAs.disabled, privateEdition,
@@ -1748,7 +1891,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     second:comparison ? compareOptions[1].value : null,
     extendedComparison:Boolean(comparison?.descendants || comparison?.extendedAncestors),
     context:displayGraph || lineage,
-    selection:displayGraph || (lineage ? lineageGraph(lineage) : computeBranch(null,'branch',false)),
+    selection:displayGraph || fullDiagram(),
     width:widthSlider.value, portraits:document.getElementById('show-portraits').checked
   }));
   plus.onclick=()=>step(1.5); minus.onclick=()=>step(1/1.5);
@@ -1781,6 +1924,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     if(dragged) return;
     if(!card) return traceConnections(false);
+    if(e.target.closest('.fold-count')) return toggleFold(card.id);
     if(card.classList.contains('pedigree')) return openPedigreePerson(card);
     if(!e.target.closest('.card-info') || (overview && e.target.closest('summary'))) focusPerson(card);
   };
@@ -1874,6 +2018,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     viewport.scrollTo(frame.x, frame.y);
   }
   const viewState = () => ({
+    ...readingSettings(),collapse:[...folds],
     id: branchOption?.value, selected, scope, directDegree, view: viewPicker.value, query: wordInput.value,
     generations:generationLimit, expand:expandedLines,
     searchVisible: wordVisible.checked,
@@ -1889,6 +2034,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
   });
   async function restoreView(state, frame) {
     mainPicker.close();
+    setReading(state);
+    restoreFolds=new Set(state.collapse || []);
     recent.checked = state.recent;
     strictFilter.checked = Boolean(state.excludeInLaws);
     showPartners.checked = state.partners;
@@ -1962,6 +2109,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   });
   function currentSettings() {
     return {
+      ...readingSettings(),collapse:[...folds],highlight:highlighted,
       language:viewerLanguage, anchor:branchOption?.value, compare:comparison && compareOptions.map(o => o.value),
       scope:comparison ? compareScope.value : expandedDirect ? 'direct-'+directDegree : branchOption ? scope : 'full',
       ...(strictFilter.checked && {exclude_in_laws:true}),
@@ -2008,6 +2156,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
       [kinshipColors,preset.kinship_colors],[allCardRelationships,preset.all_relationships],
       [whiteBackground,preset.white_background],[exportAppendix,preset.appendix]
     ]) control.checked = value;
+    setReading(preset);
+    restoreFolds=new Set(preset.collapse || []);
     strictFilter.checked = Boolean(preset.exclude_in_laws || preset.scope === 'blood-branch');
     layoutPicker.value = preset.layout;
     viewPicker.value = preset.view;
@@ -2029,6 +2179,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       await changeScope(peopleOptions.get(preset.anchor),preset.anchor || '',
         degree ? 'direct-expanded' : preset.scope === 'blood-branch' ? 'branch' : preset.scope,null,degree,preset);
     }
+    if (preset.highlight) selectPerson(svg.querySelector('#'+CSS.escape(preset.highlight)),true);
     if (preset.render) {
       if (saveAs.disabled) throw new Error('No people to export.');
       const format = preset.render;
@@ -2065,7 +2216,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       focus(id) {
         const card = svg.querySelector('#' + CSS.escape(id));
         if (card) {
-          selectPerson(card);
+          selectPerson(card,Boolean(branchOption));
           focusDemoFamily(card);
         }
       },
@@ -2114,6 +2265,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     pdfStatus.hidden = svgStatus.hidden = true;
     // Redraw with the existing selection and graph. The history key contains
     // only IDs and control values, so a language change preserves Forward.
+    restoreFolds=folds;
     await changeScope(branchOption, selected, scope, comparison && currentComparison(), directDegree);
     restoreFrame(frame);
     if (center) restoreCardOffset(center, offset);

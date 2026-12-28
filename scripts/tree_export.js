@@ -192,6 +192,8 @@ function copyTreeVectors(source, output, images) {
         for (const name of treeVectorAttributes[child.localName]) {
           if (child.hasAttribute(name)) vector.setAttribute(name, child.getAttribute(name));
         }
+        if (child.localName==='text' && child.style?.fontSize) vector.style.fontSize=child.style.fontSize;
+        if (child.classList.contains('tree-dim')) vector.setAttribute('opacity','.24');
         if (picture) vector.setAttribute('href', picture.data);
         copyTreeVectors(child, vector, images);
         output.append(vector);
@@ -294,9 +296,9 @@ function treePersonNames(drawing) {
 
 function joinVectorNames(drawing, family = 'Georgia,serif') {
   const context = document.createElement('canvas').getContext('2d');
-  const fontSize = 15;
-  context.font = fontSize + 'px ' + family;
   for (const {card, lines: [first, ...rest], name} of treePersonNames(drawing)) {
+    const fontSize = parseFloat(first.style?.fontSize) || 15;
+    context.font = fontSize + 'px ' + family;
     if (!rest.length || card.classList.contains('compact')) continue;
     const available = Number(card.querySelector('rect').getAttribute('width')) - 12;
     const width = context.measureText(name).width;

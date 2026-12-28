@@ -56,6 +56,48 @@ class SelectionTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.folder = Path(directory.name)
 
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_reading_controls_fold_unfold_and_restore_the_diagram(self):
+        page = genealib.export_tree(DEMO, self.folder / "explore.html", focus="Leo Bellmere",
+                                    layout="generations", view="basic", auto_detail=True,
+                                    card_width=242, text_size=110)
+        result = run_viewer(page.read_text(encoding="utf-8"), """
+            const tree = get('tree');
+            const click = node=>node.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+            const sizes = [count()];
+            click(get('person-2').querySelector('rect'));
+            await pause();
+            const traced = tree.querySelectorAll('.reference-path .person[data-connected]').length;
+            await get('fold-branch').onclick();
+            sizes.push(count());
+            const folded = get('person-2').querySelector('.fold-count');
+            const message = folded.textContent;
+            click(folded);
+            await pause();
+            sizes.push(count());
+            await get('tree-back').onclick();
+            sizes.push(count());
+            await get('unfold-all').onclick();
+            sizes.push(count());
+            get('card-width').value = '320';
+            await get('card-width').onchange();
+            const width = +get('person-6').querySelector('rect').getAttribute('width');
+            for(let i=0;i<8;i++) get('minus').click();
+            const detail = tree.querySelector('svg').dataset.zoomDetail;
+            for(let i=0;i<10;i++) get('plus').click();
+            await pause();
+            const map = !get('tree-overview').hidden;
+            get('show-minimap').click();
+            await pause();
+            send({sizes,traced,message,width,detail,map,hidden:get('tree-overview').hidden});
+        """)
+        self.assertEqual(result["sizes"], [8, 3, 8, 3, 8])
+        self.assertEqual(result["traced"], 2)
+        self.assertIn("5", result["message"])
+        self.assertEqual(result["width"], 320)
+        self.assertIn(result["detail"], ["zoom-names", "zoom-dates", "zoom-basic"])
+        self.assertTrue(result["map"] and result["hidden"])
+
     def check_png(self, data):
         png = b64decode(data)
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")

@@ -153,6 +153,13 @@ function treeFlags(model, preset, name, print) {
     mirror:false,white_background:false,junction_dots:false,all_relationships:false,appendix:false,
     search:'',search_scope:'all'};
   for (const [key,value] of Object.entries(defaults)) if (preset[key] !== value) flags[key] = preset[key];
+  if (preset.collapse?.length) flags.collapse = preset.collapse.map(name);
+  if (preset.highlight) flags.highlight = name(preset.highlight);
+  const display = {card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3,
+    generation_labels:true,auto_detail:false,minimap:true};
+  for (const [key,value] of Object.entries(display)) {
+    if (preset[key] != null && preset[key] !== value) flags[key] = preset[key];
+  }
   if (!print && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
   if (preset.font) flags.font = preset.font.split(',')[0];
   if (print) {

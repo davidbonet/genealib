@@ -66,7 +66,7 @@ Descarga el visor si quieres abrirlo más tarde sin conexión a internet. Tus ar
 | [![La reina Victoria y su familia en el árbol de las tres casas reales](screenshots/combined-royals.es.webp) **Explora un árbol de 1216 personas**](#combina-tres-casas-reales) | [![Felipe VI con sus padres y sus abuelos](screenshots/felipe-ancestors.es.webp) **Céntrate en una sola rama**](#muestra-solo-a-los-padres-y-abuelos) | [![Cinco caminos desde la reina Victoria hasta Felipe VI y Carlos III](screenshots/victoria-paths.es.webp) **Descubre qué une a dos familiares**](#sigue-cinco-vías-desde-la-reina-victoria) |
 | :---: | :---: | :---: |
 | [![Tres familiares resaltados al buscar Mercer](screenshots/bellmere-surname.es.webp) **Busca un apellido o una palabra clave**](#busca-un-apellido-o-una-palabra-en-todo-el-árbol) | [![Las líneas paterna y materna de Bobby Shriver](screenshots/shriver-branches.es.webp) **Sigue el cromosoma Y y el ADN mitocondrial**](#sigue-el-cromosoma-y-y-el-adn-mitocondrial) | [![Nacimientos y defunciones de la familia real española en el siglo XVIII](screenshots/spanish-monarchy-map.es.webp) **Recorre tu historia familiar en el mapa**](#mapa-de-la-monarquía-española) |
-| [![Biografía de Juan sin Tierra con la Carta Magna y el gran sello real](screenshots/john-biography.es.webp) **Explora biografías y documentos**](#explora-documentos-en-biografías-y-matrimonios) | [![Leo Bellmere y su familia en el diagrama de pedigrí](screenshots/bellmere-pedigree.es.webp) **Mira el mismo árbol de tres formas**](#mira-el-mismo-árbol-de-tres-formas) | [![Vista previa de 27 personas agrupadas por familias](screenshots/kennedy-print.es.webp) **Exporta una rama en PDF**](#imprime-en-a4-o-a3) |
+| [![Biografía de Juan sin Tierra con la Carta Magna y el gran sello real](screenshots/john-biography.es.webp) **Explora biografías y documentos**](#explora-documentos-en-biografías-y-matrimonios) | [![Leo Bellmere y su familia en el diagrama de pedigrí](screenshots/bellmere-pedigree.es.webp) **Mira el mismo árbol de cuatro formas**](#mira-el-mismo-árbol-de-cuatro-formas) | [![Vista previa de 27 personas agrupadas por familias](screenshots/kennedy-print.es.webp) **Exporta una rama en PDF**](#imprime-en-a4-o-a3) |
 
 ## Empieza tu árbol genealógico
 
@@ -536,13 +536,13 @@ Selecciona una ficha o busca un nombre. Arrastra para desplazarte y usa los cont
 
 Cada persona aparece una sola vez en el árbol y en los diagramas exportados, con líneas continuas hacia la familia biológica y la adoptiva. Los botones de cromosomas siguen siempre las líneas biológicas.
 
-Si los padres biológicos figuran en registros separados y no consta una relación de pareja, sus líneas se unen debajo de ellos. Una línea centrada llega hasta el hijo o hasta una barra común a los hermanos. Esto funciona en las tres distribuciones, con uno o varios archivos. Los registros familiares originales siguen separados.
+Si los padres biológicos figuran en registros separados y no consta una relación de pareja, sus líneas se unen debajo de ellos. Una línea centrada llega hasta el hijo o hasta una barra común a los hermanos. Esto funciona en las cuatro distribuciones, con uno o varios archivos. Los registros familiares originales siguen separados.
 
 Si para el mismo progenitor y el mismo hijo constan de forma explícita tanto el nacimiento como la adopción, aparece el aviso **Filiación contradictoria**. El vínculo sigue visible en el árbol y se excluye de las estimaciones genéticas. La ausencia del tipo de filiación en otro archivo no contradice una adopción.
 
-Haz clic en una ficha o en un símbolo del pedigrí para resaltar los padres, las parejas y los hijos visibles de esa persona y las líneas que los unen. El resto del árbol se atenúa. Haz clic en un espacio vacío o pulsa **Esc** para quitar el resaltado. Funciona en las tres distribuciones.
+Sin persona de referencia, haz clic en una ficha o en un símbolo del pedigrí para resaltar los padres, las parejas y los hijos visibles de esa persona y las líneas que los unen. El resto del árbol se atenúa. Haz clic en un espacio vacío o pulsa **Esc** para quitar el resaltado. Funciona en las cuatro distribuciones.
 
-### Mira el mismo árbol de tres formas
+### Mira el mismo árbol de cuatro formas
 
 En la [familia Bellmere](https://genealib.com/es/?demo=sample), selecciona a **Leo Bellmere** y pulsa **Mostrar rama**. Elige la vista **Básica** y fíjate en dónde aparecen Leo y su prima Ruth al cambiar de distribución.
 
@@ -550,7 +550,11 @@ En la [familia Bellmere](https://genealib.com/es/?demo=sample), selecciona a **L
 | :---: | :---: | :---: |
 | ![Estándar](screenshots/bellmere-standard.es.webp) | ![Diagrama de pedigrí](screenshots/bellmere-pedigree.es.webp) | ![Árbol Wildwood](screenshots/bellmere-wildwood.es.webp) |
 
-En **Distribución**, elige **Estándar**, **Diagrama de pedigrí** o **Árbol Wildwood**. En los tres casos, **Antepasados abajo** sitúa las generaciones anteriores debajo de sus descendientes y las ramas crecen hacia arriba.
+En **Generaciones**, Leo y Ruth comparten fila. Una fila más arriba verás a sus padres y, en la siguiente, a los abuelos que tienen en común.
+
+![La familia Bellmere con una fila etiquetada por generación](screenshots/bellmere-generations.es.webp)
+
+En **Distribución**, elige **Estándar**, **Generaciones**, **Diagrama de pedigrí** o **Árbol Wildwood**. En las cuatro distribuciones, **Antepasados abajo** sitúa las generaciones anteriores debajo de sus descendientes y las ramas crecen hacia arriba.
 
 Usa **Voltear horizontalmente** para intercambiar los lados izquierdo y derecho de todo el árbol sin invertir el texto ni las fotos. Puedes combinarlo con **Antepasados abajo**. Los diagramas SVG y PDF mantienen la orientación elegida.
 
@@ -570,11 +574,11 @@ Dentro de cada década, quienes nacieron más tarde se sitúan más lejos de la 
 
 Cuando hay fechas de nacimiento para familias sin parentesco entre sí, las distribuciones Estándar y Wildwood las sitúan una junto a otra y alinean las décadas en todo el diagrama. Si una década ocupa varias filas en una familia, las demás siguen los mismos saltos de fila. Los núcleos familiares con el mismo año de nacimiento se mantienen a la misma altura, aunque haya que ensanchar el diagrama. Las familias sin fechas de nacimiento conservan su propio orden generacional. El diagrama de pedigrí siempre se basa en los vínculos familiares para situar las generaciones.
 
-Las tres distribuciones admiten varios matrimonios y ramas que vuelven a unirse. Cada pareja tiene su propia línea. Cuando sus miembros no pueden quedar juntos, las líneas adicionales pasan por debajo de la fila. Las ramas que abarcan varias filas pasan entre las familias intermedias.
+Las cuatro distribuciones admiten varios matrimonios y ramas que vuelven a unirse. Cada pareja tiene su propia línea. Cuando sus miembros no pueden quedar juntos, las líneas adicionales pasan por debajo de la fila. Las ramas que abarcan varias filas pasan entre las familias intermedias.
 
 Activa **Puntos de unión** para marcar dónde se unen las ramas. Los puntos están desactivados de forma predeterminada, salvo cuando abres solo la mitología griega. Los diagramas PDF y SVG respetan este ajuste.
 
-Activa **Fondo blanco** junto a **Fuente** para ver el árbol sobre un fondo blanco liso sin la cuadrícula de puntos. Se conservan los colores de parentesco. La opción se aplica a las tres distribuciones y a los diagramas SVG y PDF.
+Activa **Fondo blanco** junto a **Fuente** para ver el árbol sobre un fondo blanco liso sin la cuadrícula de puntos. Se conservan los colores de parentesco. La opción se aplica a las cuatro distribuciones y a los diagramas SVG y PDF.
 
 Ajusta **Ancho del árbol** entre el 60 % y el 500 % cuando esté disponible. En **Estándar** y **Diagrama de pedigrí**, las ramas independientes se separan para que cada hijo quede justo debajo de la línea que une a sus padres. Si hay antepasados comunes, algunas líneas pueden tener codos. Al 100 %, Genealib elige la separación automáticamente. En **Estándar** con **Vista compacta** activada, Genealib prueba primero una distribución estrecha. Si muchas ramas tuvieran que recorrer en paralelo el espacio entre filas, da más anchura a esa parte del árbol. Deslízalo hacia la derecha para separar las ramas o hacia la izquierda para acercarlas hasta dejar el espacio necesario para etiquetas y conexiones. Los diagramas SVG y PDF usan el ancho, la distribución y la orientación elegidos.
 
@@ -727,11 +731,24 @@ Las marcas importadas se mantienen hasta que cierras el árbol o las borras. Gua
 
 Para obtener otro GEDCOM con las coordenadas incorporadas, **Árbol completo (GEDCOM)** ofrece instrucciones distintas para usar con tu propio archivo. Antes de compartirlo, revisa el archivo entero en busca de información privada. Comprueba la copia que recibas y ábrela como un árbol nuevo.
 
+<!-- branch-reading -->
+### Cómo leer una rama grande
+
+En la [familia Kennedy](https://genealib.com/es/?demo=kennedy), selecciona a **John F. Kennedy**, pulsa **Antepasados** y elige **Generaciones** en Distribución. Cada generación ocupa una fila. Desmarca **Etiquetar generaciones** para quitar las etiquetas del margen.
+
+Pulsa en John Francis Fitzgerald para resaltar uno de los caminos más cortos hasta JFK. Pulsa en el fondo para quitar el resaltado. **Plegar rama** oculta a los familiares que solo se conectan a través de esa tarjeta. Pulsa el recuento con el signo **+** para recuperarlos. Un antepasado conectado también por otra rama sigue visible. Para ver todos los caminos, compara a las dos personas.
+
+En **Lectura y espaciado** puedes ensanchar las tarjetas, separarlas en horizontal y vertical, aumentar la letra y limitar las fotos. Activa **Adaptar el detalle al zoom** y aleja la vista hasta ver solo nombres. Acércala para recuperar fechas, retratos y el detalle elegido. Arrastra el **Minimapa** para desplazarte. Desmarca **Resaltar el camino hasta la persona de referencia** para destacar a los familiares inmediatos.
+
+En **Imprimir en PDF → Árbol por ramas (varias páginas)**, empieza por la línea directa y la familia cercana. Los enlaces y el índice te llevan a otras ramas. En A3 caben grupos más grandes que en A4. En un HTML completo se pueden desplegar las ramas. Para excluir sus registros, exporta solo la selección.
+
+<!-- /branch-reading -->
+
 ### Imprime en A4 o A3
 
 En la [familia Kennedy](https://genealib.com/es/?demo=kennedy), selecciona a **John F. Kennedy** y elige **Antepasados**. Pon **4** en **Generaciones**. En **Imprimir en PDF**, elige **Árbol por familias (una página)**, selecciona **A4** e incluye los años de nacimiento y defunción. En la vista previa verás a las 27 personas en una sola hoja. [Ver captura](screenshots/kennedy-print.es.webp).
 
-Al abrir **Imprimir en PDF** está seleccionada la opción **Diagrama actual**. En las tres distribuciones, el diagrama actual cabe en una hoja.
+Al abrir **Imprimir en PDF** está seleccionada la opción **Diagrama actual**. En las cuatro distribuciones, el diagrama actual cabe en una hoja.
 
 - **Diagrama actual** ajusta todo el dibujo y su leyenda a una hoja. Genealib elige automáticamente la orientación vertical u horizontal. Si la letra queda pequeña, prueba **Árbol por familias**, el tamaño A3 o una rama más pequeña.
 - **Árbol por familias** agrupa a padres, parejas e hijos en bloques numerados. Cada bloque ocupa una sola columna. La flecha junto a un nombre indica el número de otra familia en la que aparece esa persona. La vista previa muestra la página y el tamaño de los nombres. Puedes añadir los años de nacimiento y defunción cuando se conozcan.

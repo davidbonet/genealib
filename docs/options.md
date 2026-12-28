@@ -71,13 +71,29 @@ Choose at most one matching policy. The same choices work for tree and map impor
 
 Choose one privacy mode at most. Both exclude manual matches, `--match-all`, recent filtering, chromosome views, media, all content modes except `tree`, the biography appendix and printed years. See [what each export contains](user_guide/sharing.md).
 
+### Fold or trace a branch
+
+These two options apply to `tree`, `tree_data`, `export_tree` and `view`. Resolve people in the current selection, including any generation limits and expansions.
+
+| CLI | Python | Meaning and default |
+| --- | --- | --- |
+| `--collapse PERSON` | `collapse=()` | Hide exclusive branches beyond these people. Repeat or pass a name, ID or list. A reduced HTML file omits the hidden records. |
+| `--highlight PERSON` | `highlight=None` | One visible shortest path from the focus or first person compared. The target must remain visible after folding. |
+
 ## Tree appearance and export
 
 Use these with `tree -o`, `view`, `export_tree` and `view()`. They do not change the report. See [layout and print recipes](user_guide/trees.md).
 
 | CLI | Python | Meaning and default |
 | --- | --- | --- |
-| `--layout` | `layout` | `standard`, `pedigree` or `wildwood`. Default `standard`. |
+| `--layout` | `layout` | `standard`, `generations`, `pedigree` or `wildwood`. Default `standard`. Generations keeps each row together. |
+| `--generation-labels`, `--no-generation-labels` | `generation_labels` | True. Show row labels in Generations. |
+| `--auto-detail` | `auto_detail` | False. Reduce detail when zooming out in interactive HTML. Static Python and CLI exports use the requested card view. |
+| `--minimap`, `--no-minimap` | `minimap` | True. Show a draggable overview when the tree overflows the HTML viewport. |
+| `--card-width` | `card_width` | Preferred width in pixels, 120–480. Default 0 sizes each card automatically. |
+| `--horizontal-gap`, `--vertical-gap` | `horizontal_gap`, `vertical_gap` | Extra pixels between cards and rows, each 0–160. Default 0. |
+| `--text-size` | `text_size` | Card text in percent, 80–160. Default 100. |
+| `--max-photos` | `max_photos` | Portraits per card, 0–3. Default 3. Coats of arms use a separate switch. |
 | `--view` | `view` | `basic`, `dates-places` or `detailed`. Default `detailed`. |
 | `--width` | `width` | Integer percent from 60 to 500 in steps of 5. Default 100. |
 | `--font` | `font` | `default`, `Arial`, `Georgia`, `"Times New Roman"` or `Verdana`. |
@@ -104,7 +120,7 @@ Only `tree` and `export_tree` offer print layouts. Set a PDF destination.
 
 | CLI | Python | Meaning and default |
 | --- | --- | --- |
-| `--print-mode` | `print_mode` | None for a regular export. Choose `diagram`, `groups`, `families` or `book`. |
+| `--print-mode` | `print_mode` | None for a regular export. Choose `diagram`, `groups`, `families`, `branches` (linked trees with an index) or `book`. |
 | `--paper` | `paper` | `a4` or `a3`. Defaults to `a4`. |
 | `--years` | `years=True` | Off. Include birth and death years in `groups`. |
 

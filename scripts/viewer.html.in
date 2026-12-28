@@ -35,6 +35,10 @@ svg:not(.monochrome) .person.pedigree:is(.kinship-reference,[data-kinship]) > re
 .tree-font .name,.tree-font .family-question,.tree-font .card-info{font-family:inherit}
 .pedigree .name{font-size:17px}
 .approximate{fill:#923e2d}
+.fold-count{fill:#1c6347;font-weight:600;cursor:pointer;font-size:12px}
+.generation-caption{fill:#456653;font:600 14px sans-serif}
+.tree-dim{opacity:.24}
+.link.tree-path:not(.challenged){stroke:#aa471e;stroke-width:3.5}
 svg.monochrome .link:not(.challenged){stroke:#555}
 svg.white-background .person,svg.monochrome .person,svg.monochrome .export-background{fill:white}
 svg.monochrome .person rect{stroke:#555}
@@ -324,6 +328,10 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
               title="Follow mothers" disabled>chrMT</button>
     </div>
     <button type="button" id="clear-branch" hidden>Show full tree</button>
+    <div id="fold-actions" hidden>
+      <button type="button" id="fold-branch" aria-controls="tree">Fold branch</button>
+      <button type="button" id="unfold-all" aria-controls="tree" hidden>Unfold all</button>
+    </div>
     <div id="generation-control" hidden>
       <label for="generations">Generations</label>
       <input type="range" id="generations" min="1" max="3" value="3" aria-controls="tree">
@@ -418,6 +426,7 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
     <label hidden title="Line up the ends of branches and spread the extra space across generations."><input type="checkbox" id="align-tips" aria-controls="tree"> Align branch tips</label>
     <label><input type="checkbox" id="oldest-at-bottom" aria-controls="tree"> Oldest at bottom</label>
     <label><input type="checkbox" id="flip-horizontal" aria-controls="tree"> Flip horizontally</label>
+    <label hidden><input type="checkbox" id="generation-labels" aria-controls="tree" checked> Label generations</label>
     <label><input type="checkbox" id="white-background" aria-controls="tree"> White background</label>
   </div>
   <div id="tree-width-control" hidden>
@@ -426,6 +435,22 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
            aria-controls="tree" title="Adjust branch spacing without resizing cards.">
     <output id="tree-width-value" for="tree-width">100%</output>
   </div>
+  <details id="reading-options">
+    <summary>Reading and spacing</summary>
+    <div class="reading-switches">
+      <label><input id="trace-path" type="checkbox" checked> Trace to reference</label>
+      <label data-full><input id="auto-detail" type="checkbox"> Adapt detail to zoom</label>
+      <label><input id="show-minimap" type="checkbox" checked> Navigation map</label>
+    </div>
+    <div class="reading-sizes">
+      <label>Card width<input id="card-width" type="number" min="120" max="480" placeholder="Auto"></label>
+      <label>Extra horizontal space<input id="horizontal-gap" type="number" min="0" max="160" value="0"></label>
+      <label>Extra vertical space<input id="vertical-gap" type="number" min="0" max="160" value="0"></label>
+      <label>Text size (%)<input id="text-size" type="number" min="80" max="160" value="100"></label>
+      <label data-full>Photos per card<input id="max-photos" type="number" min="0" max="3" value="3"></label>
+    </div>
+    <button type="button" id="reset-reading">Reset reading options</button>
+  </details>
   <p class="legend">✳ Birth　 † Death　 ≈ Approximate date</p>
   <p class="legend" id="pedigree-legend" hidden>□ Male　 ○ Female　 ◇ Other or unknown</p>
 </div>
@@ -434,6 +459,7 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
     <label class="view-choice">Layout
       <select id="tree-layout" aria-controls="tree">
         <option value="standard" selected>Standard</option>
+        <option value="generations">Generations</option>
         <option value="pedigree">Pedigree</option>
         <option value="wildwood" title="Spread branches toward younger relatives using birth years when available.">Wildwood tree</option>
       </select>
@@ -545,6 +571,7 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
 <p id="svg-status" role="status" hidden></p>
 <p class="legend" id="recent-legend" hidden>Dashed borders mark deceased ancestors who connect recent relatives.</p>
 <div id="tree" class="viewport" tabindex="0" aria-label="Scrollable family tree"><div class="stage"></div></div>
+<div id="tree-overview" hidden><canvas width="360" height="224" aria-label="Navigation map"></canvas><span></span></div>
 <div id="tree-scroll" class="tree-scroll" hidden>
   <label class="visually-hidden" for="tree-scroll-position">Horizontal scroll</label>
   <input id="tree-scroll-position" type="range" min="0" value="0" aria-controls="tree">
@@ -830,6 +857,7 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
           <option value="groups">Tree by family (one page)</option>
         </optgroup>
         <optgroup label="Reference documents">
+          <option value="branches">Tree by branch (multiple pages)</option>
           <option value="families">One page per family</option>
           <option value="book" data-full>Book of biographies</option>
         </optgroup>

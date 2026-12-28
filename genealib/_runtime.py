@@ -9,7 +9,7 @@ SCRIPTS = BASE / "scripts"
 VENDOR = SCRIPTS / "vendor"
 MODULES = ("language_es", "language_ca", "language_ru", "language_el", "language", "gedcom_merge",
            "gedcom", "gedcom_matches", "tree_search", "kinship_es_ca", "kinship_ru", "kinship_el",
-           "tree_kinship", "map_places", "map_atlas", "map_core", "lineage", "tree_selection", "tree_batch", "map_batch")
+           "tree_kinship", "map_places", "map_atlas", "map_core", "lineage", "tree_navigation", "tree_selection", "tree_batch", "map_batch")
 
 # MiniRacer has no DOM. The atlas decodes short UTF-8 strings. The PDF library
 # accepts raw font bytes, so the browser's base64 helpers are never needed.

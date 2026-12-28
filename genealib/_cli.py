@@ -77,13 +77,17 @@ def _tree(args):
         raise ValueError("Choose an HTML output with --selection-only.")
     options = dict(filtered=args.filtered, anonymize=args.anonymize, search=args.search,
                    search_scope=args.search_scope, **_selection(args))
+    options.update(collapse=args.collapse, highlight=args.highlight)
     if args.command == "tree" and (args.data or not args.output):
         _json(args.data, tree_data(args.files, find=args.find, **options))
         if not args.output:
             return
     options.update(layout=args.layout, view=args.view, width=args.width, font=args.font, selection_only=args.selection_only,
                    content=args.content, media=args.media, appendix=args.appendix, appendix_images=args.appendix_images,
-                   portraits=args.portraits, arms=args.arms,
+                   portraits=args.portraits, arms=args.arms, generation_labels=args.generation_labels,
+                   auto_detail=args.auto_detail, minimap=args.minimap, card_width=args.card_width,
+                   horizontal_gap=args.horizontal_gap, vertical_gap=args.vertical_gap,
+                   text_size=args.text_size, max_photos=args.max_photos,
                    compact=args.compact, rounded=args.rounded, diagonal=args.diagonal,
                    junction_dots=args.junction_dots, align_tips=args.align_tips,
                    oldest_at_bottom=args.oldest_at_bottom, mirror=args.mirror,
@@ -152,6 +156,19 @@ def _display(command):
     command.add_argument("--media", type=Path, help="Include local images and documents referenced under this directory.")
     command.add_argument("--selection-only", action="store_true", help="Only embed people on the diagram in HTML.")
     group = command.add_argument_group("display and export")
+    group.add_argument("--collapse", metavar="PERSON", action="append", default=[],
+                       help="Fold relatives exclusively beyond this card. Repeat to fold more branches.")
+    group.add_argument("--highlight", metavar="PERSON", help="Trace the path from the focus or first comparison person.")
+    group.add_argument("--auto-detail", action="store_true", help="Simplify cards when zooming out in HTML.")
+    group.add_argument("--minimap", action=argparse.BooleanOptionalAction, default=True,
+                       help="Show a navigation map when the HTML diagram overflows.")
+    group.add_argument("--generation-labels", action=argparse.BooleanOptionalAction, default=True,
+                       help="Include row labels in the generations layout.")
+    group.add_argument("--card-width", type=int, default=0, help="Preferred card width in pixels, 120–480 or 0 for auto.")
+    group.add_argument("--horizontal-gap", type=int, default=0, help="Extra horizontal space, 0–160 pixels.")
+    group.add_argument("--vertical-gap", type=int, default=0, help="Extra vertical space, 0–160 pixels.")
+    group.add_argument("--text-size", type=int, default=100, help="Card text scale, 80–160 percent.")
+    group.add_argument("--max-photos", type=int, default=3, help="Portraits per card, 0–3.")
     group.add_argument("--layout", choices=LAYOUTS, default="standard")
     group.add_argument("--view", choices=VIEWS, default="detailed")
     group.add_argument("--font", choices=FONTS, default="default")

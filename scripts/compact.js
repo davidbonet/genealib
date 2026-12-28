@@ -102,7 +102,7 @@ function compactTree(people, edges, cards, partners, familyCards, padding, optio
   const rank = comparisonRanks(people, edges, partners);
   // A single-root tree can use the contour and folding algorithms unchanged.
   // For a network, plan whole households and route the shared branches once.
-  if (!options.ancestry && edges.every(([a,b,n]) => (n === 0 || n === 1) && rank.get(b) === rank.get(a)+n)) {
+  if (!options.ancestry && !options.horizontalGap && !options.verticalGap && edges.every(([a,b,n]) => (n === 0 || n === 1) && rank.get(b) === rank.get(a)+n)) {
     const tree = packSingleTree(edges, cards, rank, partners, familyCards, padding, options);
     if (tree) return tree;
   }
@@ -673,7 +673,7 @@ function alignCompactRows(rows, routes, width) {
 // Work back from the final child positions, after wrapping and horizontal
 // spacing. Keep a household together and move its connecting point over
 // the children. When two unions share a person, favor the sibling fork.
-function centerFamilyRows(rows, routes, position, cards, familyCards, left, right, {pedigree, wildwood, spacing = 1}) {
+function centerFamilyRows(rows, routes, position, cards, familyCards, left, right, {pedigree, wildwood, spacing = 1, horizontalGap = 0}) {
   const outgoing = new Map();
   for (const route of routes) {
     const id = route.parents[0];
@@ -684,7 +684,7 @@ function centerFamilyRows(rows, routes, position, cards, familyCards, left, righ
   const half = id => cards.get(id).width/2;
   for (let i=rows.length-1; i>=0; i--) {
     const row = rows[i];
-    const gap = pedigree ? 8 : 64*spacing;
+    const gap = pedigree ? 8 : 64*spacing + horizontalGap;
     const slots = row.map(block => {
       const ids = [...block.offsets.keys()];
       const lo = Math.min(...ids.map(id => x(id)-half(id)));
@@ -801,7 +801,7 @@ function planFamilyColumn(panel, cards, partners, familyCards, padding, options,
   const byYear = shared || wildwood;
   const adjustable = Boolean((compact || wildwood || options.ancestry) && people.size > 1);
   const treeWidth = adjustable ? options.treeWidth ?? 100 : 100;
-  const gap = compact ? 18 : 64*(options.spacing ?? 1);
+  const gap = (options.horizontalGap || 0) + (compact ? 18 : 64*(options.spacing ?? 1));
   const families = comparisonFamilies(edges,cards,initial,true,options.parentGroups,partners);
   const plan = placeComparisonCards(edges,cards,initial,partners,families,padding,familyCards,compact,options);
   const groups = networkHouseholds(edges,initial,partners,plan,gap,families.routes);
@@ -825,7 +825,7 @@ function planFamilyColumn(panel, cards, partners, familyCards, padding, options,
     for (const [decade,band] of ordered) {
       const layers = [];
       // Keep each ancestor generation intact. Descendants can still wrap.
-      const canWrap = !options.ancestry || decade > options.ancestry.level;
+      const canWrap = !options.generations && (!options.ancestry || decade > options.ancestry.level);
       let row;
       for (const [index,group] of band.entries()) {
         const wrap = canWrap && row && row.width + gap + group.width > limit &&
@@ -916,10 +916,10 @@ function fitFamilyColumn(rows, limit, gap) {
 
 function packFamilyColumns(panels, cards, partners, familyCards, padding, options) {
   const {compact,wildwood,birthYears,spacing = 1} = options;
-  const gap = compact ? 18 : 64*spacing;
+  const gap = (options.horizontalGap || 0) + (compact ? 18 : 64*spacing);
   // A wholly undated family has no calendar anchor. Keep its own row order.
   const dated = new Set();
-  if (panels.length > 1 && birthYears?.size) {
+  if (!options.generations && panels.length > 1 && birthYears?.size) {
     for (const panel of panels) {
       if ([...panel.people].some(id => birthYears.has(id))) dated.add(panel);
     }
@@ -970,7 +970,7 @@ function packFamilyColumns(panels, cards, partners, familyCards, padding, option
   }
   const branches = comparisonFamilies(links,sizes,rank,false,options.parentGroups);
   const routed = routeComparisonLinks(links,sizes,position,rank,partners,
-    {width:width+2*padding, padding, min:0, max, compact, wildwood, offsets, ancestry:options.ancestry, spacing},
+    {width:width+2*padding, padding, min:0, max, compact, wildwood, offsets, ancestry:options.ancestry, spacing, verticalGap:options.verticalGap},
     branches, familyCards);
   for (const id of relays) position.delete(id);
   return {...routed,position,adjustable:columns.some(column => column.adjustable)};

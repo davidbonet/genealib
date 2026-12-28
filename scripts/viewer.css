@@ -949,3 +949,32 @@ main.touring{--control-height:2.75rem;--inset:clamp(.85rem,1.6vw,1.5rem);display
   .tour-buttons button{min-width:min-content;padding-inline:clamp(.35rem,2vw,.6rem)}
   #tour-switch{display:block}
 }
+
+#fold-actions{display:flex;gap:.45rem;grid-column:span 2;flex-wrap:wrap}
+#tree-controls #fold-actions button{flex:0 1 auto}
+#reading-options{font-size:.86rem;min-width:0;grid-column:1/-1}
+#tree-controls .reading-sizes input{width:5rem;flex:none}
+#tree-controls .reading-sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+#tour-canvas.tour-mapping #tree-overview{display:none}
+#tour-tools .reading-sizes label{min-width:0;max-width:100%}
+#reading-options[open]{flex:1 0 100%;padding-block:6px}
+#reading-options summary{color:#24533e;cursor:pointer;font-weight:600}
+.reading-switches,.reading-sizes{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:.75rem 0}
+.reading-sizes label,.reading-switches label{display:flex;align-items:center;gap:.4rem}
+.reading-sizes label{justify-content:space-between;flex:1 0 min(100%,13rem);max-width:17rem}
+.reading-sizes input{width:5rem;min-width:0;font:inherit;border-radius:.4rem;border:1px solid #a9b9ae;padding:.4rem}
+#tree-overview{position:relative;height:0;flex:none;z-index:2;pointer-events:none}
+#tree-overview canvas{position:absolute;bottom:14px;right:16px;width:min(180px,25vw);height:auto;
+  background:#fffffaf2;outline:1px solid #a4b9ac;border-radius:5px;box-shadow:0 2px 8px #152e221c;
+  pointer-events:auto;touch-action:none;cursor:crosshair}
+#tree-overview span{position:absolute;box-sizing:border-box;border:2px solid #aa471e;background:#f7ae7025}
+#tree-overview canvas:active{cursor:grabbing}
+#tree .fold-count:is(:hover,:focus-visible){text-decoration:underline}
+#tree .reference-path .person:not([data-connected],[data-word-match]):not(:hover,:focus-within){opacity:.65}
+#tree .reference-path .link[data-connected]:not(.challenged){stroke:#ac471c}
+.zoom-summary,.zoom-years{display:none}
+:is(.zoom-names,.zoom-dates) :is(.card-content,.family,.ancestor-group),.zoom-basic :is(.family,.card-info,.fact,.ancestor-group){display:none}
+:is(.zoom-names,.zoom-dates) .zoom-summary,.zoom-dates .zoom-years,.zoom-basic .zoom-years{display:inline}
+.zoom-basic .zoom-basic-years{display:inline}
+.zoom-names .zoom-years,.zoom-basic-years{display:none}
+@media print{#tree-overview,#reading-options{display:none}}

@@ -40,6 +40,12 @@ Check the names and relationships against your notes. If you spot a mistake, ask
 </details>
 
 ```{include} ../../../README.md
+:start-after: <!-- branch-reading -->
+:end-before: <!-- /branch-reading -->
+:relative-images:
+```
+
+```{include} ../../../README.md
 :start-after: <!-- family-research -->
 :end-before: <!-- /family-research -->
 :relative-images:

@@ -9,6 +9,7 @@ Start here when asked to inspect a GEDCOM, reproduce a viewer selection or prepa
 | “Check these files.” | `genealib.validate(files)` | Counts or the validation error. Check each file separately to isolate a failure. |
 | “Find a person or document.” | `tree_data(source, find=...)` for names, `search=...` for facts and text | Minimum relevant fields from the matching records |
 | “How are these two people related?” | Resolve each person, then `tree_data(source, compare=(a, b))` | `comparison.description` and any other recorded relationships, in the requested direction |
+| “Simplify this large branch.” | Check `collapse` and `highlight` with `tree_data` | [Aligned generations and linked branch pages](user_guide/trees.md#read-a-large-branch) |
 | “Draw this branch.” | `tree_data(source, **selection)` | `export_tree(source, output, **selection)` |
 | “Make a shareable graphic.” | Resolve the pair or branch with `tree_data` | [`export_graphic`](api.md#export-graphic) to PNG, SVG or PDF. Use a separate JSON draft for later editing. Review custom text, masks and scans. |
 | “Plot places.” | `map_data(source, **filters)` | `export_map(source, output, **filters)` if the format can represent the result |

@@ -22,6 +22,7 @@ include scripts/map_places.js
 include scripts/map_atlas.js
 include scripts/map_core.js
 include scripts/lineage.js
+include scripts/tree_navigation.js
 include scripts/tree_selection.js
 include scripts/tree_batch.js
 include scripts/map_batch.js

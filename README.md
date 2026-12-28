@@ -66,7 +66,7 @@ Download the viewer if you want to open it later without internet access. Your f
 | [![Queen Victoria and her family in three combined royal trees](docs/screenshots/combined-royals.webp) **Explore a tree of 1,216 people**](#combine-three-royal-trees) | [![Felipe VI with his parents and grandparents](docs/screenshots/felipe-ancestors.webp) **Focus on one branch**](#show-just-the-parents-and-grandparents) | [![Five paths from Queen Victoria to Felipe VI and Charles III](docs/screenshots/victoria-paths.webp) **See how two people are related**](#follow-five-paths-from-queen-victoria) |
 | :---: | :---: | :---: |
 | [![Three relatives highlighted by a search for Mercer](docs/screenshots/bellmere-surname.en.webp) **Search by surname or keyword**](#search-the-whole-tree-for-a-surname-or-keyword) | [![Bobby Shriver’s paternal and maternal lines](docs/screenshots/shriver-branches.webp) **Trace Y and mitochondrial lines**](#trace-the-y-chromosome-and-mitochondrial-dna) | [![Births and deaths in the Spanish royal family in the 18th century](docs/screenshots/spanish-monarchy-map.webp) **Map your family history**](#map-the-spanish-monarchy) |
-| [![John’s biography with Magna Carta and his Great Seal](docs/screenshots/john-biography.en.webp) **Explore biographies and documents**](#explore-documents-in-biographies-and-marriages) | [![Leo Bellmere and his relatives as pedigree symbols](docs/screenshots/bellmere-pedigree.webp) **See one tree in three layouts**](#see-one-tree-in-three-layouts) | [![A print preview of 27 people grouped by family](docs/screenshots/kennedy-print.en.webp) **Export a branch to PDF**](#print-on-a4-or-a3) |
+| [![John’s biography with Magna Carta and his Great Seal](docs/screenshots/john-biography.en.webp) **Explore biographies and documents**](#explore-documents-in-biographies-and-marriages) | [![Leo Bellmere and his relatives as pedigree symbols](docs/screenshots/bellmere-pedigree.webp) **See one tree in four layouts**](#see-one-tree-in-four-layouts) | [![A print preview of 27 people grouped by family](docs/screenshots/kennedy-print.en.webp) **Export a branch to PDF**](#print-on-a4-or-a3) |
 
 ## Start your family tree
 
@@ -542,13 +542,13 @@ Trees and diagram exports show each person once, with solid lines to both birth 
 
 In the private tree, a **red dashed line** marks uncertain parentage. To record it, add `2 STAT CHALLENGED` under the child’s `1 FAMC` link. When only one sibling has uncertain parentage, only the branch to that child is dashed. These links appear in diagrams and stay out of relationship comparisons and DNA estimates. `STAT DISPROVEN` links remain hidden.
 
-When separate records identify a child's birth parents without a recorded partnership, their lines meet below the parents. One centered line leads to the child or to a bar shared by siblings. This works in all three layouts, whether the records come from one file or several. The original family records stay separate.
+When separate records identify a child's birth parents without a recorded partnership, their lines meet below the parents. One centered line leads to the child or to a bar shared by siblings. This works in all four layouts, whether the records come from one file or several. The original family records stay separate.
 
 An explicit birth and an explicit adoption for the same parent and child trigger a **Conflicting parentage** warning. The link stays visible in the tree and is excluded from genetic estimates. A missing pedigree in another file does not contradict an adoption.
 
-Click a card or a pedigree symbol to highlight the person’s visible parents, partners, children and connecting lines. The rest of the tree fades. Click empty space or press **Esc** to clear the highlight. This works in all three layouts, even with **Kinship colors** off.
+Without a reference, click a card or a pedigree symbol to highlight the person’s visible parents, partners, children and connecting lines. The rest of the tree fades. Click empty space or press **Esc** to clear the highlight. This works in all four layouts, even with **Kinship colors** off.
 
-### See one tree in three layouts
+### See one tree in four layouts
 
 In the [Bellmere family](https://genealib.com/en/?demo=sample), select **Leo Bellmere** and click **Show branch**. Choose **Basic** and follow Leo and his cousin Ruth as you switch layouts.
 
@@ -556,7 +556,11 @@ In the [Bellmere family](https://genealib.com/en/?demo=sample), select **Leo Bel
 | :---: | :---: | :---: |
 | ![Standard](docs/screenshots/bellmere-standard.webp) | ![Pedigree](docs/screenshots/bellmere-pedigree.webp) | ![Wildwood tree](docs/screenshots/bellmere-wildwood.webp) |
 
-Choose **Standard**, **Pedigree** or **Wildwood tree** under **Layout**. In all three layouts, **Oldest at bottom** puts earlier generations below their descendants, so branches grow upward.
+In **Generations**, Leo and Ruth share a row. Look up one row for their parents and another for the grandparents they share.
+
+![The Bellmere family with one labeled row per generation](docs/screenshots/bellmere-generations.webp)
+
+Choose **Standard**, **Generations**, **Pedigree** or **Wildwood tree** under **Layout**. In all four layouts, **Oldest at bottom** puts earlier generations below their descendants, so branches grow upward.
 
 Use **Flip horizontally** to swap the left and right sides of the whole tree while keeping text and photos upright. You can combine it with **Oldest at bottom**. SVG and PDF diagrams use the same orientation.
 
@@ -576,11 +580,11 @@ Within each decade, later birth years sit farther from the root. Crowded decades
 
 When unrelated families have birth dates, Standard and Wildwood place them side by side and align their birth decades across the canvas. If a crowded decade wraps in one family, the others follow the same row breaks. Households with the same birth year stay level, even if the canvas needs to widen. A family without any birth dates keeps its own generation order. Pedigree always uses family links to place generations.
 
-All three layouts support multiple marriages and branches that reconnect. Each partner pair has its own line, with extra lines routed below the row when partners cannot sit side by side. When a branch spans several rows, it passes between the intervening households.
+All four layouts support multiple marriages and branches that reconnect. Each partner pair has its own line, with extra lines routed below the row when partners cannot sit side by side. When a branch spans several rows, it passes between the intervening households.
 
 Turn on **Junction dots** to mark where branches join. Dots start off unless you open Greek Mythology on its own. PDF and SVG diagrams follow this setting.
 
-Turn on **White background** beside **Font** for a plain white tree without the dotted grid. It keeps kinship colors and applies to all three layouts, SVG exports and PDF diagrams.
+Turn on **White background** beside **Font** for a plain white tree without the dotted grid. It keeps kinship colors and applies to all four layouts, SVG exports and PDF diagrams.
 
 Drag **Tree width** from 60% to 500% where available. To put one person at the bottom, choose **Ancestors** and set **Generations** to **All**. In **Standard** and **Pedigree**, independent branches spread out so each child sits directly below the line joining their parents. Shared ancestors can require bends. At 100% Genealib chooses the spacing automatically. In **Standard** with **Compact layout** on, Genealib tries the narrow layout first. If that would force many branches to run side by side between rows, it gives the crowded part of the tree more width. Moving right spreads out the branches. Moving left brings them closer together until the labels and connections need the remaining space. SVG and PDF diagrams use the selected width, layout and orientation.
 
@@ -733,11 +737,24 @@ The imported pins last until you close the tree or clear them. Keep the complete
 
 For a separate GEDCOM with coordinates included, **Full tree (GEDCOM)** offers a different prompt to use with your own file. Check the entire file for private information before sharing it. Review the returned copy and open it as a new tree.
 
+<!-- branch-reading -->
+### Read a large branch
+
+In the [Kennedy family](https://genealib.com/en/?demo=kennedy), choose **John F. Kennedy**, **Ancestors**, then **Generations** under Layout. Each row represents a generation. Turn off **Label generations** if you prefer just the cards.
+
+Select John Francis Fitzgerald to see one shortest path back to JFK. Click the background to clear it. **Fold branch** hides relatives reached only through this card. Click its **+** count to unfold it. A shared ancestor visible through another path stays on screen. Use **Compare two people** for all paths.
+
+Open **Reading and spacing** for wider cards, extra space between cards or rows, larger text and fewer portraits. With **Adapt detail to zoom**, zoom out to reduce cards to names, then back in for dates, portraits and the chosen detail. Drag the **Navigation map** to pan. Turn off **Trace to reference** to highlight immediate relatives.
+
+For a multi-page tree choose **Print PDF → Tree by branch (multiple pages)**. Start with the direct line and close family, then follow the page links and the branch index. A3 fits larger groups than A4. Folding is reversible in a normal HTML tree. Use a selection-only export to omit hidden records.
+
+<!-- /branch-reading -->
+
 ### Print on A4 or A3
 
 In the [Kennedy family](https://genealib.com/en/?demo=kennedy), select **John F. Kennedy** and choose **Ancestors**. Set **Generations** to **4**. In **Print PDF**, choose **Tree by family (one page)**, select **A4** and include birth and death years. The preview shows all 27 people on one sheet. [View screenshot](docs/screenshots/kennedy-print.en.webp).
 
-**Print PDF** opens with **Current diagram** selected. The current diagram fits on one sheet in all three layouts.
+**Print PDF** opens with **Current diagram** selected. The current diagram fits on one sheet in all four layouts.
 
 - **Current diagram** fits the entire drawing, including its legend, on one sheet. Genealib chooses portrait or landscape automatically. For small type, try **Tree by family**, A3 or a smaller branch.
 - **Tree by family** groups parents, partners and children in numbered blocks. Each block stays in one column. An arrow beside a name gives the number of another family that includes that person. The preview shows the page and name size. You can add years of birth and death when available.

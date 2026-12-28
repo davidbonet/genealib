@@ -14,13 +14,50 @@ In the viewer, choose **Save as → PNG (350 dpi)** to save the entire diagram a
 
 Use `view` to launch a saved HTML page. For an unattended run, use `export_tree` or `view(..., open_browser=False)`. [Installation](../installation.md) covers renderer discovery.
 
+## Read a large branch
+
+Choose **John F. Kennedy** in the [Kennedy example](https://genealib.com/en/?demo=kennedy), click **Ancestors** and choose **Generations** under **Layout**. The number above the diagram limits how many generations are included. The layout aligns cards in rows. **Label generations** adds a margin relative to the reference person. A row describes a generation, so the parents’ row can also contain aunts and uncles. Where a family crosses generations the diagram must choose one position per person.
+
+1. Select **John Francis Fitzgerald**. The path to JFK stands out. Clicking the background clears it. **Trace to reference** follows one shortest visible path. Switch it off for immediate neighbors or use **Compare two people** to explore all paths.
+2. Choose **Fold branch**. The number on the card counts relatives hidden behind that person. Click the **+** count or choose **Unfold branch** to reopen it. **Unfold all** restores every folded branch. Relatives reachable by another route and the two comparison endpoints stay visible. Folding is a view setting. Normal interactive HTML still contains the hidden records.
+3. Open **Reading and spacing** to change the preferred card width, extra space in either direction, text scale and portrait limit. Long names, relationship labels and photos can require wider cards. Try one photo per card and 220 pixels. **Reset reading options** restores the defaults.
+4. Enable **Adapt detail to zoom**. Zoom out from Detailed to see portraits and kinship with years, then names and years, then names alone. Zooming back in restores the chosen view. Drag the small **Navigation map** in the corner to move around an oversized tree. Turn it off in the same panel.
+5. Choose **Print PDF → Tree by branch (multiple pages)**. The first pages follow the direct line and nearby family when available. Other sheets continue through shared people. Follow the page links or open the branch index at the end. A3 allows larger groups than A4. Each card includes at most one portrait and available years in the full edition. Use **Current diagram** for the exact arrangement of the viewer.
+
+The Kennedy tour includes two hands-on steps for these tools. For a smaller test, fold Martin’s side in the fictional tree and highlight Leo’s mother.
+
+```sh
+genealib tree examples/demo.ged --focus "Leo Bellmere" --collapse "Martin Bellmere" \
+  --highlight "Clara Vale" --layout generations --card-width 220 --auto-detail \
+  --horizontal-gap 20 --vertical-gap 24 --text-size 110 --max-photos 1 -o local/reading.html
+```
+
+```python
+import genealib
+
+source = "examples/demo.ged"
+options = dict(focus="Leo Bellmere", collapse=["Martin Bellmere"], highlight="Clara Vale")
+data = genealib.tree_data(source, **options)
+assert len(data["people"]) == 3
+assert len(data["highlight_path"]) == 2
+genealib.export_tree(source, "local/reading.html", layout="generations", auto_detail=True,
+                     card_width=220, horizontal_gap=20, vertical_gap=24, text_size=110,
+                     max_photos=1, **options)
+genealib.export_tree(source, "local/branches.pdf", focus="Leo Bellmere",
+                     print_mode="branches", paper="a4")
+```
+
 ## Reproduce a viewer setup
 
-Open the [fictional Bellmere family](https://genealib.com/en/?demo=sample), select **Leo Bellmere** and click **Show branch**. Choose **Basic** and switch **Layout** between the three options below. Follow Leo and his cousin Ruth to see how each layout places the same eight people.
+Open the [fictional Bellmere family](https://genealib.com/en/?demo=sample), select **Leo Bellmere** and click **Show branch**. Choose **Basic** and switch **Layout** between the four options below. Follow Leo and his cousin Ruth to see how each layout places the same eight people.
 
 | Standard | Pedigree | Wildwood tree |
 | :---: | :---: | :---: |
 | ![Leo and Ruth in the bottom row of cards](../screenshots/bellmere-standard.webp) | ![Leo and Ruth shown as a square and a circle](../screenshots/bellmere-pedigree.webp) | ![The cousins at the ends of two staggered branches](../screenshots/bellmere-wildwood.webp) |
+
+In **Generations**, Leo and Ruth share a row. Look up one row for their parents and another for the grandparents they share.
+
+![The Bellmere family with one labeled row per generation](../screenshots/bellmere-generations.webp)
 
 This example chooses **Pedigree**, turns on **Diagonal branches** and **Align branch tips**, sets **Tree width** to 65% and saves the diagram as a PDF.
 
@@ -165,6 +202,7 @@ Choose a PDF destination and `paper="a4"` or `"a3"`. A regular PDF export withou
 | --- | --- |
 | `diagram` | Print the selected diagram on the chosen paper. |
 | `groups` | Show a tree grouped by family on a single page. Add `years=True` to include birth and death years. |
+| `branches` | Keep connected generations together on linked sheets and include a branch index. |
 | `families` | Give each family its own page. Choose `tree`, `shown` or `portraits`. Each person has room for one ordinary picture and one shield. |
 | `book` | Collect biographies into a book. Review which records contain notes before printing. |
 

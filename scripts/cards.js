@@ -399,7 +399,7 @@ function pedigreeCard(person, context, font) {
 }
 
 // A shield has its own slot. Attaching arms never displaces a third photograph.
-function cardImages(record, portraits, arms) {
+function cardImages(record, portraits, arms, maximum = 3) {
   if (!portraits && !arms) return [];
   const include = uniqueFigures();
   for (const note of record.notes || []) for (const item of note.media) if (!item.profileOnly) include(item);
@@ -409,7 +409,7 @@ function cardImages(record, portraits, arms) {
     item.role !== 'document' &&
     (item.eventIndex === undefined || record.partners || item.role === 'arms' || item.crop || item.profileOnly) &&
     include(item));
-  const photos = portraits ? available.filter(item => item.role !== 'arms').slice(0,3) : [];
+  const photos = portraits ? available.filter(item => item.role !== 'arms').slice(0,maximum) : [];
   const shield = arms && available.find(item => item.role === 'arms');
   if (shield) photos.push(shield);
   return photos;
@@ -417,9 +417,10 @@ function cardImages(record, portraits, arms) {
 
 function cardFactory(incoming, font, images, biographies) {
   const context = document.createElement('canvas').getContext('2d');
-  const factFont = '12px ' + (font || 'Inter, sans-serif');
+  const scale = (images?.textSize || 100)/100;
+  const factFont = (12*scale)+'px ' + (font || 'Inter, sans-serif');
   function lines(text, name, limit, dateOnly) {
-    context.font = name ? '15px ' + (font || 'Georgia, serif') : factFont;
+    context.font = name ? (15*scale)+'px ' + (font || 'Georgia, serif') : factFont;
     if (name) return treeCardLines(text, context, limit, true).map(row => ({...row, style:'name'}));
     const wrapped = wrapTreeSvgText(text, line => context.measureText(line).width <= limit);
     const approximate = !dateOnly && text.includes('≈');
@@ -443,10 +444,21 @@ function cardFactory(incoming, font, images, biographies) {
     const field = view === 'basic' ? 'basic' : view === 'dates-places' ? 'places' : 'facts';
     let facts = record[field];
     const terms = kinshipCardLabels(labels, context, showAll, font);
-    let limit = Math.max(compact ? (person ? 112 : 88) : 230, ...terms.map(row => row.width));
+    const folded = images?.folded?.get(record.id);
+    if (folded) {
+      const text = '+ '+countLabel(folded, 'person');
+      context.font = '13px '+(font || 'Inter, sans-serif');
+      terms.push({text, width:Math.ceil(context.measureText(text).width)+8, height:24, style:'fold-count'});
+    }
+    for (const row of terms) {
+      row.width = Math.ceil(row.width*scale);
+      row.height = Math.ceil(row.height*scale);
+    }
+    const preferred = person && images?.cardWidth;
+    let limit = Math.max(preferred ? preferred - 26 : compact ? (person ? 112 : 88) : 230, ...terms.map(row => row.width));
     // Aliases and named relationships use “label – name” in every language.
     // Reserve their width before wrapping the person's name and other facts.
-    if (person && facts === record.facts) {
+    if (!preferred && person && facts === record.facts) {
       context.font = factFont;
       for (const fact of facts) {
         if (fact.includes(' – ')) limit = Math.max(limit, Math.ceil(context.measureText(fact).width));
@@ -467,13 +479,13 @@ function cardFactory(incoming, font, images, biographies) {
     const factLimit = terms.length || endpoint ? Math.max(limit, ...rows.map(row => row.width)) : limit;
     rows.push(...terms);
     for (const [i,fact] of facts.entries()) rows.push(...lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]));
-    const photos = view === 'pedigree' ? [] : cardImages(record, images?.portraits ?? detailed, images?.arms ?? detailed);
+    const photos = view === 'pedigree' ? [] : cardImages(record, images?.portraits ?? detailed, images?.arms ?? detailed, images?.maxPhotos);
     const photoHeight = photos.length ? 76 : 0;
     const info = detailed && person && hasBiography(record);
-    const minimum = compact ? (person ? 82 : 32) : (person ? 152 : 70);
+    const minimum = preferred || (compact ? (person ? 82 : 32) : (person ? 152 : 70));
     const width = Math.max(minimum, ...[...ancestors, ...rows].map(row => row.width + (compact ? 16 : 26)),
-      info ? (compact ? 138 : 250) : 0, photos.length * 76);
-    const step = person ? 17 : 15;
+      info ? (preferred || compact ? 138 : 250) : 0, photos.length * 76);
+    const step = Math.ceil((person ? 17 : 15)*scale);
     const inset = compact ? 6 : 10;
     const height = (person ? inset * 2 : 4) + rows.reduce((sum,row) => sum + (row.height || step), 0)
       + photoHeight + (info ? 25 : 0);
@@ -518,6 +530,15 @@ function cardFactory(incoming, font, images, biographies) {
     for (const row of rows) {
       const label = row.style === 'kinship-label' ? kinshipCardRow(row, record.name, width, y)
         : treeSvgElement('text',{class:row.style, y:y+step-4, 'text-anchor':'middle'},row.text);
+      if (row.style === 'fold-count') {
+        label.setAttribute('role','button');
+        label.setAttribute('tabindex',0);
+        label.setAttribute('aria-label',ui('Unfold branch')+' – '+row.text);
+      }
+      if (scale !== 1) {
+        const text = label.localName === 'text' ? label : label.querySelector('text');
+        text.style.fontSize = ((row.style === 'name' ? 15 : 12)*scale)+'px';
+      }
       if (row.dateRange) {
         const [start,end] = row.dateRange;
         label.replaceChildren(row.text.slice(0,start),

@@ -44,6 +44,12 @@ Genealib читает семейные древа в формате **GEDCOM** (
 </details>
 
 ```{include} ../../README.ru.md
+:start-after: <!-- branch-reading -->
+:end-before: <!-- /branch-reading -->
+:relative-images:
+```
+
+```{include} ../../README.ru.md
 :start-after: <!-- family-research -->
 :end-before: <!-- /family-research -->
 :relative-images:

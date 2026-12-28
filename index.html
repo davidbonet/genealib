@@ -80,6 +80,10 @@ svg:not(.monochrome) .person.pedigree:is(.kinship-reference,[data-kinship]) > re
 .tree-font .name,.tree-font .family-question,.tree-font .card-info{font-family:inherit}
 .pedigree .name{font-size:17px}
 .approximate{fill:#923e2d}
+.fold-count{fill:#1c6347;font-weight:600;cursor:pointer;font-size:12px}
+.generation-caption{fill:#456653;font:600 14px sans-serif}
+.tree-dim{opacity:.24}
+.link.tree-path:not(.challenged){stroke:#aa471e;stroke-width:3.5}
 svg.monochrome .link:not(.challenged){stroke:#555}
 svg.white-background .person,svg.monochrome .person,svg.monochrome .export-background{fill:white}
 svg.monochrome .person rect{stroke:#555}
@@ -1039,6 +1043,35 @@ main.touring{--control-height:2.75rem;--inset:clamp(.85rem,1.6vw,1.5rem);display
   #tour-switch{display:block}
 }
 
+#fold-actions{display:flex;gap:.45rem;grid-column:span 2;flex-wrap:wrap}
+#tree-controls #fold-actions button{flex:0 1 auto}
+#reading-options{font-size:.86rem;min-width:0;grid-column:1/-1}
+#tree-controls .reading-sizes input{width:5rem;flex:none}
+#tree-controls .reading-sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+#tour-canvas.tour-mapping #tree-overview{display:none}
+#tour-tools .reading-sizes label{min-width:0;max-width:100%}
+#reading-options[open]{flex:1 0 100%;padding-block:6px}
+#reading-options summary{color:#24533e;cursor:pointer;font-weight:600}
+.reading-switches,.reading-sizes{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1.2rem;margin:.75rem 0}
+.reading-sizes label,.reading-switches label{display:flex;align-items:center;gap:.4rem}
+.reading-sizes label{justify-content:space-between;flex:1 0 min(100%,13rem);max-width:17rem}
+.reading-sizes input{width:5rem;min-width:0;font:inherit;border-radius:.4rem;border:1px solid #a9b9ae;padding:.4rem}
+#tree-overview{position:relative;height:0;flex:none;z-index:2;pointer-events:none}
+#tree-overview canvas{position:absolute;bottom:14px;right:16px;width:min(180px,25vw);height:auto;
+  background:#fffffaf2;outline:1px solid #a4b9ac;border-radius:5px;box-shadow:0 2px 8px #152e221c;
+  pointer-events:auto;touch-action:none;cursor:crosshair}
+#tree-overview span{position:absolute;box-sizing:border-box;border:2px solid #aa471e;background:#f7ae7025}
+#tree-overview canvas:active{cursor:grabbing}
+#tree .fold-count:is(:hover,:focus-visible){text-decoration:underline}
+#tree .reference-path .person:not([data-connected],[data-word-match]):not(:hover,:focus-within){opacity:.65}
+#tree .reference-path .link[data-connected]:not(.challenged){stroke:#ac471c}
+.zoom-summary,.zoom-years{display:none}
+:is(.zoom-names,.zoom-dates) :is(.card-content,.family,.ancestor-group),.zoom-basic :is(.family,.card-info,.fact,.ancestor-group){display:none}
+:is(.zoom-names,.zoom-dates) .zoom-summary,.zoom-dates .zoom-years,.zoom-basic .zoom-years{display:inline}
+.zoom-basic .zoom-basic-years{display:inline}
+.zoom-names .zoom-years,.zoom-basic-years{display:none}
+@media print{#tree-overview,#reading-options{display:none}}
+
 </style>
 </head>
 <body>
@@ -1981,6 +2014,10 @@ For more information on this, and how to apply and follow the GNU AGPL, see
               title="Follow mothers" disabled>chrMT</button>
     </div>
     <button type="button" id="clear-branch" hidden>Show full tree</button>
+    <div id="fold-actions" hidden>
+      <button type="button" id="fold-branch" aria-controls="tree">Fold branch</button>
+      <button type="button" id="unfold-all" aria-controls="tree" hidden>Unfold all</button>
+    </div>
     <div id="generation-control" hidden>
       <label for="generations">Generations</label>
       <input type="range" id="generations" min="1" max="3" value="3" aria-controls="tree">
@@ -2075,6 +2112,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
     <label hidden title="Line up the ends of branches and spread the extra space across generations."><input type="checkbox" id="align-tips" aria-controls="tree"> Align branch tips</label>
     <label><input type="checkbox" id="oldest-at-bottom" aria-controls="tree"> Oldest at bottom</label>
     <label><input type="checkbox" id="flip-horizontal" aria-controls="tree"> Flip horizontally</label>
+    <label hidden><input type="checkbox" id="generation-labels" aria-controls="tree" checked> Label generations</label>
     <label><input type="checkbox" id="white-background" aria-controls="tree"> White background</label>
   </div>
   <div id="tree-width-control" hidden>
@@ -2083,6 +2121,22 @@ For more information on this, and how to apply and follow the GNU AGPL, see
            aria-controls="tree" title="Adjust branch spacing without resizing cards.">
     <output id="tree-width-value" for="tree-width">100%</output>
   </div>
+  <details id="reading-options">
+    <summary>Reading and spacing</summary>
+    <div class="reading-switches">
+      <label><input id="trace-path" type="checkbox" checked> Trace to reference</label>
+      <label data-full><input id="auto-detail" type="checkbox"> Adapt detail to zoom</label>
+      <label><input id="show-minimap" type="checkbox" checked> Navigation map</label>
+    </div>
+    <div class="reading-sizes">
+      <label>Card width<input id="card-width" type="number" min="120" max="480" placeholder="Auto"></label>
+      <label>Extra horizontal space<input id="horizontal-gap" type="number" min="0" max="160" value="0"></label>
+      <label>Extra vertical space<input id="vertical-gap" type="number" min="0" max="160" value="0"></label>
+      <label>Text size (%)<input id="text-size" type="number" min="80" max="160" value="100"></label>
+      <label data-full>Photos per card<input id="max-photos" type="number" min="0" max="3" value="3"></label>
+    </div>
+    <button type="button" id="reset-reading">Reset reading options</button>
+  </details>
   <p class="legend">✳ Birth　 † Death　 ≈ Approximate date</p>
   <p class="legend" id="pedigree-legend" hidden>□ Male　 ○ Female　 ◇ Other or unknown</p>
 </div>
@@ -2091,6 +2145,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
     <label class="view-choice">Layout
       <select id="tree-layout" aria-controls="tree">
         <option value="standard" selected>Standard</option>
+        <option value="generations">Generations</option>
         <option value="pedigree">Pedigree</option>
         <option value="wildwood" title="Spread branches toward younger relatives using birth years when available.">Wildwood tree</option>
       </select>
@@ -2202,6 +2257,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
 <p id="svg-status" role="status" hidden></p>
 <p class="legend" id="recent-legend" hidden>Dashed borders mark deceased ancestors who connect recent relatives.</p>
 <div id="tree" class="viewport" tabindex="0" aria-label="Scrollable family tree"><div class="stage"></div></div>
+<div id="tree-overview" hidden><canvas width="360" height="224" aria-label="Navigation map"></canvas><span></span></div>
 <div id="tree-scroll" class="tree-scroll" hidden>
   <label class="visually-hidden" for="tree-scroll-position">Horizontal scroll</label>
   <input id="tree-scroll-position" type="range" min="0" value="0" aria-controls="tree">
@@ -2487,6 +2543,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
           <option value="groups">Tree by family (one page)</option>
         </optgroup>
         <optgroup label="Reference documents">
+          <option value="branches">Tree by branch (multiple pages)</option>
           <option value="families">One page per family</option>
           <option value="book" data-full>Book of biographies</option>
         </optgroup>
@@ -3050,7 +3107,9 @@ const kennedyLessons = {
     line: ["Start with the direct line", "Searching the full tree opens this view. Here you can see RFK Jr.’s ancestors, descendants and siblings.", "Try +1, then +2, then +3. Each adds another layer of relatives. Watch the count above the tree."],
     wider: ["Who else is connected?", "Here’s RFK Jr. with three extra layers. In the full viewer, use Line scope to choose how many layers to include.", "Turn off Show partners. Turn it back on, then choose Direct line to see how much of the tree you can hide."],
     generations: ["Go back in time", "We’re back with JFK. Above him are his parents and grandparents. You decide how many generations to show.", "Move the Generations slider. Then choose Descendants to see his children and their families."],
-    compact: ["Give the branches room", "Let’s keep the same people for three different layouts. The standard layout packs the branches close together when Compact layout is on.", "Turn Compact layout off and back on. Try moving Tree width to spread the branches apart."],
+    compact: ["Give the branches room", "Let’s keep the same people for different layouts. The standard layout packs the branches close together when Compact layout is on.", "Turn Compact layout off and back on. Try moving Tree width to spread the branches apart."],
+    explore: ["Read one branch at a time", "Each generation has its own row. Click a grandparent to trace the path to JFK. Fold that branch to hide only the relatives beyond the card.", "Click the + count to reopen it. In Reading and spacing, try wider cards or a single photo. Zoom in and drag the navigation map."],
+    branchBook: ["Print a tree by branch", "The first pages show the direct line and close family. Other branches follow, with shared cards to help you find your place.", "Open Print PDF, select Tree by branch (multiple pages) and try A4 or A3. Follow the branch index links in the PDF."],
     wildwood: ["Wildwood", "Birth years help position each person when dates are available.", "Try flipping the tree horizontally. You can switch back to Standard in the Layout menu."],
     pedigree: ["Read a pedigree", "Squares represent men and circles represent women. A diamond means other or unknown. It’s a way to fit many generations on one page.", "Select any symbol to open that person’s profile. Try turning off diagonal branches or putting the oldest generation at the bottom."],
     nephew: ["Compare two people", "The first person is your point of reference. JFK’s brother Robert is RFK Jr.’s father, so the answer above the tree is nephew.", "Choose Swap people. How does the relationship above the tree change?"],
@@ -3072,7 +3131,9 @@ const kennedyLessons = {
     line: ["Empieza por la línea directa", "Al buscar a alguien en el árbol completo, se abre esta vista. Aquí ves a los antepasados, los descendientes y los hermanos de RFK Jr.", "Prueba +1, luego +2 y después +3. Cada paso añade un grado más de parentesco. Fíjate en el número de personas que aparece encima del árbol."],
     wider: ["¿Quién más forma parte de la familia?", "Aquí tienes a RFK Jr. con tres grados más de parentesco. En el menú de la línea directa puedes añadir todavía más.", "Desmarca Mostrar parejas. Vuelve a marcarlo y elige Línea directa para ver cuánto se reduce el árbol."],
     generations: ["Viaja al pasado", "Volvemos a JFK. Encima de él están sus padres y sus abuelos. Tú decides cuántas generaciones quieres ver.", "Mueve el control de Generaciones. Después pulsa Descendientes para ver a sus hijos y sus familias."],
-    compact: ["Separa las ramas", "Vamos a ver a las mismas personas de tres maneras distintas. En la distribución estándar, la vista compacta acerca las ramas entre sí.", "Desmarca Vista compacta y vuelve a marcarla. Prueba a separar las ramas con el control Ancho del árbol."],
+    compact: ["Separa las ramas", "Vamos a ver a las mismas personas de distintas maneras. En la distribución estándar, la vista compacta acerca las ramas entre sí.", "Desmarca Vista compacta y vuelve a marcarla. Prueba a separar las ramas con el control Ancho del árbol."],
+    explore: ["Lee el árbol rama a rama", "Cada generación ocupa una fila. Pulsa en un abuelo para resaltar el camino hasta JFK. Pliega la rama para ocultar los parientes que solo se conectan a través de esa tarjeta.", "Pulsa el recuento con el signo + para abrirla. En Lectura y espaciado, prueba tarjetas más anchas o una sola foto. Acerca la vista y arrastra el minimapa."],
+    branchBook: ["Imprime el árbol por ramas", "Las primeras páginas muestran la línea directa y la familia cercana. Las ramas siguientes repiten las personas que las conectan.", "Abre Imprimir en PDF, elige Árbol por ramas (varias páginas) y prueba A4 o A3. Sigue los enlaces del índice del PDF."],
     wildwood: ["Wildwood", "Si se conocen los años de nacimiento, Genealib los usa para situar a cada persona.", "Prueba a invertir el árbol de izquierda a derecha. Puedes volver a Estándar en el menú Distribución."],
     pedigree: ["Un árbol con símbolos", "Los cuadrados representan a los hombres y los círculos a las mujeres. El rombo indica otro sexo o que se desconoce. Así caben muchas generaciones en una página.", "Pulsa un símbolo para ver a quién representa. Prueba a desactivar las ramas diagonales o a poner a los antepasados abajo."],
     nephew: ["Compara dos personas", "Al comparar dos personas ves qué parentesco tiene la segunda con la primera. Robert, el hermano de JFK, es el padre de RFK Jr. Por eso RFK Jr. es sobrino de JFK.", "Pulsa Intercambiar personas. ¿Cómo cambia el parentesco que aparece encima del árbol?"],
@@ -3094,7 +3155,9 @@ const kennedyLessons = {
     line: ["Comença per la línia directa", "Quan busques algú a l’arbre sencer, s’obre aquesta vista. Aquí veus els avantpassats, els descendents i els germans d’en RFK Jr.", "Prova +1, després +2 i finalment +3. Cada pas afegeix un grau més de parentiu. Fixa’t en el nombre de persones que surt damunt de l’arbre."],
     wider: ["Qui més hi ha a la família?", "Aquí tens en RFK Jr. amb tres graus més de parentiu. Al menú de la línia directa encara n’hi pots afegir més.", "Desmarca Mostra les parelles. Torna a marcar-ho i tria Línia directa per veure com es redueix l’arbre."],
     generations: ["Viatja al passat", "Tornem a en JFK. Al damunt hi ha els seus pares i els seus avis. Tu decideixes quantes generacions vols veure.", "Mou el control de Generacions. Després prem Descendents per veure els seus fills i les seves famílies."],
-    compact: ["Separa les branques", "Veurem les mateixes persones de tres maneres diferents. Amb la distribució estàndard, la vista compacta acosta les branques entre si.", "Desmarca Vista compacta i torna a marcar-ho. Prova de separar les branques amb el control Amplada de l’arbre."],
+    compact: ["Separa les branques", "Veurem les mateixes persones de maneres diferents. Amb la distribució estàndard, la vista compacta acosta les branques entre si.", "Desmarca Vista compacta i torna a marcar-ho. Prova de separar les branques amb el control Amplada de l’arbre."],
+    explore: ["Llegeix l’arbre branca a branca", "Cada generació té una fila. Clica un avi per ressaltar el camí fins a en JFK. Plega la branca per amagar els parents que només hi connecten per aquella targeta.", "Clica el recompte amb el signe + per tornar-la a obrir. A Lectura i espaiat, prova targetes més amples o una sola foto. Apropa la vista i arrossega el minimapa."],
+    branchBook: ["Imprimeix l’arbre per branques", "Les primeres pàgines mostren la línia directa i la família propera. Les branques següents repeteixen les persones que les connecten.", "Obre Imprimeix en PDF, tria Arbre per branques (diverses pàgines) i prova A4 o A3. Al PDF, segueix els enllaços de l’índex."],
     wildwood: ["Wildwood", "Si se saben els anys de naixement, Genealib els fa servir per situar cada persona.", "Prova d’invertir l’arbre d’esquerra a dreta. Pots tornar a Estàndard al menú Distribució."],
     pedigree: ["Un arbre amb símbols", "Els quadrats representen els homes i els cercles, les dones. El rombe indica un altre sexe o que es desconeix. Així hi caben moltes generacions en una pàgina.", "Fes clic en un símbol per veure qui és. Prova de desactivar les branques diagonals o de posar els avantpassats a baix."],
     nephew: ["Compara dues persones", "Quan compares dues persones, veus quin parentiu té la segona amb la primera. En Robert, el germà d’en JFK, és el pare d’en RFK Jr. Per això en RFK Jr. és nebot d’en JFK.", "Prem Intercanvia les persones. Com canvia el parentiu que surt damunt de l’arbre?"],
@@ -3116,7 +3179,9 @@ const kennedyLessons = {
     line: ["Ξεκινήστε από την ευθεία γραμμή", "Όταν κάνετε αναζήτηση σε ολόκληρο το δέντρο, ανοίγει αυτή η προβολή. Εδώ βλέπετε τους προγόνους, τους απογόνους και τα αδέλφια του RFK Jr.", "Δοκιμάστε το +1, μετά το +2 και το +3. Κάθε βήμα προσθέτει μία ακόμη ομάδα συγγενών. Παρατηρήστε τον αριθμό πάνω από το δέντρο."],
     wider: ["Ποιοι άλλοι συγγενεύουν μαζί του;", "Εδώ βλέπετε τον RFK Jr. με τρεις επιπλέον ομάδες συγγενών. Στην πλήρη προβολή επιλέγετε πόσες θα δείτε από το «Εύρος γραμμής».", "Απενεργοποιήστε την «Εμφάνιση συντρόφων». Ενεργοποιήστε την ξανά και επιλέξτε «Ευθεία γραμμή». Δείτε πόσο μικραίνει το δέντρο."],
     generations: ["Πίσω στον χρόνο", "Επιστρέψαμε στον JFK. Πάνω του φαίνονται οι γονείς, οι παππούδες και οι γιαγιάδες του. Εσείς επιλέγετε πόσες γενιές θα δείτε.", "Μετακινήστε το ρυθμιστικό «Γενιές». Έπειτα επιλέξτε «Απόγονοι» για να δείτε τα παιδιά του και τις οικογένειές τους."],
-    compact: ["Δώστε χώρο στους κλάδους", "Θα δούμε τα ίδια πρόσωπα σε τρεις διαφορετικές διατάξεις. Στην τυπική διάταξη η επιλογή «Συμπαγής διάταξη» φέρνει τους κλάδους πιο κοντά.", "Απενεργοποιήστε τη «Συμπαγή διάταξη» και ενεργοποιήστε την ξανά. Αυξήστε το «Πλάτος δέντρου» για να απομακρύνετε τους κλάδους."],
+    compact: ["Δώστε χώρο στους κλάδους", "Θα δούμε τα ίδια πρόσωπα σε διαφορετικές διατάξεις. Στην τυπική διάταξη η επιλογή «Συμπαγής διάταξη» φέρνει τους κλάδους πιο κοντά.", "Απενεργοποιήστε τη «Συμπαγή διάταξη» και ενεργοποιήστε την ξανά. Αυξήστε το «Πλάτος δέντρου» για να απομακρύνετε τους κλάδους."],
+    explore: ["Ένας κλάδος τη φορά", "Κάθε γενιά έχει τη δική της σειρά. Επιλέξτε έναν παππού για να δείτε τη διαδρομή προς τον JFK. Συμπτύξτε τον κλάδο για να κρύψετε τους συγγενείς που συνδέονται μόνο μέσω αυτού.", "Πατήστε τον αριθμό με το + για επαναφορά. Στην ενότητα «Ανάγνωση και αποστάσεις» αλλάξτε το πλάτος ή τις φωτογραφίες. Μεγεθύνετε και σύρετε το πλαίσιο του μικρού χάρτη."],
+    branchBook: ["Εκτύπωση ανά κλάδο", "Οι πρώτες σελίδες δείχνουν την ευθεία γραμμή και τη στενή οικογένεια. Οι επόμενες επαναλαμβάνουν τα άτομα που συνδέουν τους κλάδους.", "Στην εκτύπωση PDF επιλέξτε «Δέντρο ανά κλάδο (πολλές σελίδες)» και A4 ή A3. Ακολουθήστε τους συνδέσμους στο ευρετήριο."],
     wildwood: ["Wildwood", "Όταν γνωρίζουμε το έτος γέννησης, το χρησιμοποιούμε για να τοποθετήσουμε κάθε πρόσωπο.", "Δοκιμάστε την οριζόντια αναστροφή. Από το μενού «Διάταξη» μπορείτε να επιστρέψετε στην «Τυπική»."],
     pedigree: ["Διαβάστε τα σύμβολα", "Τα τετράγωνα παριστάνουν άνδρες και οι κύκλοι γυναίκες. Ο ρόμβος δηλώνει άλλο ή άγνωστο φύλο. Έτσι χωρούν πολλές γενιές σε μία σελίδα.", "Επιλέξτε ένα σύμβολο για να ανοίξετε το προφίλ του προσώπου. Δοκιμάστε να απενεργοποιήσετε τους διαγώνιους κλάδους ή να βάλετε την παλαιότερη γενιά κάτω."],
     nephew: ["Συγκρίνετε δύο πρόσωπα", "Το πρώτο πρόσωπο είναι το σημείο αναφοράς. Ο Robert, αδελφός του JFK, είναι ο πατέρας του RFK Jr. Γι’ αυτό η απάντηση πάνω από το δέντρο είναι «ανιψιός».", "Επιλέξτε «Εναλλαγή προσώπων». Πώς αλλάζει η συγγένεια που αναγράφεται πάνω από το δέντρο;"],
@@ -3138,7 +3203,9 @@ const kennedyLessons = {
     line: ["Начните с прямой линии", "При поиске по всему древу открывается этот вид. Здесь видны предки, потомки, братья и сёстры Роберта Кеннеди-младшего.", "Нажмите +1, затем +2 и +3. Каждый шаг добавляет ещё одну степень родства. Следите за числом людей над древом."],
     wider: ["Кто ещё в семье?", "Здесь к прямой линии Роберта добавлены ещё три степени родства. В меню можно выбрать и более дальних родственников.", "Снимите флажок «Показывать партнёров». Снова поставьте его и выберите «Прямая линия». Посмотрите, насколько уменьшится древо."],
     generations: ["Вернитесь в прошлое", "Вернёмся к Джону Кеннеди. Над ним расположены его родители, бабушки и дедушки. Вы сами решаете, сколько поколений показать.", "Передвиньте ползунок «Поколения». Затем нажмите «Потомки», чтобы увидеть детей Джона и их семьи."],
-    compact: ["Раздвиньте ветви", "Посмотрим на одних и тех же людей в трёх разных макетах. В стандартном макете компактный вид сближает ветви.", "Отключите «Компактный вид» и включите его снова. Попробуйте раздвинуть ветви ползунком «Ширина древа»."],
+    compact: ["Раздвиньте ветви", "Посмотрим на одних и тех же людей в разных макетах. В стандартном макете компактный вид сближает ветви.", "Отключите «Компактный вид» и включите его снова. Попробуйте раздвинуть ветви ползунком «Ширина древа»."],
+    explore: ["Дерево по ветвям", "У каждого поколения свой ряд. Выберите дедушку, чтобы увидеть путь к Джону Кеннеди. Сверните ветвь, чтобы скрыть родственников, связанных только через него.", "Нажмите число со знаком +, чтобы раскрыть ветвь. В разделе «Чтение и интервалы» измените ширину карточек и число фото. Приблизьте дерево и перетащите рамку мини-карты."],
+    branchBook: ["Печать по ветвям", "Сначала идут прямая линия и ближайшие родственники, затем другие ветви. Общие карточки помогают переходить от ветви к ветви.", "Откройте печать PDF, выберите «Дерево по ветвям (несколько страниц)» и формат A4 или A3. Перейдите по ссылкам в указателе."],
     wildwood: ["Wildwood", "Если известны годы рождения, Genealib учитывает их при размещении карточек.", "Попробуйте отразить древо по горизонтали. В меню «Макет» можно вернуться к стандартному виду."],
     pedigree: ["Как читать схему", "Квадраты обозначают мужчин, круги обозначают женщин. Ромб означает, что пол указан иначе или неизвестен. Так на странице умещается много поколений.", "Нажмите на символ, чтобы узнать, кто это. Попробуйте отключить диагональные ветви или расположить предков внизу."],
     nephew: ["Сравните двух людей", "Функция «Сравнить двух людей» показывает, кем второй человек приходится первому. Брат Джона Роберт был отцом Роберта-младшего. Значит, Роберт-младший приходится Джону племянником.", "Нажмите «Поменять местами». Как изменилась подпись над древом?"],
@@ -3178,6 +3245,9 @@ function kennedySteps(byName) {
       tools:['scope','degrees','show-partners']},
     {key:'generations',state:{...ancestors,generations:2},tools:['directions','generation-control','show-partners']},
     {key:'compact',state:ancestors,tools:['layout','compact-layout','tree-width-control']},
+    {key:'explore',state:{...ancestors,layout:'generations',view:'detailed',auto_detail:true},zoom:id('John Francis Fitzgerald'),
+      tools:['layout','generation-labels','fold-actions','reading-options']},
+    {key:'branchBook',state:{id:id(jfk),scope:'branch',view:'basic',portraits:true},tools:['open-print']},
     {key:'wildwood',state:{...ancestors,layout:'wildwood'},tools:['layout','tree-width-control','flip-horizontal']},
     {key:'pedigree',state:{...ancestors,layout:'pedigree',diagonal:true},tools:['layout','diagonal-branches','oldest-at-bottom']},
     {key:'nephew',state:compare(jfk,junior),tools:['swap','pair']},
@@ -3225,6 +3295,7 @@ async function startKennedyTour({byName, openMap, show, focus, fit, swap, leave}
   // The renderer puts this legend above or below the tree on every redraw.
   move(get('kinship-legend'),canvas,fixed);
   move(get('tree'),canvas,fixed);
+  move(get('tree-overview'),canvas,fixed);
   move(get('lineage-legend'),canvas,fixed);
   move(mapPanel,canvas,fixed);
   const lineScope = get('filter-direct');
@@ -3409,6 +3480,33 @@ async function startKennedyTour({byName, openMap, show, focus, fit, swap, leave}
 </script>
 <script>
 const spanishText = {
+  'Fold branch':'Plegar rama',
+  'Unfold branch':'Desplegar rama',
+  'Unfold all':'Desplegar todo',
+  'Reading and spacing':'Lectura y espaciado',
+  'Label generations':'Etiquetar generaciones',
+  'Trace to reference':'Resaltar el camino hasta la persona de referencia',
+  'Adapt detail to zoom':'Adaptar el detalle al zoom',
+  'Navigation map':'Minimapa',
+  'Card width':'Ancho de las tarjetas',
+  'Auto':'Auto',
+  'Extra horizontal space':'Espacio horizontal extra',
+  'Extra vertical space':'Espacio vertical extra',
+  'Text size (%)':'Tamaño del texto (%)',
+  'Photos per card':'Fotos por tarjeta',
+  'Reset reading options':'Restablecer opciones de lectura',
+  'Great-grandparents':'Bisabuelos',
+  'Grandparents':'Abuelos',
+  'Reference generation':'Generación de referencia',
+  'Grandchildren':'Nietos',
+  'Great-grandchildren':'Bisnietos',
+  'Generation {0}':'Generación {0}',
+  'Tree by branch (multiple pages)':'Árbol por ramas (varias páginas)',
+  'Follow linked branches with one portrait per person, years and a clickable index.':'Recorre las ramas enlazadas con un retrato por persona, los años y un índice interactivo.',
+  'Close family':'Familia cercana',
+  'Branch index':'Índice de ramas',
+  'Continues from page {0}':'Viene de la página {0}',
+  'Previous':'Anterior',
   'Open draft':'Abrir borrador',
   'Save draft':'Guardar borrador',
   'Keep the JSON private. It contains your text. Reopen it with the same tree and media.':'El JSON incluye tus textos. Guárdalo en privado y ábrelo con el mismo árbol y sus imágenes.',
@@ -4043,6 +4141,33 @@ const spanishText = {
 };
 
 const catalanText = {
+  'Fold branch':'Plega la branca',
+  'Unfold branch':'Desplega la branca',
+  'Unfold all':'Desplega-ho tot',
+  'Reading and spacing':'Lectura i espaiat',
+  'Label generations':'Indica les generacions',
+  'Trace to reference':'Ressalta el camí fins a la persona de referència',
+  'Adapt detail to zoom':'Adapta el detall al zoom',
+  'Navigation map':'Minimapa',
+  'Card width':'Amplada de les targetes',
+  'Auto':'Auto',
+  'Extra horizontal space':'Espai horitzontal extra',
+  'Extra vertical space':'Espai vertical extra',
+  'Text size (%)':'Mida del text (%)',
+  'Photos per card':'Fotos per targeta',
+  'Reset reading options':'Restableix les opcions de lectura',
+  'Great-grandparents':'Besavis',
+  'Grandparents':'Avis',
+  'Reference generation':'Generació de referència',
+  'Grandchildren':'Nets',
+  'Great-grandchildren':'Besnets',
+  'Generation {0}':'Generació {0}',
+  'Tree by branch (multiple pages)':'Arbre per branques (diverses pàgines)',
+  'Follow linked branches with one portrait per person, years and a clickable index.':'Segueix les branques enllaçades amb un retrat per persona, els anys i un índex interactiu.',
+  'Close family':'Família propera',
+  'Branch index':'Índex de branques',
+  'Continues from page {0}':'Ve de la pàgina {0}',
+  'Previous':'Anterior',
   'Open draft':'Obre l’esborrany',
   'Save draft':'Desa l’esborrany',
   'Keep the JSON private. It contains your text. Reopen it with the same tree and media.':'El JSON inclou els teus textos. Desa’l en privat i obre’l amb el mateix arbre i les seves imatges.',
@@ -4675,6 +4800,33 @@ const catalanText = {
 };
 
 const russianText = {
+  'Fold branch':'Свернуть ветвь',
+  'Unfold branch':'Развернуть ветвь',
+  'Unfold all':'Развернуть всё',
+  'Reading and spacing':'Чтение и интервалы',
+  'Label generations':'Подписи поколений',
+  'Trace to reference':'Выделять путь к исходному человеку',
+  'Adapt detail to zoom':'Менять детализацию при масштабировании',
+  'Navigation map':'Мини-карта',
+  'Card width':'Ширина карточек',
+  'Auto':'Авто',
+  'Extra horizontal space':'Доп. отступ по горизонтали',
+  'Extra vertical space':'Доп. отступ по вертикали',
+  'Text size (%)':'Размер текста (%)',
+  'Photos per card':'Фото на карточке',
+  'Reset reading options':'Сбросить настройки чтения',
+  'Great-grandparents':'Прадедушки и прабабушки',
+  'Grandparents':'Дедушки и бабушки',
+  'Reference generation':'Исходное поколение',
+  'Grandchildren':'Внуки',
+  'Great-grandchildren':'Правнуки',
+  'Generation {0}':'Поколение {0}',
+  'Tree by branch (multiple pages)':'Дерево по ветвям (несколько страниц)',
+  'Follow linked branches with one portrait per person, years and a clickable index.':'Переходите между ветвями по ссылкам в указателе. На карточке указаны годы жизни и один портрет.',
+  'Close family':'Ближайшие родственники',
+  'Branch index':'Указатель ветвей',
+  'Continues from page {0}':'Продолжение со стр. {0}',
+  'Previous':'Назад',
   'Open draft':'Открыть черновик',
   'Save draft':'Сохранить черновик',
   'Keep the JSON private. It contains your text. Reopen it with the same tree and media.':'JSON содержит ваши тексты. Храните его в тайне и открывайте с тем же древом и изображениями.',
@@ -5132,6 +5284,33 @@ const genitiveMonths = {
 };
 
 const greekText = {
+  'Fold branch':'Σύμπτυξη κλάδου',
+  'Unfold branch':'Ανάπτυξη κλάδου',
+  'Unfold all':'Ανάπτυξη όλων',
+  'Reading and spacing':'Ανάγνωση και αποστάσεις',
+  'Label generations':'Ετικέτες γενεών',
+  'Trace to reference':'Επισήμανση διαδρομής προς το πρόσωπο αναφοράς',
+  'Adapt detail to zoom':'Λεπτομέρειες ανάλογα με το ζουμ',
+  'Navigation map':'Μικρός χάρτης',
+  'Card width':'Πλάτος καρτών',
+  'Auto':'Αυτόματο',
+  'Extra horizontal space':'Επιπλέον οριζόντιο κενό',
+  'Extra vertical space':'Επιπλέον κατακόρυφο κενό',
+  'Text size (%)':'Μέγεθος κειμένου (%)',
+  'Photos per card':'Φωτογραφίες ανά κάρτα',
+  'Reset reading options':'Επαναφορά ρυθμίσεων ανάγνωσης',
+  'Great-grandparents':'Προπαππούδες και προγιαγιάδες',
+  'Grandparents':'Παππούδες και γιαγιάδες',
+  'Reference generation':'Γενιά αναφοράς',
+  'Grandchildren':'Εγγόνια',
+  'Great-grandchildren':'Δισέγγονα',
+  'Generation {0}':'Γενιά {0}',
+  'Tree by branch (multiple pages)':'Δέντρο ανά κλάδο (πολλές σελίδες)',
+  'Follow linked branches with one portrait per person, years and a clickable index.':'Περιηγηθείτε στους κλάδους με ένα πορτρέτο ανά άτομο, χρονολογίες και διαδραστικό ευρετήριο.',
+  'Close family':'Στενή οικογένεια',
+  'Branch index':'Ευρετήριο κλάδων',
+  'Continues from page {0}':'Συνέχεια από τη σελίδα {0}',
+  'Previous':'Προηγούμενο',
   'Open draft':'Άνοιγμα προσχεδίου',
   'Save draft':'Αποθήκευση προσχεδίου',
   'Keep the JSON private. It contains your text. Reopen it with the same tree and media.':'Το JSON περιέχει τα κείμενά σας. Φυλάξτε το ιδιωτικά και ανοίξτε το με το ίδιο δέντρο και τις ίδιες εικόνες.',
@@ -7858,6 +8037,8 @@ function copyTreeVectors(source, output, images) {
         for (const name of treeVectorAttributes[child.localName]) {
           if (child.hasAttribute(name)) vector.setAttribute(name, child.getAttribute(name));
         }
+        if (child.localName==='text' && child.style?.fontSize) vector.style.fontSize=child.style.fontSize;
+        if (child.classList.contains('tree-dim')) vector.setAttribute('opacity','.24');
         if (picture) vector.setAttribute('href', picture.data);
         copyTreeVectors(child, vector, images);
         output.append(vector);
@@ -7960,9 +8141,9 @@ function treePersonNames(drawing) {
 
 function joinVectorNames(drawing, family = 'Georgia,serif') {
   const context = document.createElement('canvas').getContext('2d');
-  const fontSize = 15;
-  context.font = fontSize + 'px ' + family;
   for (const {card, lines: [first, ...rest], name} of treePersonNames(drawing)) {
+    const fontSize = parseFloat(first.style?.fontSize) || 15;
+    context.font = fontSize + 'px ' + family;
     if (!rest.length || card.classList.contains('compact')) continue;
     const available = Number(card.querySelector('rect').getAttribute('width')) - 12;
     const width = context.measureText(name).width;
@@ -8907,7 +9088,7 @@ function wirePrintPanel(snapshot, content, save) {
   let context, sheet, orientation, revision=0;
   async function update() {
     const request=++revision;
-    const book=layout.value==='book', branches=layout.value==='families', grouped=layout.value==='groups';
+    const book=layout.value==='book', atlas=layout.value==='branches', branches=layout.value==='families' || atlas, grouped=layout.value==='groups';
     get('print-years-label').hidden=!grouped || !context.privateEdition;
     const pedigree = context.pedigree && layout.value==='diagram';
     get('print-content-label').hidden=grouped || book || pedigree || !context.privateEdition;
@@ -8942,6 +9123,11 @@ function wirePrintPanel(snapshot, content, save) {
       }
     } else if (book) {
       hint.textContent=ui('Alphabetical biographies with portraits, illustrations and citations, followed by an index.');
+    } else if (atlas) {
+      const pages=planBranchPages(context.graph,context.reference,context.people,paper.value);
+      const perIndex=Math.floor((printPageSize(paper.value,'landscape').height-122)/24);
+      summary.textContent=countLabel(pages.length+Math.ceil(pages.length/perIndex),'page');
+      hint.textContent=ui('Follow linked branches with one portrait per person, years and a clickable index.');
     } else if (branches) {
       summary.textContent=countLabel(printFamilies(people,families).length, 'page');
       hint.textContent=ui('One sheet per visible family group or unlinked person.');
@@ -9098,7 +9284,7 @@ function compactTree(people, edges, cards, partners, familyCards, padding, optio
   const rank = comparisonRanks(people, edges, partners);
   // A single-root tree can use the contour and folding algorithms unchanged.
   // For a network, plan whole households and route the shared branches once.
-  if (!options.ancestry && edges.every(([a,b,n]) => (n === 0 || n === 1) && rank.get(b) === rank.get(a)+n)) {
+  if (!options.ancestry && !options.horizontalGap && !options.verticalGap && edges.every(([a,b,n]) => (n === 0 || n === 1) && rank.get(b) === rank.get(a)+n)) {
     const tree = packSingleTree(edges, cards, rank, partners, familyCards, padding, options);
     if (tree) return tree;
   }
@@ -9669,7 +9855,7 @@ function alignCompactRows(rows, routes, width) {
 // Work back from the final child positions, after wrapping and horizontal
 // spacing. Keep a household together and move its connecting point over
 // the children. When two unions share a person, favor the sibling fork.
-function centerFamilyRows(rows, routes, position, cards, familyCards, left, right, {pedigree, wildwood, spacing = 1}) {
+function centerFamilyRows(rows, routes, position, cards, familyCards, left, right, {pedigree, wildwood, spacing = 1, horizontalGap = 0}) {
   const outgoing = new Map();
   for (const route of routes) {
     const id = route.parents[0];
@@ -9680,7 +9866,7 @@ function centerFamilyRows(rows, routes, position, cards, familyCards, left, righ
   const half = id => cards.get(id).width/2;
   for (let i=rows.length-1; i>=0; i--) {
     const row = rows[i];
-    const gap = pedigree ? 8 : 64*spacing;
+    const gap = pedigree ? 8 : 64*spacing + horizontalGap;
     const slots = row.map(block => {
       const ids = [...block.offsets.keys()];
       const lo = Math.min(...ids.map(id => x(id)-half(id)));
@@ -9797,7 +9983,7 @@ function planFamilyColumn(panel, cards, partners, familyCards, padding, options,
   const byYear = shared || wildwood;
   const adjustable = Boolean((compact || wildwood || options.ancestry) && people.size > 1);
   const treeWidth = adjustable ? options.treeWidth ?? 100 : 100;
-  const gap = compact ? 18 : 64*(options.spacing ?? 1);
+  const gap = (options.horizontalGap || 0) + (compact ? 18 : 64*(options.spacing ?? 1));
   const families = comparisonFamilies(edges,cards,initial,true,options.parentGroups,partners);
   const plan = placeComparisonCards(edges,cards,initial,partners,families,padding,familyCards,compact,options);
   const groups = networkHouseholds(edges,initial,partners,plan,gap,families.routes);
@@ -9821,7 +10007,7 @@ function planFamilyColumn(panel, cards, partners, familyCards, padding, options,
     for (const [decade,band] of ordered) {
       const layers = [];
       // Keep each ancestor generation intact. Descendants can still wrap.
-      const canWrap = !options.ancestry || decade > options.ancestry.level;
+      const canWrap = !options.generations && (!options.ancestry || decade > options.ancestry.level);
       let row;
       for (const [index,group] of band.entries()) {
         const wrap = canWrap && row && row.width + gap + group.width > limit &&
@@ -9912,10 +10098,10 @@ function fitFamilyColumn(rows, limit, gap) {
 
 function packFamilyColumns(panels, cards, partners, familyCards, padding, options) {
   const {compact,wildwood,birthYears,spacing = 1} = options;
-  const gap = compact ? 18 : 64*spacing;
+  const gap = (options.horizontalGap || 0) + (compact ? 18 : 64*spacing);
   // A wholly undated family has no calendar anchor. Keep its own row order.
   const dated = new Set();
-  if (panels.length > 1 && birthYears?.size) {
+  if (!options.generations && panels.length > 1 && birthYears?.size) {
     for (const panel of panels) {
       if ([...panel.people].some(id => birthYears.has(id))) dated.add(panel);
     }
@@ -9966,7 +10152,7 @@ function packFamilyColumns(panels, cards, partners, familyCards, padding, option
   }
   const branches = comparisonFamilies(links,sizes,rank,false,options.parentGroups);
   const routed = routeComparisonLinks(links,sizes,position,rank,partners,
-    {width:width+2*padding, padding, min:0, max, compact, wildwood, offsets, ancestry:options.ancestry, spacing},
+    {width:width+2*padding, padding, min:0, max, compact, wildwood, offsets, ancestry:options.ancestry, spacing, verticalGap:options.verticalGap},
     branches, familyCards);
   for (const id of relays) position.delete(id);
   return {...routed,position,adjustable:columns.some(column => column.adjustable)};
@@ -11259,7 +11445,7 @@ function highlightTreeConnections(drawing, id, partners) {
   drawing.classList.add('tracing');
 }
 
-function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, rounded, diagonal, inverted, mirrored, pedigree, treeWidth = 100} = {}) {
+function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, rounded, diagonal, inverted, mirrored, pedigree, treeWidth = 100, horizontalGap = 0, verticalGap = 0} = {}) {
   const element = treeSvgElement;
   const {anchor, paternal, maternal, combined} = lineage;
   const ids = new Set([anchor, ...paternal, ...maternal]);
@@ -11267,9 +11453,9 @@ function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, r
     disclosureSizes?.get(id), inverted)]));
   const widest = Math.max(...Array.from(cards.values(), card => card.width));
   const tallest = Math.max(...Array.from(cards.values(), card => card.height + 2*(card.labelHeight || 0)));
-  const rowStep = tallest + (compact ? 24 : 38);
+  const rowStep = tallest + verticalGap + (compact ? 24 : 38);
   const adjustable = pedigree && combined && (paternal.length || maternal.length);
-  let spread = combined ? Math.ceil((widest + (compact ? 16 : 28)) / 2) : 0;
+  let spread = combined ? Math.ceil((widest + horizontalGap + (compact ? 16 : 28)) / 2) : 0;
   if (adjustable) {
     const minimum = widest/2+4;
     spread = treeWidth < 100 ? minimum+(spread-minimum)*(treeWidth-60)/40 : spread*treeWidth/100;
@@ -11441,6 +11627,9 @@ function renderComparison(comparison, first, second, sourceCards, disclosureSize
       node.setAttribute('transform', 'translate(' + midX + ' ' + y + ')');
       panel.append(treeConnection(node,{a,b}));
     }
+  }
+  if (options.generations && options.generationLabels) {
+    addGenerationLabels(drawing,panel,position,options.reference,inverted);
   }
   return drawing;
 }
@@ -11787,7 +11976,7 @@ function routeComparison(people, edges, cards, partners, familyCards, options = 
   const {compact, wildwood} = options;
   const padding = compact ? 12 : 18;
   const panels = connectedPanels(people, edges);
-  if (!wildwood && panels.length === 1) {
+  if (!wildwood && !options.generations && !options.horizontalGap && !options.verticalGap && panels.length === 1) {
     const ancestry = ancestorColumns(people,edges,cards,partners,familyCards,options);
     if (ancestry) {
       // A plain ancestor tree needs no row ordering or wrapping pass.
@@ -11858,9 +12047,9 @@ function routeComparison(people, edges, cards, partners, familyCards, options = 
     for (const row of rows) row.sort((a,b) => a.x-b.x);
     centerFamilyRows(rows,families.routes,position,cards,familyCards,padding,width-padding,options);
     const routed = routeComparisonLinks(orderedEdges, cards, position, rank, partners,
-      {width, padding, min, max, compact, ancestry:options.ancestry, spacing:options.spacing}, families, familyCards);
+      {width, padding, min, max, compact, ancestry:options.ancestry, spacing:options.spacing, verticalGap:options.verticalGap}, families, familyCards);
     const candidate = {...routed, position};
-    const crossings = people.size > 700 || options.ancestry ? 0 : liftComparisonLeaves(candidate, cards, orderedEdges);
+    const crossings = options.generations || people.size > 700 || options.ancestry ? 0 : liftComparisonLeaves(candidate, cards, orderedEdges);
     const length = candidate.wires.reduce((total, {x1, y1, x2, y2}) => total + Math.abs(x1 - x2) + Math.abs(y1 - y2), 0);
     if (crossings < bestCrossings || (crossings === bestCrossings && length < bestLength)) {
       best = candidate;
@@ -11906,7 +12095,7 @@ function comparisonFamilies(edges, cards, rank, spanRows = false, parentGroups, 
   return {routes: [...families.values()], parentsByChild};
 }
 
-function comparisonHouseholds(edges, cards, rank, partners, routes, familyCards = null, compact = false, spacing = 1) {
+function comparisonHouseholds(edges, cards, rank, partners, routes, familyCards = null, compact = false, spacing = 1, horizontalGap = 0) {
   const neighbours = new Map(Array.from(rank.keys(), id => [id, new Set()]));
   const pairs = routes.filter(({parents: [a, b]}) => b && partners.get(a)?.has(b))
     .sort((a, b) => b.children.length - a.children.length).map(route => route.parents);
@@ -11931,7 +12120,7 @@ function comparisonHouseholds(edges, cards, rank, partners, routes, familyCards 
       const width = cards.get(id)?.width ?? 48;
       if (offsets.size) {
         const famW = prev && familyCards ? (familyCards.get([prev, id].sort().join(','))?.width || 0) : 0;
-        block.width += compact ? Math.max(26, famW + 8) : Math.max(44*spacing, famW + 16);
+        block.width += horizontalGap + (compact ? Math.max(26, famW + 8) : Math.max(44*spacing, famW + 16));
       }
       offsets.set(id, block.width + width / 2);
       block.width += width;
@@ -12040,9 +12229,9 @@ function comparisonDetour(exit, entry, blocked) {
 }
 
 function placeComparisonCards(edges, cards, rank, partners, {routes}, padding, familyCards = null, compact = false,
-  {partnerWeight = 0, balancePartners, spacing = 1} = {}) {
-  const gap = compact ? 18 : 64*spacing;
-  const {rows, household, pairs} = comparisonHouseholds(edges, cards, rank, partners, routes, familyCards, compact, spacing);
+  {partnerWeight = 0, balancePartners, spacing = 1, horizontalGap = 0} = {}) {
+  const gap = horizontalGap + (compact ? 18 : 64*spacing);
+  const {rows, household, pairs} = comparisonHouseholds(edges, cards, rank, partners, routes, familyCards, compact, spacing, horizontalGap);
   const blocks = Array.from(rows.values()).flat();
   const cardX = id => household.get(id).x + household.get(id).offsets.get(id);
   // A card has room for only two adjacent partners. Count each additional
@@ -12365,7 +12554,7 @@ function centerParentJoins(routes, rows, order, position, rank, cards, partners,
   return right-left+2*padding;
 }
 
-function routeComparisonLinks(edges, cards, position, rank, partners, {width, padding, min, max, compact, wildwood, offsets, pedigree, diagonal, tipSpacing, ancestry, spacing:branchSpacing = 1},
+function routeComparisonLinks(edges, cards, position, rank, partners, {width, padding, min, max, compact, wildwood, offsets, pedigree, diagonal, tipSpacing, ancestry, spacing:branchSpacing = 1, verticalGap = 0},
   {routes, parentsByChild} = comparisonFamilies(edges, cards, rank), familyCards = null) {
   const tracks = new Map(), occupied = new Map();
   const connectionWidths = new Map(), railPorts = new Map(), cardPorts = new Map();
@@ -12661,7 +12850,7 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
   }
 
   const spacing = compact ? 22 : 28;
-  const clearance = wildwood ? 44 : pedigree ? 16 : compact ? 20 : 28;
+  const clearance = verticalGap/2 + (wildwood ? 44 : pedigree ? 16 : compact ? 20 : 28);
   const trackSpace = new Map();
   for (const [level, group] of tracks) {
     const lanes = [];
@@ -16445,6 +16634,450 @@ function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, 
   };
 }
 
+// The diagram can include synthetic sibling hubs, disconnected households,
+// shared ancestors and cycles. Index it once, without enumerating paths.
+function branchIndex(graph, anchor, real, protectedIds = [], challenged) {
+  const adjacent = new Map(Array.from(graph.people,id=>[id,[]]));
+  for (const [a,b] of graph.edges) {
+    adjacent.get(a).push(b);
+    adjacent.get(b).push(a);
+  }
+  const order = [], start = new Map(), low = new Map(), ranges = new Map();
+  const keep = new Set(protectedIds);
+  const prefix = [0], pins = [0];
+  // Iterative articulation search. Each interval behind a cut belongs
+  // exclusively to that card. Back edges protect relatives reached elsewhere.
+  function visit(id, parent) {
+    start.set(id,order.length);
+    low.set(id,order.length);
+    order.push(id);
+    prefix.push(prefix.at(-1)+Number(real.has(id)));
+    pins.push(pins.at(-1)+Number(keep.has(id)));
+    return {id,parent,next:0};
+  }
+  for (const root of [anchor,...graph.people]) {
+    if (!adjacent.has(root) || start.has(root)) continue;
+    const stack = [visit(root)];
+    while (stack.length) {
+      const frame = stack.at(-1), {id,parent} = frame;
+      const links = adjacent.get(id);
+      if (frame.next < links.length) {
+        const other = links[frame.next++];
+        if (!start.has(other)) stack.push(visit(other,id));
+        else if (other !== parent) low.set(id,Math.min(low.get(id),start.get(other)));
+        continue;
+      }
+      stack.pop();
+      if (parent === undefined) continue;
+      low.set(parent,Math.min(low.get(parent),low.get(id)));
+      const from = start.get(id), end = order.length;
+      if (low.get(id)<start.get(parent) || pins[end]!==pins[from] || prefix[end]===prefix[from]) continue;
+      if (!ranges.has(parent)) ranges.set(parent,{count:0,intervals:[]});
+      const cut = ranges.get(parent);
+      cut.count += prefix[end]-prefix[from];
+      cut.intervals.push([from,end]);
+    }
+  }
+  function fold(ids) {
+    if (!ids.size) return graph;
+    // Use a difference array so folding nested branches stays linear.
+    const delta = new Int32Array(order.length+1);
+    for (const id of ids) {
+      for (const [from,end] of ranges.get(id)?.intervals || []) {
+        delta[from]++;
+        delta[end]--;
+      }
+    }
+    let depth=0;
+    const hidden = new Set(order.filter((id,i)=>(depth+=delta[i])>0));
+    const people = new Set([...graph.people].filter(id=>!hidden.has(id)));
+    const edges = graph.edges.filter(([a,b])=>people.has(a) && people.has(b));
+    return {...graph,people,edges};
+  }
+  function route(from,to,visible) {
+    if (!from || from===to || !visible.has(from) || !visible.has(to)) return [];
+    const previous = new Map([[from,null]]), queue = [from];
+    for (const id of queue) {
+      if (id===to) break;
+      for (const other of adjacent.get(id)) {
+        if (challenged?.get(id)?.has(other) || challenged?.get(other)?.has(id)) continue;
+        if (visible.has(other) && !previous.has(other)) {
+          previous.set(other,id);
+          queue.push(other);
+        }
+      }
+    }
+    const path = [];
+    if (previous.has(to)) for (let id=to; id; id=previous.get(id)) path.push(id);
+    return path.reverse();
+  }
+  return {ranges,fold,route};
+}
+
+// Follow just the chosen path through shared descent stems and unions.
+function markReferencePath(drawing, path) {
+  const members = new Set(path), neighbors = new Map();
+  for (let i=0;i<path.length;i++) neighbors.set(path[i],new Set([path[i-1],path[i+1]].filter(Boolean)));
+  for (const card of drawing.querySelectorAll('.person')) {
+    if (members.has(card.dataset.person || card.id)) card.setAttribute('data-connected','');
+  }
+  const unions = new Set(), links = drawing.querySelectorAll('.link, .joint, .family');
+  for (const node of links) {
+    const data = treeConnections.get(node);
+    if (!data) continue;
+    const {parents,children,fork,joint} = data;
+    const relevant = parents.filter(p=>neighbors.has(p));
+    if (!relevant.length) continue;
+    if (!children.length) {
+      if (!relevant.some(p=>parents.some(q=>neighbors.get(p).has(q)))) continue;
+    } else {
+      const via = children.filter(c=>relevant.some(p=>neighbors.get(p).has(c)));
+      if (!via.length) continue;
+      if (parents.length===2) unions.add(parents.slice().sort().join(','));
+      if (fork && joint!==undefined) {
+        if (!via.some(c=>joint>=Math.min(fork.x,fork.ends.get(c))-2 &&
+          joint<=Math.max(fork.x,fork.ends.get(c))+2)) continue;
+      }
+    }
+    node.setAttribute('data-connected','');
+  }
+  for (const node of links) {
+    const data = treeConnections.get(node);
+    if (data && !data.children.length && unions.has(data.parents.slice().sort().join(','))) {
+      node.setAttribute('data-connected','');
+    }
+  }
+  drawing.classList.add('tracing','reference-path');
+}
+
+function addGenerationLabels(drawing,panel,positions,reference,inverted) {
+  const levels = [...new Set(Array.from(positions.values(),p=>p.y))].sort((a,b)=>inverted ? b-a : a-b);
+  const origin = levels.indexOf(positions.get(reference)?.y);
+  const labels = ['Great-grandparents','Grandparents','Parents','Reference generation','Children','Grandchildren','Great-grandchildren'];
+  const captions = levels.map((y,i)=>{
+    const offset = i-origin;
+    const term = origin<0 ? uiMessage('Generation {0}',i+1)
+      : Math.abs(offset)<=3 ? ui(labels[offset+3]) : uiMessage('Generation {0}',(offset>0?'+':'')+offset);
+    return {y,term};
+  });
+  const pen = document.createElement('canvas').getContext('2d');
+  pen.font = '600 14px sans-serif';
+  const gutter = Math.ceil(Math.max(...captions.map(({term})=>pen.measureText(term).width)))+36;
+  const width = +drawing.getAttribute('width')+gutter;
+  drawing.setAttribute('width',width);
+  drawing.setAttribute('viewBox','0 0 '+width+' '+drawing.getAttribute('height'));
+  panel.setAttribute('transform','translate('+gutter+' 0)');
+  for (const {term,y} of captions) panel.append(treeSvgElement('text',
+    {class:'generation-caption',x:16-gutter,y:y+5},term));
+}
+
+// The overview is painted only when geometry changes. Panning just moves
+// its viewport indicator, regardless of how many cards the tree contains.
+function treeOverview(viewport, control) {
+  const box=document.getElementById('tree-overview'), canvas=box.querySelector('canvas');
+  const frame=box.querySelector('span'), pen=canvas.getContext('2d');
+  let drawing, dirty=true, pending=0, projected;
+  function update() {
+    pending=0;
+    const w=viewport.clientWidth,h=viewport.clientHeight;
+    box.hidden=!drawing || !control.checked || !w || !h ||
+      (viewport.scrollWidth<=w+2 && viewport.scrollHeight<=h+2);
+    if (box.hidden) return;
+    const view=drawing.viewBox.baseVal;
+    const bounds=drawing.getBoundingClientRect(), port=viewport.getBoundingClientRect();
+    if (dirty) {
+      dirty=false;
+      pen.clearRect(0,0,canvas.width,canvas.height);
+      pen.fillStyle='#427259';
+      const sx=(canvas.width-14)/view.width, sy=(canvas.height-14)/view.height;
+      for (const card of drawing.querySelectorAll('.person')) {
+        const p=card.transform.baseVal.getItem(0).matrix, panel=card.parentNode.transform.baseVal.getItem(0).matrix;
+        const rect=card.querySelector('rect');
+        const cw=Math.max(3,(+rect?.getAttribute('width')||18)*sx);
+        const ch=Math.max(3,(+rect?.getAttribute('height')||18)*sy);
+        pen.fillRect(7+(panel.e+p.e)*sx-cw/2,7+(panel.f+p.f)*sy-ch/2,cw,ch);
+      }
+    }
+    const b=canvas.getBoundingClientRect(), scale=b.width/canvas.width;
+    const left=b.left+7*scale,top=b.top+7*scale;
+    const x=(b.width-14*scale)/bounds.width, y=(b.height-14*scale)/bounds.height;
+    projected={left,top,x,y,dx:bounds.left-port.left+viewport.scrollLeft,dy:bounds.top-port.top+viewport.scrollTop};
+    const origin=box.getBoundingClientRect();
+    Object.assign(frame.style,{
+      left:left-origin.left+Math.max(0,port.left-bounds.left)*x+'px',
+      top:top-origin.top+Math.max(0,port.top-bounds.top)*y+'px',
+      width:Math.max(4,Math.min(w,bounds.width)*x)+'px',height:Math.max(4,Math.min(h,bounds.height)*y)+'px'
+    });
+  }
+  function schedule() {if (!pending) pending=requestAnimationFrame(update);}
+  function center(event) {
+    if (!projected) return;
+    const {left,top,x,y,dx,dy}=projected;
+    viewport.scrollTo((event.clientX-left)/x+dx-viewport.clientWidth/2,
+      (event.clientY-top)/y+dy-viewport.clientHeight/2);
+  }
+  canvas.onpointerdown=event=>{canvas.setPointerCapture(event.pointerId);update();center(event);};
+  canvas.onpointermove=event=>{if (canvas.hasPointerCapture(event.pointerId)) center(event);};
+  viewport.addEventListener('scroll',schedule,{passive:true});
+  new ResizeObserver(schedule).observe(viewport);
+  return {schedule,redraw(svg) {drawing=svg;dirty=true;schedule();}};
+}
+
+// Zoom uses the existing measured boxes. A change of scale never causes
+// another graph layout or moves the selected person away from the pointer.
+function applyZoomDetail(drawing, zoom, enabled) {
+  const level=!enabled || zoom>=.92 ? '' : zoom<.26 ? 'zoom-names' : zoom<.53 ? 'zoom-dates' : 'zoom-basic';
+  if ((drawing.dataset.zoomDetail || '')===level) return;
+  if (drawing.dataset.zoomDetail) drawing.classList.remove(drawing.dataset.zoomDetail);
+  if (level) drawing.classList.add(level);
+  drawing.dataset.zoomDetail=level;
+}
+
+function addZoomSummaries(drawing,years) {
+  for (const card of drawing.querySelectorAll('.person:not(.pedigree)')) {
+    const rect=card.querySelector('rect');
+    const names=[...card.querySelectorAll('text.name')];
+    const {BIRT,DEAT}=years?.[card.id] || {};
+    const span=[BIRT && '✳ '+BIRT,DEAT && '† '+DEAT].filter(Boolean).join('   ');
+    const height=+rect.getAttribute('height'), width=+rect.getAttribute('width');
+    const summary=treeSvgElement('g',{class:'zoom-summary'});
+    const step=Math.min(23,(height-4)/(names.length+Number(Boolean(span))));
+    let y=step*(.82-(names.length+Number(Boolean(span)))/2);
+    for (const name of names) {
+      const line=name.cloneNode(true);
+      line.setAttribute('y',y);
+      summary.append(line);
+      y+=step;
+    }
+    if (span) {
+      const size=Math.min(12,step*.7,(width-8)/(span.length*.63));
+      const date=treeSvgElement('text',{class:'zoom-years',y,'text-anchor':'middle','font-size':size,fill:'#364c3e'},span);
+      summary.append(date);
+      const first=card.querySelector('.card-content .fact');
+      if (first) card.querySelector('.card-content').append(treeSvgElement('text',
+        {class:'zoom-basic-years',y:first.getAttribute('y'),'text-anchor':'middle','font-size':size,fill:'#364c3e'},span));
+    }
+    card.append(summary);
+  }
+}
+
+// Never copy hidden zoom summaries into a full-detail or unrelated export.
+function exportZoomDetail(drawing,level) {
+  for (const node of drawing.querySelectorAll(level==='zoom-basic'
+    ? '.zoom-summary,.family,.ancestor-group,.card-content .fact,.card-info'
+    : level ? '.card-content,.family,.ancestor-group' : '.zoom-summary,.zoom-basic-years')) node.remove();
+  if (level==='zoom-names') drawing.querySelectorAll('.zoom-years').forEach(n=>n.remove());
+  drawing.querySelectorAll('.zoom-summary,.zoom-years,.zoom-basic-years').forEach(n=>n.removeAttribute('class'));
+}
+
+// A page grows outwards from a shared card. Consume each edge once,
+// retaining both endpoints at page boundaries. Synthetic sibling hubs
+// participate in layout but never become headings or index entries.
+function planBranchPages(graph, anchor, real, paper) {
+  const {people,edges}=graph, limit=paper==='a3' ? 24 : 15;
+  const rows=paper==='a3' ? 7 : 5, across=paper==='a3' ? 7 : 5;
+  const incident=new Map(Array.from(people,id=>[id,[]]));
+  for (const edge of edges) {
+    incident.get(edge[0]).push(edge);
+    incident.get(edge[1]).push(edge);
+  }
+  const pages=[], used=new Set(), seen=new Set();
+  const root=people.has(anchor) ? anchor : [...people].find(id=>real.has(id));
+  // Take the closest ancestors and descendants first. A partner edge
+  // alone must not turn a collateral line into a direct ancestor.
+  function overview(direct) {
+    const levels=new Map([[root,0]]), counts=new Map([[0,1]]);
+    let low=0,high=0;
+    for (const [id,level] of levels) {
+      if (levels.size>=limit) break;
+      for (const [a,b,n] of incident.get(id)) {
+        const other=id===a ? b : a, shift=id===a ? n : -n;
+        if (levels.has(other) || (direct && (!n || level*shift<0))) continue;
+        const next=level+shift;
+        if (!direct && Math.abs(next)>1) continue;
+        if (Math.max(high,next)-Math.min(low,next)>=rows || counts.get(next)>=across) continue;
+        levels.set(other,next);
+        counts.set(next,(counts.get(next)||0)+1);
+        low=Math.min(low,next);
+        high=Math.max(high,next);
+        if (levels.size>=limit) break;
+      }
+    }
+    const links=edges.filter(([a,b])=>levels.has(a) && levels.has(b));
+    if (pages.length && links.every(e=>used.has(e))) return;
+    if (!links.length && people.size>1) return;
+    const ids=new Set(levels.keys());
+    pages.push({ids,links,root,title:direct ? 'Direct line' : 'Close family'});
+    for (const edge of links) used.add(edge);
+    for (const id of ids) seen.add(id);
+  }
+  if (!root) return [];
+  overview(true);
+  overview(false);
+
+  // Maintain one cursor per person. Even a family with thousands of
+  // children can continue on another sheet without rescanning its prefix.
+  const cursors=new Map(), pending=new Set(), towards=new Map();
+  // Visit relatives in distance order and remember a breadcrumb to the
+  // reference. Disconnected trees get independent starting points.
+  for (const origin of [root,...people]) {
+    if (pending.has(origin)) continue;
+    const queue=[origin];
+    pending.add(origin);
+    for (const id of queue) {
+      for (const [a,b,n] of incident.get(id)) {
+        const next=id===a ? b : a;
+        if (pending.has(next)) continue;
+        pending.add(next);
+        queue.push(next);
+        towards.set(next,[id,id===a ? -n : n]);
+      }
+    }
+  }
+  for (const start of pending) {
+    const list=incident.get(start);
+    if (!list.length && !seen.has(start) && real.has(start)) pages.push({ids:new Set([start]),links:[],root:start});
+    while ((cursors.get(start)||0)<list.length) {
+      const ids=new Set([start]), links=[], levels=new Map([[start,0]]), counts=new Map([[0,1]]);
+      let low=0,high=0;
+      for (const id of ids) {
+        const entries=incident.get(id), level=levels.get(id);
+        let cursor=cursors.get(id)||0;
+        while (cursor<entries.length) {
+          const edge=entries[cursor], [a,b,n]=edge;
+          if (used.has(edge)) {cursor++;continue;}
+          const other=a===id ? b : a, next=level+(id===a ? n : -n);
+          if (!ids.has(other)) {
+            if (ids.size>=limit || counts.get(next)>=across || Math.max(high,next)-Math.min(low,next)>=rows) break;
+            ids.add(other);
+            levels.set(other,next);
+            counts.set(next,(counts.get(next)||0)+1);
+            low=Math.min(low,next);
+            high=Math.max(high,next);
+          }
+          links.push(edge);
+          used.add(edge);
+          cursor++;
+        }
+        cursors.set(id,cursor);
+      }
+      if (!links.length) break;
+      // Repeat the short connecting path where it fits. This keeps a
+      // small side family in context without shrinking an entire dynasty.
+      let at=start;
+      while (towards.has(at) && ids.size<limit) {
+        const [next,delta]=towards.get(at), level=levels.get(at)+delta;
+        if (!ids.has(next)) {
+          if (counts.get(level)>=across || Math.max(high,level)-Math.min(low,level)>=rows) break;
+          ids.add(next);
+          levels.set(next,level);
+          counts.set(level,(counts.get(level)||0)+1);
+          low=Math.min(low,level);
+          high=Math.max(high,level);
+        }
+        at=next;
+      }
+      pages.push({ids,links,root:[...ids].find(id=>real.has(id))});
+    }
+  }
+  // Restore unions and shared stems already seen on a previous sheet.
+  // Enumerate pairs only within the bounded page, never the whole graph.
+  const outgoing=new Map();
+  for (const edge of edges) {
+    const [a,b]=edge;
+    if (!outgoing.has(a)) outgoing.set(a,new Map());
+    outgoing.get(a).set(b,edge);
+  }
+  const firstPage=new Map();
+  for (const [index,page] of pages.entries()) {
+    page.links=[];
+    for (const a of page.ids) {
+      if (real.has(a) && firstPage.has(a) && page.from===undefined) page.from=firstPage.get(a);
+      if (!firstPage.has(a)) firstPage.set(a,index);
+      const targets=outgoing.get(a);
+      if (targets) for (const b of page.ids) if (targets.has(b)) page.links.push(targets.get(b));
+    }
+  }
+  return pages.filter(page=>page.root);
+}
+
+async function printBranchBook(print) {
+  const {paper,graph,reference,cards,dates,name,images,partners,progress}=print;
+  const pages=planBranchPages(graph,reference,cards,paper);
+  if (!pages.length) throw new Error('No people to export.');
+  const pdf=await treePdfDocument(paper,'landscape',images);
+  const {width:w,height:h}=printPageSize(paper,'landscape');
+  const pad=28, line=24, perIndex=Math.floor((h-122)/line), indexCount=Math.ceil(pages.length/perIndex);
+  const ink='#193c30',green='#256548',muted='#4c665b';
+  const anchor=cards.has(reference) ? reference : pages[0].root;
+  const titles=pages.map(page=>page.title ? ui(page.title)+' – '+name(page.root) :
+    [...page.ids].filter(id=>cards.has(id)).slice(0,2).map(name).join('  /  '));
+  function link(text,left,y,destination) {
+    pdfText(pdf,'tree-sans',11,green).text(text,left,y);
+    pdf.link(left,y-13,pdf.getTextWidth(text)+4,19,{pageNumber:destination});
+  }
+  function header(title,index) {
+    if (index) pdf.addPage();
+    pdfText(pdf,'tree-sans',10,muted);
+    fitPdfLine(pdf,ui('Family tree')+'   /   '+name(anchor),pad,27,w-170,10);
+    pdf.text((index+1)+' / '+(pages.length+indexCount),w-pad,27,{align:'right'});
+    pdfText(pdf,'tree-serif',21,ink);
+    fitPdfLine(pdf,title,pad,57,w-2*pad,21);
+  }
+  const indexPage=i=>pages.length+1+Math.floor(i/perIndex);
+  // Reuse measured, short cards across pages. Keep one portrait and
+  // years, never hidden events or addresses from a person's biography.
+  const sources=new Map(), makeCard=cardFactory(new Set(),'',{portraits:true,arms:false,maxPhotos:1});
+  function source(id) {
+    if (!sources.has(id)) {
+      const {BIRT,DEAT}=dates[id] || {};
+      const basic=[BIRT && '✳ '+BIRT,DEAT && '† '+DEAT].filter(Boolean);
+      const photo=cards.get(id).querySelector('image:not([data-arms])');
+      const url=photo?.getAttribute('href');
+      const media=images?.has(url) ? [{id:photo.dataset.photo,url}] : [];
+      sources.set(id,makeCard({id,name:name(id),basic,media,notes:[]},'basic',true).node);
+    }
+    return sources.get(id);
+  }
+  await loadTreePdfFonts();
+  for (const [i,page] of pages.entries()) {
+    header(titles[i],i);
+    const locals=new Map();
+    for (const id of page.ids) if (cards.has(id)) locals.set(id,source(id));
+    const sub={people:page.ids,edges:page.links,common:new Set()};
+    const diagram=renderComparison(sub,null,null,locals,null,titles[i],partners,null,
+      {compact:false,rounded:true,junctionDots:true,partnerWeight:2,spacing:.5,
+        parentGroups:print.parentGroups,challenged:print.challenged,generations:true});
+    const featured=page.ids.has(anchor) ? anchor : page.root;
+    diagram.querySelector('#'+CSS.escape(featured))?.classList.add('kinship-reference');
+    diagram.classList.add('white-background');
+    highlightKinship(diagram,print.highlights);
+    const {drawing,width,height}=treeExportDrawing(diagram,images,null,'tree-sans');
+    const scale=Math.min((w-pad*2)/width,(h-120)/height,1.65);
+    await drawTreePdf(pdf,drawing,'',{x:(w-width*scale)/2,y:70+(h-120-height*scale)/2,
+      width:width*scale,height:height*scale});
+    link(ui('Branch index'),pad,h-22,indexPage(i));
+    if (page.from!==undefined) link(uiMessage('Continues from page {0}',page.from+1),w*.31,h-22,page.from+1);
+    if (i) link('‹  '+ui('Previous'),w*.69,h-22,i);
+    if (i+1<pages.length) link(ui('Next')+'  ›',w*.86,h-22,i+2);
+    if (i%4===0 || i===pages.length-1) await progress(i+1,pages.length);
+  }
+  for (let i=0;i<indexCount;i++) {
+    header(ui('Branch index'),pages.length+i);
+    for (let j=0;j<perIndex;j++) {
+      const n=i*perIndex+j;
+      if (n>=pages.length) break;
+      const y=91+line*j;
+      pdfText(pdf,'tree-sans',12,green).text(String(n+1),pad,y);
+      fitPdfLine(pdf,titles[n],pad+46,y,w-pad*2-48,12);
+      pdf.link(pad,y-14,w-pad*2,line,{pageNumber:n+1});
+    }
+    if (i) link('‹  '+ui('Previous'),pad,h-22,pages.length+i);
+    if (i+1<indexCount) link(ui('Next')+'  ›',w*.86,h-22,pages.length+i+2);
+  }
+  return pdf.output('blob');
+}
+
 // Short-lived viewer history. Only IDs, controls and positions are retained.
 function treeHistory(read, frame, restore, back, forward) {
   const entries = [];
@@ -16550,6 +17183,9 @@ function selectionPreset(preset, ids) {
   const copy = {...preset};
   // A query can contain a private name even when it returned no matches.
   delete copy.search;
+  // An extracted tree already omits the folded relatives.
+  delete copy.collapse;
+  if (ids && !ids.has(copy.highlight)) delete copy.highlight;
   if (ids && copy.anchor && !ids.has(copy.anchor)) {
     delete copy.anchor;
     delete copy.exclude_in_laws;
@@ -16714,6 +17350,13 @@ function treeFlags(model, preset, name, print) {
     mirror:false,white_background:false,junction_dots:false,all_relationships:false,appendix:false,
     search:'',search_scope:'all'};
   for (const [key,value] of Object.entries(defaults)) if (preset[key] !== value) flags[key] = preset[key];
+  if (preset.collapse?.length) flags.collapse = preset.collapse.map(name);
+  if (preset.highlight) flags.highlight = name(preset.highlight);
+  const display = {card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3,
+    generation_labels:true,auto_detail:false,minimap:true};
+  for (const [key,value] of Object.entries(display)) {
+    if (preset[key] != null && preset[key] !== value) flags[key] = preset[key];
+  }
   if (!print && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
   if (preset.font) flags.font = preset.font.split(',')[0];
   if (print) {
@@ -18466,7 +19109,7 @@ function pedigreeCard(person, context, font) {
 }
 
 // A shield has its own slot. Attaching arms never displaces a third photograph.
-function cardImages(record, portraits, arms) {
+function cardImages(record, portraits, arms, maximum = 3) {
   if (!portraits && !arms) return [];
   const include = uniqueFigures();
   for (const note of record.notes || []) for (const item of note.media) if (!item.profileOnly) include(item);
@@ -18476,7 +19119,7 @@ function cardImages(record, portraits, arms) {
     item.role !== 'document' &&
     (item.eventIndex === undefined || record.partners || item.role === 'arms' || item.crop || item.profileOnly) &&
     include(item));
-  const photos = portraits ? available.filter(item => item.role !== 'arms').slice(0,3) : [];
+  const photos = portraits ? available.filter(item => item.role !== 'arms').slice(0,maximum) : [];
   const shield = arms && available.find(item => item.role === 'arms');
   if (shield) photos.push(shield);
   return photos;
@@ -18484,9 +19127,10 @@ function cardImages(record, portraits, arms) {
 
 function cardFactory(incoming, font, images, biographies) {
   const context = document.createElement('canvas').getContext('2d');
-  const factFont = '12px ' + (font || 'Inter, sans-serif');
+  const scale = (images?.textSize || 100)/100;
+  const factFont = (12*scale)+'px ' + (font || 'Inter, sans-serif');
   function lines(text, name, limit, dateOnly) {
-    context.font = name ? '15px ' + (font || 'Georgia, serif') : factFont;
+    context.font = name ? (15*scale)+'px ' + (font || 'Georgia, serif') : factFont;
     if (name) return treeCardLines(text, context, limit, true).map(row => ({...row, style:'name'}));
     const wrapped = wrapTreeSvgText(text, line => context.measureText(line).width <= limit);
     const approximate = !dateOnly && text.includes('≈');
@@ -18510,10 +19154,21 @@ function cardFactory(incoming, font, images, biographies) {
     const field = view === 'basic' ? 'basic' : view === 'dates-places' ? 'places' : 'facts';
     let facts = record[field];
     const terms = kinshipCardLabels(labels, context, showAll, font);
-    let limit = Math.max(compact ? (person ? 112 : 88) : 230, ...terms.map(row => row.width));
+    const folded = images?.folded?.get(record.id);
+    if (folded) {
+      const text = '+ '+countLabel(folded, 'person');
+      context.font = '13px '+(font || 'Inter, sans-serif');
+      terms.push({text, width:Math.ceil(context.measureText(text).width)+8, height:24, style:'fold-count'});
+    }
+    for (const row of terms) {
+      row.width = Math.ceil(row.width*scale);
+      row.height = Math.ceil(row.height*scale);
+    }
+    const preferred = person && images?.cardWidth;
+    let limit = Math.max(preferred ? preferred - 26 : compact ? (person ? 112 : 88) : 230, ...terms.map(row => row.width));
     // Aliases and named relationships use “label – name” in every language.
     // Reserve their width before wrapping the person's name and other facts.
-    if (person && facts === record.facts) {
+    if (!preferred && person && facts === record.facts) {
       context.font = factFont;
       for (const fact of facts) {
         if (fact.includes(' – ')) limit = Math.max(limit, Math.ceil(context.measureText(fact).width));
@@ -18534,13 +19189,13 @@ function cardFactory(incoming, font, images, biographies) {
     const factLimit = terms.length || endpoint ? Math.max(limit, ...rows.map(row => row.width)) : limit;
     rows.push(...terms);
     for (const [i,fact] of facts.entries()) rows.push(...lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]));
-    const photos = view === 'pedigree' ? [] : cardImages(record, images?.portraits ?? detailed, images?.arms ?? detailed);
+    const photos = view === 'pedigree' ? [] : cardImages(record, images?.portraits ?? detailed, images?.arms ?? detailed, images?.maxPhotos);
     const photoHeight = photos.length ? 76 : 0;
     const info = detailed && person && hasBiography(record);
-    const minimum = compact ? (person ? 82 : 32) : (person ? 152 : 70);
+    const minimum = preferred || (compact ? (person ? 82 : 32) : (person ? 152 : 70));
     const width = Math.max(minimum, ...[...ancestors, ...rows].map(row => row.width + (compact ? 16 : 26)),
-      info ? (compact ? 138 : 250) : 0, photos.length * 76);
-    const step = person ? 17 : 15;
+      info ? (preferred || compact ? 138 : 250) : 0, photos.length * 76);
+    const step = Math.ceil((person ? 17 : 15)*scale);
     const inset = compact ? 6 : 10;
     const height = (person ? inset * 2 : 4) + rows.reduce((sum,row) => sum + (row.height || step), 0)
       + photoHeight + (info ? 25 : 0);
@@ -18585,6 +19240,15 @@ function cardFactory(incoming, font, images, biographies) {
     for (const row of rows) {
       const label = row.style === 'kinship-label' ? kinshipCardRow(row, record.name, width, y)
         : treeSvgElement('text',{class:row.style, y:y+step-4, 'text-anchor':'middle'},row.text);
+      if (row.style === 'fold-count') {
+        label.setAttribute('role','button');
+        label.setAttribute('tabindex',0);
+        label.setAttribute('aria-label',ui('Unfold branch')+' – '+row.text);
+      }
+      if (scale !== 1) {
+        const text = label.localName === 'text' ? label : label.querySelector('text');
+        text.style.fontSize = ((row.style === 'name' ? 15 : 12)*scale)+'px';
+      }
       if (row.dateRange) {
         const [start,end] = row.dateRange;
         label.replaceChildren(row.text.slice(0,start),
@@ -19860,6 +20524,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       extend.onclick = () => { familyViewer.close(); expandLine.click(); };
       familyBody.append(extend);
     }
+    if (trigger.classList.contains('pedigree') && selected===id && !foldButton.hidden) {
+      const fold=htmlElement('button',foldButton.textContent);
+      fold.onclick=()=>{familyViewer.close();toggleFold(id);};
+      familyBody.append(fold);
+    }
     if (branchOption) {
       for (const label of labelsFor(branchOption.value,id)) {
         familyBody.append(htmlElement('p',label.description || label.term));
@@ -20229,6 +20898,82 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const allPersonIds = new Set(options.map(option => option.value));
   const withoutDeathSet = new Set(options.filter(option => option.dataset.withoutDeath === '1').map(option => option.value));
   let zoom = 1, overview = true, drag = null, dragged = false;
+  const control = id=>document.getElementById(id);
+  const tracePath=control('trace-path'), autoDetail=control('auto-detail');
+  const generationLabels=control('generation-labels'), showMinimap=control('show-minimap');
+  const mini=treeOverview(viewport,showMinimap);
+  const foldButton=control('fold-branch'), unfoldAll=control('unfold-all');
+  const sizeDefaults={card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3};
+  const sizeInputs=Object.keys(sizeDefaults).map(key=>[key,control(key.replaceAll('_','-'))]);
+  const sizeSettings=()=>Object.fromEntries(sizeInputs.map(([key,input])=>[key,input.value==='' ? sizeDefaults[key] : input.valueAsNumber]));
+  const readingSettings=()=>({...sizeSettings(),generation_labels:generationLabels.checked,
+    auto_detail:autoDetail.checked,minimap:showMinimap.checked,trace_path:tracePath.checked});
+  function setReading(settings={}) {
+    for (const [key,input] of sizeInputs) {
+      const value=settings[key] ?? sizeDefaults[key];
+      input.value=key==='card_width' && !value ? '' : value;
+    }
+    generationLabels.checked=settings.generation_labels ?? true;
+    autoDetail.checked=Boolean(settings.auto_detail && privateEdition);
+    showMinimap.checked=settings.minimap ?? true;
+    tracePath.checked=settings.trace_path ?? true;
+  }
+  let folds=new Set(), restoreFolds=null, unfoldedGraph, branchLookup, highlighted;
+  function fullDiagram() {
+    return unfoldedGraph ??= displayGraph || (lineage ? lineageGraph(lineage) : computeBranch(null,'branch',false));
+  }
+  function branchTools() {
+    return branchLookup ??= branchIndex(fullDiagram(),branchOption?.value,allPersonIds,
+      comparison ? compareOptions.map(o=>o.value) : [],diagramView.challenged);
+  }
+  function updateFoldControls() {
+    const total=selected && (folds.has(selected) || selected!==branchOption?.value) && branchTools().ranges.get(selected)?.count;
+    foldButton.hidden=!total;
+    foldButton.textContent=folds.has(selected) ? ui('Unfold branch')
+      : ui('Fold branch')+(total ? ' ('+total+')' : '');
+    unfoldAll.hidden=!folds.size;
+    control('fold-actions').hidden=!total && !folds.size;
+  }
+  async function toggleFold(id) {
+    navigation.remember();
+    const card=id && svg.querySelector('#'+CSS.escape(id));
+    const offset=card && cardOffset(card), scale=zoom, wasOverview=overview;
+    const next=new Set(folds);
+    if (!id) next.clear();
+    else if (!next.delete(id)) next.add(id);
+    restoreFolds=next;
+    const trace=tracing;
+    await changeScope(branchOption,id || selected,scope,comparison,directDegree);
+    if (wasOverview) fit();
+    else if (card) {
+      overview=false;
+      resize(scale);
+      restoreCardOffset(card,offset);
+    }
+    if (trace) traceConnections(true);
+  }
+  foldButton.onclick=()=>toggleFold(selected);
+  unfoldAll.onclick=()=>toggleFold(null);
+  function applyReading() {
+    cardCache.clear();
+    return changeLayout.call(fontPicker);
+  }
+  for (const [key,input] of sizeInputs) input.onchange=()=>{
+    if (!input.checkValidity() || (!input.value && key!=='card_width')) {
+      input.value=key==='card_width' ? '' : sizeDefaults[key];
+    }
+    return applyReading();
+  };
+  generationLabels.onchange=autoDetail.onchange=applyReading;
+  showMinimap.onchange=()=>{mini.schedule();navigation.save();};
+  tracePath.onchange=()=>{traceConnections(Boolean(selected));navigation.save();};
+  control('reset-reading').onclick=()=>{setReading();return applyReading();};
+  viewport.addEventListener('keydown',event=>{
+    if (event.target.closest('.fold-count') && ['Enter',' '].includes(event.key)) {
+      event.preventDefault();
+      toggleFold(event.target.closest('.person').id);
+    }
+  });
   function fitScale() {
     const {width, height} = svg.viewBox.baseVal;
     return Math.min(1, (viewport.clientWidth-10)/width, (viewport.clientHeight-10)/height);
@@ -20259,6 +21004,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
   function resize(scale) {
     const {width, height} = svg.viewBox.baseVal;
     zoom = Math.max(fitScale()/2, Math.min(3, scale));
+    applyZoomDetail(svg,zoom,autoDetail.checked && !isPedigree());
+    mini.schedule();
     svg.style.width = (width*zoom)+'px';
     svg.style.height = (height*zoom)+'px';
     svg.style.maxWidth = 'none';
@@ -20423,6 +21170,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       for (const {panel,x,y} of panels) move(panel,x,y+offsets.get(y));
       view.height = initialHeight+total;
       drawing.setAttribute('height',view.height);
+      if (drawing===svg) mini.redraw(drawing);
     }
     return {disclosures, update};
   }
@@ -20523,6 +21271,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     hideRelationshipTooltip();
     layouts.get(svg)?.stop();
     svg = drawing;
+    mini.redraw(svg);
     if (stage.firstElementChild !== svg) stage.replaceChildren(svg);
     overview = !centered;
     if (!layouts.has(svg)) layouts.set(svg, disclosureLayout(svg));
@@ -20567,7 +21316,12 @@ async function mountViewer(model, edition, source, template, guided = false) {
   kinshipColors.onchange = applyKinshipColors;
   function traceConnections(enabled) {
     tracing = enabled && Boolean(selected);
-    highlightTreeConnections(svg, tracing && selected, diagramView.graph.partners);
+    svg.classList.remove('reference-path');
+    const path=tracing && tracePath.checked && branchOption
+      ? branchTools().route(branchOption.value,selected,(displayGraph || fullDiagram()).people) : [];
+    highlighted=path.length ? selected : null;
+    highlightTreeConnections(svg, !highlighted && tracing && selected, diagramView.graph.partners);
+    if (highlighted) markReferencePath(svg,path);
   }
   let hoverKinshipAnchor = null;
   function ensureHoverKinship() {
@@ -20584,6 +21338,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (card) card.classList.add('selected');
     selected = card ? card.dataset.person || card.id : '';
     traceConnections(trace);
+    updateFoldControls();
     const anchor = branchOption || peopleOptions.get(selected);
     if (anchor !== relationshipAnchor) {
       hideRelationshipTooltip();
@@ -20710,7 +21465,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const pedigree = view === 'pedigree';
     const font = fontPicker.value;
     const detailed = view === 'detailed';
-    const layout = {compact:pedigree || compactLayout.checked, rounded:!pedigree && roundedBranches.checked,
+    const generations=layoutPicker.value==='generations';
+    const size=sizeSettings();
+    const folded=new Map([...folds].map(id=>[id,branchTools().ranges.get(id)?.count]));
+    images={...images,folded,cardWidth:size.card_width,textSize:size.text_size,maxPhotos:size.max_photos};
+    const layout = {generations,generationLabels:generationLabels.checked,reference:branchOption?.value,
+      horizontalGap:size.horizontal_gap,verticalGap:size.vertical_gap,
+      compact:pedigree || (!generations && compactLayout.checked), rounded:!pedigree && roundedBranches.checked,
       diagonal:diagonalBranches.checked, junctionDots:junctionDots.checked,
       inverted:oldestAtBottom.checked, mirrored:flipHorizontal.checked,
       pedigree, alignTips:alignTips.checked, wildwood:layoutPicker.value === 'wildwood',
@@ -20732,7 +21493,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     const cards = cardCache.get(key);
     const sizes = detailed && privateEdition ? new Map() : null;
-    const activeGraph = displayGraph || (!lineage && computeBranch(null, 'branch', false));
+    const activeGraph = displayGraph || ((!lineage || generations) && fullDiagram());
     let drawing;
     if (activeGraph) {
       const famCards = model.familyCards(activeGraph, view, layout.compact, font, images);
@@ -20751,6 +21512,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (branchOption && !comparison) {
       drawing.querySelector('#' + CSS.escape(branchOption.value))?.classList.add('kinship-reference');
     }
+    if (highlighted && branchOption) {
+      const path=branchTools().route(branchOption.value,highlighted,(displayGraph || fullDiagram()).people);
+      if (path.length) markReferencePath(drawing,path);
+    }
+    if (autoDetail.checked && !pedigree) addZoomSummaries(drawing,archive?.years);
     linkPlaces(drawing);
     return drawing;
   }
@@ -20771,12 +21537,17 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
   }
   async function showView({centered = false, sliding = false, focus = false} = {}) {
-    const scoped = Boolean(branchOption || recent.checked);
+    const scoped = Boolean(branchOption || recent.checked || folds.size);
     wordInput.placeholder = ui(branchOption ? 'Name or relationship, e.g. cousin…'
       : privateEdition ? 'Name, place, occupation, note…' : 'Name or part of a name…');
     const pedigree = isPedigree();
     main.classList.toggle('pedigree-view',pedigree);
-    for (const control of [compactLayout,roundedBranches]) control.parentElement.hidden = pedigree;
+    const rows=layoutPicker.value==='generations';
+    compactLayout.parentElement.hidden=pedigree || rows;
+    generationLabels.parentElement.hidden=!rows;
+    control('reading-options').querySelector('.reading-sizes').hidden=pedigree;
+    autoDetail.parentElement.hidden=pedigree || !privateEdition;
+    roundedBranches.parentElement.hidden=pedigree;
     for (const control of [viewPicker,exportContent]) control.parentElement.hidden = pedigree || !privateEdition;
     allCardRelationships.parentElement.hidden = pedigree || !branchOption;
     alignTips.parentElement.hidden = !pedigree || Boolean(lineage && !displayGraph);
@@ -20875,6 +21646,9 @@ async function mountViewer(model, edition, source, template, guided = false) {
       generationLimit = direction?.generations ?? (scope === nextScope ? generationLimit : 3);
       expandedLines = direction?.expand || [];
     }
+    folds=restoreFolds ?? (branchOption===option && scope===nextScope && comparison===nextComparison ? folds : new Set());
+    restoreFolds=null;
+    unfoldedGraph=branchLookup=null;
     branchOption = option;
     scope = option ? nextScope : 'branch';
     lineage = lineageLabels.has(scope) ? traceLineage(option.value, scope, peopleOptions) : null;
@@ -20933,6 +21707,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       if (lineage) displayGraph = lineageGraph(lineage);
       displayGraph = withDocumentedPartners(displayGraph, diagramView.families, recent.checked ? withoutDeathSet : null);
     }
+    if (folds.size) {
+      const index=branchTools();
+      folds=new Set([...folds].filter(id=>index.ranges.has(id)));
+      if (folds.size) displayGraph=index.fold(folds);
+    }
     const range = displayGraph?.direction;
     generationControl.hidden = !range;
     if (range) {
@@ -20955,14 +21734,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
     branchDrawing = null;
     // Card dimensions depend on the current reference person and comparison.
     cardCache.clear();
-    if (!branchOption && !fontPicker.value) cardCache.set('detailed', originalCards);
+    if (!branchOption && !fontPicker.value && !folds.size &&
+        sizeInputs.every(([key,input])=>input.value===input.defaultValue)) cardCache.set('detailed', originalCards);
     saveAs.disabled = true;
     recentLegend.hidden = true;
     lineageLegend.hidden = !lineage || showPartners.checked;
     main.classList.toggle('filtered', scoped);
     main.classList.toggle('lineage-view', Boolean(lineage));
     main.classList.toggle('comparison-view', Boolean(comparison || expandedDirect));
-    if (scoped) {
+    if (scoped || folds.size) {
       const graph = displayGraph;
       const people = new Set(graph ? Array.from(graph.people).filter(id => peopleOptions.has(id))
         : [lineage.anchor, ...lineage.paternal, ...lineage.maternal]);
@@ -21002,6 +21782,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }
   function showFullTree() {
     recent.checked = false;
+    restoreFolds=new Set();
     return changeScope(null);
   }
   // Browsing follows the active branch. Typing searches the whole edition.
@@ -21438,16 +22219,41 @@ async function mountViewer(model, edition, source, template, guided = false) {
         if (print.mode === 'book') populateCardDisclosures(drawing, model.biographies, linkPlaces);
         const cards = new Map(Array.from(drawing.querySelectorAll('.person[id]'), card => [card.id,card]));
         const ids = options.map(option => option.value).filter(id => cards.has(id));
-        const images = portraitMode ? await prepareTreeImages(drawing, inCards, model.portraitCredits, model.documentImages) : null;
+        let source = drawing;
+        if (portraitMode && print.mode === 'branches') {
+          // Only the first portrait is used on each abbreviated card.
+          source = treeSvgElement('svg');
+          for (const card of cards.values()) {
+            const photo = card.querySelector('image:not([data-arms])');
+            if (photo) source.append(photo.cloneNode(true));
+          }
+        }
+        const images = portraitMode ? await prepareTreeImages(source, inCards, model.portraitCredits, model.documentImages) : null;
         const data = {...print, title, cards, images, ids, name:personName, archive,
           dates:archive?.years || {}, families:model.families, photos:model.photos};
+        if (print.mode==='branches') {
+          return deliver(await printBranchBook({...data,graph:displayGraph || fullDiagram(),
+            reference:branchOption?.value,partners:diagramView.graph.partners,
+            parentGroups:diagramView.parentGroups,challenged:diagramView.challenged,
+            highlights:kinshipColors.checked ? highlights : noHighlights}),filename);
+        }
         const file = print.mode === 'book' ? await printBook(data)
           : await printBranches({...data, drawing, groups:printFamilies(ids, diagramView.families)});
         return deliver(file,filename);
       }
       // Only profiles expand the copy.
       const copy = portraitMode ? (layouts.get(drawing)?.copyCollapsed() ?? drawing.cloneNode(true)) : drawing;
-      const source = exportWithDisplayOptions(copy);
+      let source = exportWithDisplayOptions(copy);
+      if (autoDetail.checked || highlighted) {
+        if (source===svg) source=source.cloneNode(true);
+        exportZoomDetail(source,content==='shown' && !model.preset?.render ? svg.dataset.zoomDetail : '');
+        if (highlighted) {
+          for (const node of source.querySelectorAll('.link, .joint, .family, .person')) {
+            if (!node.hasAttribute('data-connected')) node.classList.add('tree-dim');
+            else if (node.classList.contains('link')) node.classList.add('tree-path');
+          }
+        }
+      }
       if (inCards) populateCardDisclosures(source, model.biographies, linkPlaces);
       const legend = exportKinshipLegend();
       const profiles = appendix ? treeProfiles(currentBiographies(),appendixImages.checked) : [];
@@ -21476,6 +22282,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   document.getElementById('save-png').onclick = () => saveTree('PNG', saveAs, svgStatus);
   document.getElementById('save-pdf').onclick = () => saveTree('PDF', saveAs, pdfStatus);
   const printSnapshot = () => ({
+    graph:displayGraph || fullDiagram(),reference:branchOption?.value,
     title: exportTitle(), people:visiblePeople || allPersonIds,
     view: treeExportLayout(svg, exportKinshipLegend(), fontPicker.value || undefined), font:fontPicker.value,
     families:diagramView.families, records:model.families, name:personName, archive, enabled:!exporting && !saveAs.disabled, privateEdition,
@@ -21487,7 +22294,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     second:comparison ? compareOptions[1].value : null,
     extendedComparison:Boolean(comparison?.descendants || comparison?.extendedAncestors),
     context:displayGraph || lineage,
-    selection:displayGraph || (lineage ? lineageGraph(lineage) : computeBranch(null,'branch',false)),
+    selection:displayGraph || fullDiagram(),
     width:widthSlider.value, portraits:document.getElementById('show-portraits').checked
   }));
   plus.onclick=()=>step(1.5); minus.onclick=()=>step(1/1.5);
@@ -21520,6 +22327,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     if(dragged) return;
     if(!card) return traceConnections(false);
+    if(e.target.closest('.fold-count')) return toggleFold(card.id);
     if(card.classList.contains('pedigree')) return openPedigreePerson(card);
     if(!e.target.closest('.card-info') || (overview && e.target.closest('summary'))) focusPerson(card);
   };
@@ -21613,6 +22421,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     viewport.scrollTo(frame.x, frame.y);
   }
   const viewState = () => ({
+    ...readingSettings(),collapse:[...folds],
     id: branchOption?.value, selected, scope, directDegree, view: viewPicker.value, query: wordInput.value,
     generations:generationLimit, expand:expandedLines,
     searchVisible: wordVisible.checked,
@@ -21628,6 +22437,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
   });
   async function restoreView(state, frame) {
     mainPicker.close();
+    setReading(state);
+    restoreFolds=new Set(state.collapse || []);
     recent.checked = state.recent;
     strictFilter.checked = Boolean(state.excludeInLaws);
     showPartners.checked = state.partners;
@@ -21701,6 +22512,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   });
   function currentSettings() {
     return {
+      ...readingSettings(),collapse:[...folds],highlight:highlighted,
       language:viewerLanguage, anchor:branchOption?.value, compare:comparison && compareOptions.map(o => o.value),
       scope:comparison ? compareScope.value : expandedDirect ? 'direct-'+directDegree : branchOption ? scope : 'full',
       ...(strictFilter.checked && {exclude_in_laws:true}),
@@ -21747,6 +22559,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
       [kinshipColors,preset.kinship_colors],[allCardRelationships,preset.all_relationships],
       [whiteBackground,preset.white_background],[exportAppendix,preset.appendix]
     ]) control.checked = value;
+    setReading(preset);
+    restoreFolds=new Set(preset.collapse || []);
     strictFilter.checked = Boolean(preset.exclude_in_laws || preset.scope === 'blood-branch');
     layoutPicker.value = preset.layout;
     viewPicker.value = preset.view;
@@ -21768,6 +22582,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       await changeScope(peopleOptions.get(preset.anchor),preset.anchor || '',
         degree ? 'direct-expanded' : preset.scope === 'blood-branch' ? 'branch' : preset.scope,null,degree,preset);
     }
+    if (preset.highlight) selectPerson(svg.querySelector('#'+CSS.escape(preset.highlight)),true);
     if (preset.render) {
       if (saveAs.disabled) throw new Error('No people to export.');
       const format = preset.render;
@@ -21804,7 +22619,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       focus(id) {
         const card = svg.querySelector('#' + CSS.escape(id));
         if (card) {
-          selectPerson(card);
+          selectPerson(card,Boolean(branchOption));
           focusDemoFamily(card);
         }
       },
@@ -21853,6 +22668,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     pdfStatus.hidden = svgStatus.hidden = true;
     // Redraw with the existing selection and graph. The history key contains
     // only IDs and control values, so a language change preserves Forward.
+    restoreFolds=folds;
     await changeScope(branchOption, selected, scope, comparison && currentComparison(), directDegree);
     restoreFrame(frame);
     if (center) restoreCardOffset(center, offset);

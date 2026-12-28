@@ -44,6 +44,12 @@ Compara los nombres y los parentescos con tus notas. Si ves algún error, pide q
 </details>
 
 ```{include} ../../README.es.md
+:start-after: <!-- branch-reading -->
+:end-before: <!-- /branch-reading -->
+:relative-images:
+```
+
+```{include} ../../README.es.md
 :start-after: <!-- family-research -->
 :end-before: <!-- /family-research -->
 :relative-images:

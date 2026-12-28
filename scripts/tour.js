@@ -20,6 +20,9 @@ function kennedySteps(byName) {
       tools:['scope','degrees','show-partners']},
     {key:'generations',state:{...ancestors,generations:2},tools:['directions','generation-control','show-partners']},
     {key:'compact',state:ancestors,tools:['layout','compact-layout','tree-width-control']},
+    {key:'explore',state:{...ancestors,layout:'generations',view:'detailed',auto_detail:true},zoom:id('John Francis Fitzgerald'),
+      tools:['layout','generation-labels','fold-actions','reading-options']},
+    {key:'branchBook',state:{id:id(jfk),scope:'branch',view:'basic',portraits:true},tools:['open-print']},
     {key:'wildwood',state:{...ancestors,layout:'wildwood'},tools:['layout','tree-width-control','flip-horizontal']},
     {key:'pedigree',state:{...ancestors,layout:'pedigree',diagonal:true},tools:['layout','diagonal-branches','oldest-at-bottom']},
     {key:'nephew',state:compare(jfk,junior),tools:['swap','pair']},
@@ -67,6 +70,7 @@ async function startKennedyTour({byName, openMap, show, focus, fit, swap, leave}
   // The renderer puts this legend above or below the tree on every redraw.
   move(get('kinship-legend'),canvas,fixed);
   move(get('tree'),canvas,fixed);
+  move(get('tree-overview'),canvas,fixed);
   move(get('lineage-legend'),canvas,fixed);
   move(mapPanel,canvas,fixed);
   const lineScope = get('filter-direct');

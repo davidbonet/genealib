@@ -44,6 +44,12 @@ Compara els noms i els parentius amb les teves notes. Si hi veus cap error, dema
 </details>
 
 ```{include} ../../README.ca.md
+:start-after: <!-- branch-reading -->
+:end-before: <!-- /branch-reading -->
+:relative-images:
+```
+
+```{include} ../../README.ca.md
 :start-after: <!-- family-research -->
 :end-before: <!-- /family-research -->
 :relative-images:

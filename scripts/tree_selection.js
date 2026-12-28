@@ -56,6 +56,9 @@ function selectionPreset(preset, ids) {
   const copy = {...preset};
   // A query can contain a private name even when it returned no matches.
   delete copy.search;
+  // An extracted tree already omits the folded relatives.
+  delete copy.collapse;
+  if (ids && !ids.has(copy.highlight)) delete copy.highlight;
   if (ids && copy.anchor && !ids.has(copy.anchor)) {
     delete copy.anchor;
     delete copy.exclude_in_laws;

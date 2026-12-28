@@ -28,6 +28,55 @@ class TreeTests(unittest.TestCase):
         self.addCleanup(folder.cleanup)
         self.folder = Path(folder.name)
 
+    def test_folds_and_reference_paths_apply_before_search_and_privacy_selection(self):
+        settings = dict(focus="Leo Bellmere", collapse="Martin Bellmere", highlight="Clara Vale")
+        report = genealib.tree_data(DEMO, **settings)
+        names = {p["id"]: p["name"] for p in report["people"]}
+        self.assertEqual(set(names.values()), {"Leo Bellmere", "Martin Bellmere", "Clara Vale"})
+        self.assertEqual([names[p] for p in report["highlight_path"]], ["Leo Bellmere", "Clara Vale"])
+        self.assertFalse(genealib.tree_data(DEMO, search="Arthur", search_scope="visible", **settings)["people"])
+        with self.assertRaisesRegex(ValueError, "visible"):
+            genealib.tree_data(DEMO, **(settings | {"highlight": "Arthur Bellmere"}))
+        for reduced in (False, True):
+            path = genealib.export_tree(DEMO, self.folder / "branch.html", selection_only=reduced,
+                                        layout="generations", auto_detail=True, minimap=False,
+                                        max_photos=1, text_size=130, **settings)
+            tree = json.loads(re.search(r'<script id="preload" type="application/json">([^<]*)</script>',
+                                        path.read_text(encoding="utf-8"))[1])
+            self.assertEqual(len(tree["people"]), 3 if reduced else 8)
+            preset = tree["preset"]
+            self.assertEqual("collapse" in preset, not reduced)
+            self.assertEqual(preset["max_photos"], 1)
+            self.assertFalse(preset["minimap"])
+            self.assertTrue(preset["auto_detail"])
+
+    def test_reading_option_ranges(self):
+        for key, value in [("text_size", 79), ("max_photos", 4), ("horizontal_gap", -1),
+                           ("vertical_gap", 161), ("card_width", 92), ("card_width", True)]:
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, key):
+                genealib.export_tree(DEMO, self.folder / "branch.html", **{key: value})
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_generation_export_and_branch_book(self):
+        path = genealib.export_tree(DEMO, self.folder / "tree.svg", layout="generations",
+                                    focus="Leo Bellmere", highlight="Arthur Bellmere",
+                                    language="ca", card_width=248, text_size=120, horizontal_gap=20,
+                                    vertical_gap=32, auto_detail=True)
+        svg = ET.parse(path)
+        labels = [e.text for e in svg.iter() if e.get("class") == "generation-caption"]
+        self.assertEqual(labels, ["Avis", "Progenitors", "Generació de referència"])
+        self.assertTrue(any("tree-path" in e.get("class", "") for e in svg.iter()))
+        self.assertTrue(any(e.get("opacity") == ".24" for e in svg.iter()))
+        self.assertFalse(any("zoom-summary" in e.get("class", "") for e in svg.iter()))
+        book = genealib.export_tree(DEMO, self.folder / "branches.pdf", focus="Leo Bellmere",
+                                    print_mode="branches", language="ca", paper="a4")
+        self.assertIn(b"/Subtype /Link", book.read_bytes())
+        if shutil.which("pdftotext"):
+            text = subprocess.check_output(["pdftotext", "-raw", book, "-"]).decode()
+            self.assertIn("Índex de branques", text)
+            for person in genealib.tree_data(DEMO)["people"]:
+                self.assertIn("".join(person["name"].split()), "".join(text.split()))
+
     def test_challenged_children_are_visible_but_reported_separately(self):
         source = self.folder / "uncertain.ged"
         source.write_text(DEMO.read_text(encoding="utf-8").replace("1 FAMC @F1@", "1 FAMC @F1@\n2 STAT CHALLENGED", 1),

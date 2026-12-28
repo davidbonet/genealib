@@ -238,7 +238,7 @@ function wirePrintPanel(snapshot, content, save) {
   let context, sheet, orientation, revision=0;
   async function update() {
     const request=++revision;
-    const book=layout.value==='book', branches=layout.value==='families', grouped=layout.value==='groups';
+    const book=layout.value==='book', atlas=layout.value==='branches', branches=layout.value==='families' || atlas, grouped=layout.value==='groups';
     get('print-years-label').hidden=!grouped || !context.privateEdition;
     const pedigree = context.pedigree && layout.value==='diagram';
     get('print-content-label').hidden=grouped || book || pedigree || !context.privateEdition;
@@ -273,6 +273,11 @@ function wirePrintPanel(snapshot, content, save) {
       }
     } else if (book) {
       hint.textContent=ui('Alphabetical biographies with portraits, illustrations and citations, followed by an index.');
+    } else if (atlas) {
+      const pages=planBranchPages(context.graph,context.reference,context.people,paper.value);
+      const perIndex=Math.floor((printPageSize(paper.value,'landscape').height-122)/24);
+      summary.textContent=countLabel(pages.length+Math.ceil(pages.length/perIndex),'page');
+      hint.textContent=ui('Follow linked branches with one portrait per person, years and a clickable index.');
     } else if (branches) {
       summary.textContent=countLabel(printFamilies(people,families).length, 'page');
       hint.textContent=ui('One sheet per visible family group or unlinked person.');

@@ -42,6 +42,7 @@ In private reports, a family’s optional `challenged` array lists the child IDs
 
 | When | Additional fields |
 | --- | --- |
+| `highlight` | `highlight_path` lists person IDs from the reference to the target on one shortest visible path. Synthetic sibling hubs are omitted. Folding with `collapse` changes the visible selection before search. |
 | `scope="ancestors"` or `"descendants"` | `generations` is the requested depth or `"all"`. `max_generations` is the available depth. `expandable` lists visible IDs with further branches. |
 | `compare=(a, b)` | `comparison.description` describes B relative to A. `comparison.ancestors` lists shared ancestor IDs, potentially including ones outside the returned diagram. |
 | `compare` with `through` | `comparison.pathCounts` gives the number of routes from A and B respectively to that ancestor. |

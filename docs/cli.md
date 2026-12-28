@@ -52,6 +52,13 @@ genealib tree examples/kennedy/kennedy.ged \
 
 Choose `.html` for an interactive tree and `.svg` or `.pdf` for a drawing. PDF and SVG tree rendering need Chrome or Chromium. Add `--print-mode` only for PDF. [Tree exports](user_guide/trees.md) covers media, paper and layout combinations.
 
+For a [large branch](user_guide/trees.md#read-a-large-branch), try aligned generations in HTML and paginated branches on paper.
+
+```sh
+genealib tree examples/demo.ged --focus "Leo Bellmere" --layout generations --highlight "Arthur Bellmere" -o local/rows.html
+genealib tree examples/demo.ged --focus "Leo Bellmere" --print-mode branches --paper a4 -o local/family-branches.pdf
+```
+
 ## graphic
 
 ```text
