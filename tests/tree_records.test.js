@@ -107,3 +107,55 @@ test('unavailable files, portraits and private editions have no record markers',
   const privateTree = fixture('1 BIRT\n2 OBJE @R@','',{anonymize:true,filtered:true}).tree;
   assert.equal(api.treeRecordIndex(privateTree).size,0);
 });
+
+test('parentage documents retain their label without creating or borrowing a birth', () => {
+  const deed = '1 OBJE @R@\n2 _GENEALIB_ROLE DOCUMENT\n2 _GENEALIB_BRANCH Deed 1894';
+  const {tree,markers,c} = fixture(deed);
+  const entry = markers().child.get(c)[0];
+  assert.equal(entry.item.branchLabel,'Deed 1894');
+  assert.equal(entry.event,undefined);
+  assert.equal(tree.archive.events.some(e=>e.owner === c && e.tag === 'BIRT'),false);
+  tree.archive.events = [];
+  assert.equal(markers().child.get(c)[0].item.branchLabel,'Deed 1894');
+  const cited = fixture(deed+'\n1 BIRT\n2 DATE 1860\n2 SOUR @S@');
+  assert.equal(cited.markers().child.get(cited.c)[0].event,undefined);
+  assert.equal(cited.tree.people[2].media[0].cited,undefined);
+  for (const detail of ['2 STAT CHALLENGED','2 STAT DISPROVEN','2 PEDI ADOPTED','2 PEDI FOSTER']) {
+    assert.equal(fixture(detail+'\n'+deed).markers().child.size,0);
+  }
+  assert.equal(fixture('1 OBJE @R@\n2 _GENEALIB_BRANCH Ignore').markers().child.size,0);
+  assert.equal(fixture(deed+'\n2 _PROFILE_ONLY Y').markers().child.size,0);
+  assert.equal(fixture(deed,'',{filtered:true,anonymize:true}).markers().child.size,0);
+});
+
+test('a direct child event wins over a supporting label for the same scan in either order', () => {
+  const deed = '1 OBJE @R@\n2 _GENEALIB_ROLE DOCUMENT\n2 _GENEALIB_BRANCH Deed 1894';
+  for (const tag of ['BIRT','BAPM','CHR']) {
+    const event = '1 '+tag+'\n2 DATE 1860\n2 OBJE @R@';
+    const {tree,markers,c} = fixture(deed+'\n'+event);
+    for (const reverse of [false,true]) {
+      if (reverse) tree.people[2].media.reverse();
+      const entries = markers().child.get(c);
+      assert.equal(entries.length,1);
+      assert.equal(entries[0].event?.tag,tag);
+      assert.equal(entries[0].event.rawDate,'1860');
+      assert.equal(entries[0].item.branchLabel,undefined);
+    }
+    const family = fixture(deed+'\n'+event,deed+'\n').markers();
+    assert.equal(family.child.size,0);
+    assert.equal(family.family.size,1);
+  }
+});
+
+test('family link order wins over the order of repeated child scans', () => {
+  const doc = id => '1 OBJE @'+id+'@\n2 _GENEALIB_ROLE DOCUMENT\n2 _GENEALIB_BRANCH Deed 1894\n';
+  const {markers,c,a} = fixture(doc('R').trim(),doc('M')+doc('R'));
+  const displayed = markers();
+  assert.equal(displayed.child.size,0);
+  const entries = [...displayed.family.values()][0];
+  assert.deepEqual(Array.from(entries,e=>e.item.path),['marriage.jpg','record.jpg']);
+  assert.equal(markers([a]).child.get(c)[0].item.path,'record.jpg');
+  const personal = fixture(doc('R')+'1 BAPM\n2 OBJE @M@');
+  assert.equal(personal.markers().child.get(personal.c)[0].event.tag,'BAPM');
+  assert.equal(fixture('2 STAT CHALLENGED',doc('R')).markers().family.size,0);
+});

@@ -2,7 +2,7 @@
 // eventIndex is local to the owner, including after a selection export.
 function treeRecordIndex(tree) {
   const events = new Map(), candidates = new Map();
-  if (!tree.archive?.events.length) return candidates;
+  if (!tree.archive?.events) return candidates;
   for (const event of tree.archive.events) {
     if (!events.has(event.owner)) events.set(event.owner,[]);
     events.get(event.owner).push(event);
@@ -11,9 +11,10 @@ function treeRecordIndex(tree) {
     for (const item of record.media) {
       if (!item.id || !item.url || item.pdf || item.downloadOnly || item.crop ||
           item.profileOnly || item.role === 'arms') continue;
-      const event = events.get(record.id)?.[item.eventIndex];
+      const event = item.branchLabel ? undefined : events.get(record.id)?.[item.eventIndex];
       let slot;
-      if (record.partners) {
+      if (item.branchLabel) slot = record.partners ? 'family' : 'child';
+      else if (record.partners) {
         if (event?.tag === 'CENS' || (item.role === 'document' && (!event || event.tag === 'EVEN'))) slot = 'family';
       } else if (event?.tag === 'DEAT') slot = 'death';
       else if (['BIRT','CHR','BAPM','ADOP'].includes(event?.tag)) slot = 'child';
@@ -35,13 +36,22 @@ function visibleTreeRecords(candidates, graph, diagram, mode) {
     parents.get(child).add(parent);
   }
   const {challenged,graph:kinship} = diagram;
+  // Choose the caption before dropping duplicate scans. Direct links take
+  // precedence over citations, then family and death records over child links.
+  // On a child's branch, prefer the actual event to a supporting document.
+  function preferRecord(candidate, previous) {
+    if (!previous) return true;
+    if (Boolean(candidate.item.cited) !== Boolean(previous.item.cited)) return !candidate.item.cited;
+    if (previous.slot !== 'child') return false;
+    return candidate.slot !== 'child' || (Boolean(candidate.event) && !previous.event);
+  }
   for (const candidate of candidates.values()) {
     const {slot,record,event,item} = candidate;
     const id = record.id;
     if (slot === 'family') {
       if (graph.unions && !graph.unions.has(candidate.familyIndex)) continue;
       if (record.partners.length !== 2 || !record.children.some(child =>
-        record.partners.every(parent => parents.get(child)?.has(parent)))) continue;
+        record.partners.every(parent => parents.get(child)?.has(parent) && !challenged.get(child)?.has(parent)))) continue;
     } else {
       if (!graph.people.has(id)) continue;
       if (slot === 'child') {
@@ -49,27 +59,29 @@ function visibleTreeRecords(candidates, graph, diagram, mode) {
         if (!visible.length || visible.length > 2 || visible.some(p => challenged.get(id)?.has(p))) continue;
         const groups = diagram.parentGroups.get(id) || [];
         if (!groups.some(group => visible.every(p => group.includes(p)))) continue;
-        if (event.tag === 'ADOP') {
+        if (event?.tag === 'ADOP') {
           if (visible.some(p => kinship.familyParents.get(id)?.get(p) !== 'adoptive' ||
             (event.adopters && !event.adopters.includes(p)))) continue;
         } else if (visible.some(p => !kinship.birthParents.get(id)?.includes(p))) continue;
       }
     }
-    // A direct link identifies the subject even when another person cites
-    // the same scan first. Break ties in favor of a register or death event.
-    const previous = byFile.get(item.url);
-    if (!previous || (previous.item.cited && !item.cited) ||
-        (Boolean(previous.item.cited) === Boolean(item.cited) && previous.slot === 'child' && slot !== 'child')) {
-      byFile.set(item.url,candidate);
-    }
+    if (preferRecord(candidate,byFile.get(item.url))) byFile.set(item.url,candidate);
   }
   const result = {child:new Map(),family:new Map(),death:new Map(),placed:new Set(),mode};
-  for (const {slot,record,item,event} of byFile.values()) {
+  // A scan first encountered on a child may have been reassigned to the
+  // couple. Use the winning owner's document order for the gallery cover.
+  for (const candidate of candidates.values()) {
+    const {slot,record,item,event} = candidate;
+    if (byFile.get(item.url) !== candidate) continue;
     const key = slot === 'family' ? record.partners.slice().sort().join(',') : record.id;
     const groups = result[slot];
     if (!groups.has(key)) groups.set(key,[]);
     groups.get(key).push({item,event});
     result.placed.add(item);
+  }
+  // Keep a child's own register ahead of later supporting documents.
+  for (const entries of result.child.values()) {
+    entries.sort((a,b) => Number(!!a.item.branchLabel) - Number(!!b.item.branchLabel));
   }
   return result;
 }
@@ -77,9 +89,11 @@ function visibleTreeRecords(candidates, graph, diagram, mode) {
 // Measure before routing, so even long translations have their own space.
 function treeRecordMarker(entries, mode, context, death = false) {
   const {item,event} = entries[0];
-  const label = event && event.tag !== 'EVEN' ? ui(eventNames[event.tag]) : ui('Family record');
+  const dated = item.branchLabel?.match(/^(.+?)\s+(\d{4})$/);
+  const label = dated?.[1] || item.branchLabel ||
+    (event && event.tag !== 'EVEN' ? ui(eventNames[event.tag]) : ui('Family record'));
   const count = entries.length > 1 ? '+' + (entries.length-1) : '';
-  const year = event?.rawDate && dateParts(event.rawDate)[0];
+  const year = dated?.[2] || (event?.rawDate && dateParts(event.rawDate)[0]);
   const caption = [label,year].filter(Boolean).join(' ');
   const ids = entries.map(({item}) => item.id).join(' ');
   const title = [caption,item.title,count].filter(Boolean).join(' – ');
@@ -87,8 +101,10 @@ function treeRecordMarker(entries, mode, context, death = false) {
   const h = death ? 18 : preview ? 50 : 30;
   const icon = preview ? 34 : 14;
   const text = death ? count : [label,count].filter(Boolean).join(' ');
+  const yearText = preview && year ? String(year) : '';
   context.font = '12px Inter, sans-serif';
-  const w = icon + (death ? 6 : 16) + (text ? 6 + Math.ceil(context.measureText(text).width) : 0);
+  const textWidth = Math.max(context.measureText(text).width, yearText ? context.measureText(yearText).width : 0);
+  const w = icon + (death ? 6 : 16) + (textWidth ? 6 + Math.ceil(textWidth) : 0);
   const node = treeSvgElement('g',{class:'record-link',role:'button',tabindex:0,
     'aria-haspopup':'dialog','aria-label':title,'data-photo':item.id,'data-records':ids,
     'data-caption':[caption,...(event?.refs || [])].join(' – ')});
@@ -103,7 +119,7 @@ function treeRecordMarker(entries, mode, context, death = false) {
     node.append(symbol);
   }
   const x = left+icon+6;
-  if (text) node.append(treeSvgElement('text',{class:'record-label',x,y:h/2+(preview && year ? -4 : 4)},text));
-  if (preview && year) node.append(treeSvgElement('text',{class:'record-year',x,y:h/2+12},String(year)));
+  if (text) node.append(treeSvgElement('text',{class:'record-label',x,y:h/2+(yearText ? -4 : 4)},text));
+  if (yearText) node.append(treeSvgElement('text',{class:'record-year',x,y:h/2+12},yearText));
   return {node,width:w,height:h};
 }

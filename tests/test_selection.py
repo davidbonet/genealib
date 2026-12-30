@@ -148,6 +148,42 @@ class SelectionTests(unittest.TestCase):
 """ + "".join(media) + "0 TRLR\n", encoding="utf-8")
         return source
 
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_parentage_captions_use_each_document_date(self):
+        source = self.record_tree()
+        data = source.read_text(encoding="utf-8").replace("2 OBJE @birth@\n", "")
+        data = data.replace("0 @D@ INDI", "1 OBJE @birth@\n2 _GENEALIB_ROLE DOCUMENT\n"
+                            "2 _GENEALIB_BRANCH ID 1908\n0 @D@ INDI")
+        data = data.replace("1 OBJE @register@\n2 _GENEALIB_ROLE DOCUMENT",
+                            "1 OBJE @register@\n2 _GENEALIB_ROLE DOCUMENT\n2 _GENEALIB_BRANCH Census 1910\n"
+                            "1 OBJE @copy@\n2 _GENEALIB_ROLE DOCUMENT\n2 _GENEALIB_BRANCH Will 1915")
+        source.write_text(data, encoding="utf-8")
+        page = genealib.export_tree(source, self.folder / "records.html", media=self.folder,
+                                    selection_only=True, record_links="thumbnails").read_text(encoding="utf-8")
+        result = run_viewer(page, """
+            const open = selector => {
+              const marker = document.querySelector(selector);
+              marker.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+              return marker.getAttribute('aria-label');
+            };
+            await document.fonts.ready;
+            const marker = get('person-2').querySelector('.record-link');
+            const box = marker.querySelector('.record-box').getBBox();
+            const year = marker.querySelector('.record-year').getBBox();
+            const yearInset = box.x + box.width - year.x - year.width;
+            const child = open('#person-2 .record-link');
+            const detail = get('photo-viewer').textContent;
+            get('photo-viewer').close();
+            const family = open('#tree .family .record-link');
+            send({child,detail,yearInset,family,gallery:get('family-viewer').textContent});
+        """)
+        self.assertGreaterEqual(result["yearInset"], 7)
+        self.assertIn("ID 1908", result["child"])
+        self.assertIn("ID 1908", result["detail"])
+        self.assertNotIn("1884", result["detail"])
+        self.assertIn("Census 1910", result["family"])
+        self.assertIn("Will 1915", result["gallery"])
+
     def test_record_links_preset(self):
         source = self.record_tree()
         path = self.folder / "bell.html"

@@ -162,11 +162,12 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (trigger.dataset.records?.includes(' ')) {
       const gallery = htmlElement('div','','record-gallery');
       for (const id of trigger.dataset.records.split(' ')) {
-        const figure = photoFigure(model.photos.get(id));
+        const item = model.photos.get(id);
+        const figure = photoFigure(item);
         const event = recordIndex.get(id)?.event;
-        if (event) {
-          const caption = [event.type,event.date].filter(Boolean).join(' ');
-          const detail = [caption,...event.refs].join(' – ');
+        if (event || item.branchLabel) {
+          const caption = item.branchLabel || [event.type,event.date].filter(Boolean).join(' ');
+          const detail = [caption,...(event?.refs || [])].join(' – ');
           figure.querySelector('[data-photo]').dataset.caption = detail;
           figure.querySelector('figcaption').append(htmlElement('p',detail));
         }

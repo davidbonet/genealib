@@ -598,7 +598,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         // A document linked to the person as well as the citation keeps
         // the first event that explains it, even after a JSON round trip.
         for (const item of gallery.get(object)) {
-          if (item.eventIndex === undefined && eventIndex !== undefined) {
+          if (!item.branchLabel && item.eventIndex === undefined && eventIndex !== undefined) {
             item.eventIndex = eventIndex;
             item.cited = true;
           }
@@ -617,6 +617,12 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         if (role === 'ARMS') item.role = 'arms';
         else if (!crop && (role === 'DOCUMENT' || !direct.has(link))) item.role = 'document';
         if (valueOfTag(link,'_PROFILE_ONLY') === 'Y') item.profileOnly = true;
+        // Parentage evidence belongs to this particular link. A citation or
+        // a different person using the same scan never inherits the label.
+        if (item.role === 'document' && direct.has(link) && ['INDI','FAM'].includes(node.tag)) {
+          const label = valueOfTag(link,'_GENEALIB_BRANCH')?.trim();
+          if (label) item.branchLabel = label;
+        }
         if (file.fileIndex !== undefined) item.fileIndex = file.fileIndex;
         if (file.otherFiles) {
           if (link.reference) item.otherFiles = file.otherFiles;

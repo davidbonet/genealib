@@ -169,6 +169,7 @@ Choose the placement by linking an image to its subject. Genealib uses the GEDCO
 | What the page records | Where to link the image | Where it appears |
 | --- | --- | --- |
 | A birth, baptism, christening or adoption | The child's `BIRT`, `BAPM`, `CHR` or `ADOP` event | On that child's branch, after the sibling lines split |
+| Another document naming a child’s parents | A direct child document link with `_GENEALIB_BRANCH` | On the child's branch, with the document's own label |
 | A register for the family | A `FAM` image marked `DOCUMENT`, a family census (`CENS`) or a document on a family `EVEN` | On the shared branch of a couple with a visible child |
 | A death certificate naming surviving children | The deceased person's `DEAT` event | A document icon beside the death |
 | A marriage contract | A direct image on the family's `MARR` event | Above the partner line, as before |
@@ -190,6 +191,19 @@ For example, Clara's baptism names Arthur as a witness. Link the scan to her bap
 1 OBJE @REGISTER@
 2 _GENEALIB_ROLE DOCUMENT
 ```
+
+For other evidence of parentage, put a short label on the direct media link. The optional year at the end dates the document. For instance, a later deed might name the parents of a child whose birth date is unknown.
+
+```text
+1 OBJE @DEED@
+2 _GENEALIB_ROLE DOCUMENT
+2 _GENEALIB_BRANCH Deed 1894
+2 TITL Clara Bell names both her parents
+```
+
+Use this link on the child for individual evidence or on the family to group complementary documents for siblings. State which people each document identifies in its title. The label stays with that link in its original language and creates no event.
+
+Genealib shows a child's birth or baptism first, then the supporting documents in link order. If you also attach a supporting scan directly to the child's birth or baptism, the marker uses that event's label and date. On a shared branch, put the most informative document first.
 
 Event citations can supply images too. A scan used in several places gets one marker in the diagram. A direct image link takes priority over a citation. For equally direct links, a shared register or death certificate takes priority over a child's branch. Other citations stay in the biographies. If parentage is ambiguous or challenged, open the child's biography to inspect the document. An image never changes the relationships.
 
