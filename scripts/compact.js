@@ -548,7 +548,7 @@ function networkHouseholds(edges, rank, partners, plan, gap, routes) {
 
 function branchRelay(x, level, rows, rank, cards, relays) {
   const id = 'relay-' + relays.length;
-  (rows[level] ??= []).push({width:8, offsets:new Map([[id,0]]), x, through:true});
+  if (rows) (rows[level] ??= []).push({width:8, offsets:new Map([[id,0]]), x, through:true});
   cards.set(id,{width:8,height:0});
   rank.set(id,level);
   relays.push(id);
@@ -559,6 +559,8 @@ function branchRelay(x, level, rows, rank, cards, relays) {
 // children span rows. Reserve space for it between real cards on every
 // intervening row. The intermediate points never become people or labels.
 function continueBranches(routes, rows, rank, cards, position, edges, relays) {
+  // Ancestor columns measure the continuing stems before assigning any x.
+  const xOf = id => position?.get(id).x ?? 0;
   for (const {parents,children} of routes) {
     // A sibling label starts at the first split. Only later siblings
     // need a continuing stem through the intervening rows.
@@ -566,13 +568,13 @@ function continueBranches(routes, rows, rank, cards, position, edges, relays) {
     if (siblings) rank.set(parents[0], Math.min(...children.map(id => rank.get(id))) - 1);
     const start = Math.max(...parents.map(id => rank.get(id)));
     const origins = siblings ? children : parents;
-    const from = origins.reduce((sum,id) => sum + position.get(id).x, 0)/origins.length;
+    const from = origins.reduce((sum,id) => sum + xOf(id), 0)/origins.length;
     // Parents without a union can occupy different rows or decades.
     // Carry the earlier descent down to the later parent before joining.
     let sources = parents.map(parent => {
       let source = parent;
       for (let i=rank.get(parent)+1; i<=start; i++) {
-        const id = branchRelay(position.get(parent).x,i,rows,rank,cards,relays);
+        const id = branchRelay(xOf(parent),i,rows,rank,cards,relays);
         cards.get(id).origin = parent;
         cards.get(id).family = {parents:[parent],children};
         edges.push([source,id,1]);
@@ -589,7 +591,7 @@ function continueBranches(routes, rows, rank, cards, position, edges, relays) {
       }
       if (!further.length) break;
       const x = further.reduce((sum,child) =>
-        sum + from + (position.get(child).x-from)*(i-start)/(rank.get(child)-start), 0)/further.length;
+        sum + from + (xOf(child)-from)*(i-start)/(rank.get(child)-start), 0)/further.length;
       const id = branchRelay(x,i,rows,rank,cards,relays);
       cards.get(id).family = {parents,children:further};
       for (const parent of sources) edges.push([parent,id,1]);

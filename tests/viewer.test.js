@@ -2590,6 +2590,123 @@ test('six generations of ancestors fit on six rows with a straight drop to every
   }
 });
 
+test('a shared couple leaves the other half of the ancestor tree centered and unwrapped', () => {
+  // The two paths run through opposite sides of the right-hand branch.
+  // Start with a full tree, then let two distant children share parents.
+  function draw(shared,options) {
+    const edges = [];
+    for (let i=1; i<64; i++) {
+      const parent = shared && i === 61 ? 50 : i;
+      const a = String(2*parent), b = String(2*parent+1);
+      if (parent === i) edges.push([a,b,0]);
+      edges.push([a,String(i),1],[b,String(i),1]);
+    }
+    const people = new Set(edges.flatMap(([a,b]) => [a,b]));
+    const {partners} = api.makeKinshipGraph(edges);
+    const cards = new Map([...people].map(id => [id,{width:110,height:options.pedigree ? 44 : 72}]));
+    return api.layoutComparison(people,edges,cards,partners,null,{...options,ancestorRoot:'1'});
+  }
+  for (const options of [{compact:true},{compact:false,mirrored:true},{compact:true,pedigree:true,treeWidth:200},
+      {compact:true,treeWidth:60,inverted:true,horizontalGap:20,verticalGap:12}]) {
+    const full = draw(false,options);
+    const {position,wires,couples,width} = draw(true,options);
+    const x = i => position.get(String(i)).x;
+    assert.equal(position.size,125);
+    assert.equal(width,full.width);
+    assert.equal(new Set([...position.values()].map(p => p.y)).size,7);
+    assert.equal(api.comparisonCrossings(wires).size,0);
+    for (let i=1; i<64; i++) {
+      if (i === 50 || i === 61) continue;
+      assert.equal(x(i),(x(i*2)+x(i*2+1))/2);
+    }
+    // All the columns on the unaffected side retain their original order.
+    for (let i=2; i<=127; i++) {
+      if (i.toString(2).startsWith('10')) assert.equal(x(i),full.position.get(String(i)).x);
+    }
+    assert.equal((x(100)+x(101))/2,(x(50)+x(61))/2);
+    assert.equal(couples.filter(pair => pair.includes('100') && pair.includes('101')).length,1);
+    for (const child of ['50','61']) {
+      assert.ok(wires.some(w => w.route.family?.parents.includes('100') && w.children?.includes(child)));
+    }
+  }
+});
+
+test('unequal paths to shared ancestors continue across rows without adding people', () => {
+  const edges = [];
+  for (const [a,b,...children] of [['left','right','focus'],['a','b','left'],['c','d','right'],
+      ['e','f','c'],['g','h','b','e'],['i','j','g'],['k','l','a','h']]) {
+    edges.push([a,b,0]);
+    for (const child of children) edges.push([a,child,1],[b,child,1]);
+  }
+  const people = new Set(edges.flatMap(([a,b]) => [a,b]));
+  const {partners} = api.makeKinshipGraph(edges);
+  const cards = new Map([...people].map((id,i) => [id,{width:93+11*(i%5),height:68}]));
+  const labels = new Map([['g,h',{width:160,height:20}]]);
+  const original = JSON.stringify(edges);
+  for (const compact of [true,false]) {
+    const {position,wires,width} = api.layoutComparison(people,edges,cards,partners,labels,
+      {compact,ancestorRoot:'focus'});
+    assert.deepEqual(new Set(position.keys()),people);
+    assert.equal(new Set([...position.values()].map(p => p.y)).size,6);
+    assert.equal(cards.size,people.size);
+    assert.equal(JSON.stringify(edges),original);
+    for (const [id,p] of position) {
+      const half = cards.get(id).width/2;
+      assert.ok(p.x >= half && p.x+half <= width);
+      for (const [other,q] of position) {
+        if (id !== other && p.y === q.y) assert.ok(Math.abs(p.x-q.x) > half+cards.get(other).width/2);
+      }
+    }
+    for (const [parent,child,step] of edges) {
+      if (!step) continue;
+      assert.ok(position.get(child).y > position.get(parent).y);
+      assert.ok(wires.some(w => w.route.family?.parents.includes(parent) && w.children?.includes(child)));
+    }
+  }
+});
+
+test('one shared ancestor can have different partners on the two paths', () => {
+  const edges = [];
+  for (const [a,b,c] of [['left','right','root'],['a','b','left'],['c','d','right'],
+      ['first','shared','b'],['shared','second','c'],['p','q','shared']]) {
+    edges.push([a,b,0],[a,c,1],[b,c,1]);
+  }
+  const people = new Set(edges.flatMap(([a,b]) => [a,b]));
+  const cards = new Map([...people].map(id => [id,{width:124,height:60}]));
+  const {partners} = api.makeKinshipGraph(edges);
+  const {position,couples,wires} = api.layoutComparison(people,edges,cards,partners,null,
+    {compact:true,ancestorRoot:'root'});
+  const x = id => position.get(id).x;
+  assert.equal(position.size,people.size);
+  assert.equal(new Set([...position.values()].map(p => p.y)).size,5);
+  assert.equal(x('shared'),(x('p')+x('q'))/2);
+  assert.ok(x('first') < x('shared') && x('shared') < x('second'));
+  for (const [mate,child] of [['first','b'],['second','c']]) {
+    assert.ok(couples.some(pair => pair.includes('shared') && pair.includes(mate)));
+    assert.ok(wires.some(w => w.route.family?.parents.includes('shared') && w.children?.includes(child)));
+  }
+});
+
+test('successive shared generations reserve space without expanding every ancestry path', () => {
+  const edges = [];
+  let children = ['root'];
+  for (let i=0; i<30; i++) {
+    const a = 'a'+i, b = 'b'+i;
+    edges.push([a,b,0]);
+    for (const child of children) edges.push([a,child,1],[b,child,1]);
+    children = [a,b];
+  }
+  const people = new Set(edges.flatMap(([a,b]) => [a,b]));
+  const {partners} = api.makeKinshipGraph(edges);
+  const cards = new Map([...people].map(id => [id,{width:108,height:64}]));
+  const {width,position} = api.layoutComparison(people,edges,cards,partners,null,{compact:true,ancestorRoot:'root'});
+  assert.equal(position.size,61);
+  assert.ok(width < 1000);
+  for (let i=0; i<30; i++) {
+    assert.ok(Math.abs(position.get('a'+i).x+position.get('b'+i).x-2*position.get('root').x)<1e-6);
+  }
+});
+
 test('direct line keeps asymmetric ancestors centered with partners, siblings and descendants visible', () => {
   const edges = [['a','b',0],['a','focus',1],['b','focus',1],['a','sib',1],['b','sib',1],
     ['c','d',0],['c','a',1],['d','a',1],['e','d',1],['mate','d',0],
