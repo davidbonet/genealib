@@ -122,10 +122,91 @@ function hasBiography(record) {
   return record.notes.length || record.media.some(item => !item.profileOnly);
 }
 
+// Keep the full event, including its citations and media, whenever its
+// description is condensed on the diagram. Work only with localized,
+// privacy-filtered events. Never store these summaries on the GEDCOM model.
+function detailedCardSummary(record, events, indexes) {
+  const changes = new Map(), details = new Map();
+  const jobs = new Map(), homes = new Map();
+  // Leave short, distinctive aliases and events on otherwise sparse cards.
+  const busy = record.facts.length >= 4;
+  function replace(event, lines = []) {
+    const index = indexes.get(event);
+    changes.set(index,lines);
+    details.set(event,record.facts[index]);
+  }
+  for (const event of events) {
+    if (!indexes.has(event)) continue;
+    const {tag,type,value,place,date,family} = event;
+    const line = record.facts[indexes.get(event)];
+    if (tag === 'NAME') {
+      const name = foldTreeText(record.name);
+      const alias = foldTreeText(value);
+      if (busy || name === alias || name.startsWith(alias+' ') || line.length > 38) replace(event);
+    } else if (tag === 'OCCU' && value) {
+      if (!jobs.has(type)) jobs.set(type,[]);
+      jobs.get(type).push(event);
+    } else if (tag === 'RESI' && (place || event.address) && !value) {
+      if (family && record.marriages?.length) {
+        replace(event);
+      } else {
+        const key = type+'\n'+place;
+        if (!homes.has(key)) homes.set(key,[]);
+        homes.get(key).push(event);
+      }
+    } else if ((tag === 'EVEN' && line.length > (busy ? 30 : 42)) || (tag === 'FACT' && line.length > 54)) {
+      // Retain a label for a union documented by a single notarial event.
+      if (family && !record.marriages?.length) replace(event,[[type,date,place].filter(Boolean).join(', ')]);
+      else replace(event);
+    }
+  }
+  for (const [type,group] of jobs) {
+    const [first] = group;
+    if (group.length === 1 && !first.date && !first.place && !first.address && !first.refs.length) continue;
+    const names = [...new Set(group.map(e => e.value))];
+    for (const event of group) replace(event);
+    changes.set(indexes.get(first),[type+' – '+names.join(', ')]);
+  }
+  for (const group of homes.values()) {
+    const first = group[0];
+    if (group.length === 1 && !first.address) continue;
+    const spellings = new Set(group.map(e => e.address));
+    const addresses = new Map();
+    for (const event of group) {
+      replace(event);
+      if (!event.address) continue;
+      // An annotated spelling belongs with the bare address only if that
+      // exact address is also recorded in the same place.
+      const bare = event.address.replace(/\s+\([^()]+\)$/u,'');
+      const address = spellings.has(bare) ? bare : event.address;
+      if (!addresses.has(address)) addresses.set(address,new Set());
+      const years = addresses.get(address);
+      // Only shorten ordinary calendar dates. A limit is not an event year.
+      const [year] = dateParts(event.rawDate || '');
+      years.add(year);
+    }
+    const lines = [[first.type,first.place].filter(Boolean).join(' – ')];
+    for (const [address,years] of addresses) {
+      const dated = !years.has(undefined) && years.size <= 3;
+      lines.push(dated ? address+' ('+[...years].sort((a,b) => a-b).join(', ')+')' : address);
+    }
+    changes.set(indexes.get(first),lines);
+  }
+  if (!changes.size) return null;
+  const facts = [], dateOnly = {};
+  for (const [index,text] of record.facts.entries()) {
+    const lines = changes.get(index) || [text];
+    const date = record.dateOnly?.facts?.[index];
+    if (date && lines[0]?.includes(date)) dateOnly[facts.length] = date;
+    facts.push(...lines);
+  }
+  return {facts,dateOnly,details};
+}
+
 // The same passages feed the cards, full biographies, print and appendix.
 // Prefer a cited passage over an event and an event over a loose attachment.
 // Build them after localization and address filtering, never in the saved data.
-function biography(record, events = []) {
+function biography(record, events = [], summary = null) {
   const include = uniqueFigures();
   const visible = item => !item.profileOnly && include(item);
   const notes = record.notes.map(note => ({...note,media:note.media.filter(visible)}));
@@ -137,9 +218,19 @@ function biography(record, events = []) {
     if (!byEvent.has(event)) byEvent.set(event,[]);
     byEvent.get(event).push(item);
   }
+  const passages = new Map();
   for (const event of events) {
-    if (byEvent.has(event)) notes.push({text:event.lines.join(' – '),refs:event.refs,
-      media:byEvent.get(event),attachment:true});
+    const detail = summary?.details.get(event);
+    if (!detail && !byEvent.has(event)) continue;
+    const text = detail || event.lines.join(' – ');
+    if (!passages.has(text)) {
+      const note = {text,refs:[],media:[],attachment:!detail,eventFact:true};
+      passages.set(text,note);
+      notes.push(note);
+    }
+    const note = passages.get(text);
+    note.refs = [...new Set([...note.refs,...event.refs])];
+    note.media.push(...(byEvent.get(event) || []));
   }
   const photos = [], documents = [];
   for (const item of record.media) {
@@ -149,7 +240,13 @@ function biography(record, events = []) {
   }
   if (photos.length) notes.push({text:ui('Photographs'),refs:[],media:photos,attachment:true});
   if (documents.length) notes.push({text:ui('Other documents'),refs:[],media:documents,attachment:true});
-  return {notes,portraits};
+  return {notes,portraits,summary:summary && {facts:summary.facts,dateOnly:summary.dateOnly}};
+}
+
+// The full person and family dialogs also render the notes with their sources.
+function profileFacts(record, profile) {
+  const inNotes = new Set(profile?.notes.filter(note => note.eventFact).map(note => note.text));
+  return record.facts.filter(fact => !inNotes.has(fact));
 }
 
 function toggleBiographyPhotos(button, folded) {
@@ -163,6 +260,7 @@ function toggleBiographyPhotos(button, folded) {
 function addNotes(container, notes, compact = false) {
   for (const note of notes) {
     const p = htmlElement('p',note.text,'description');
+    if (note.eventFact) p.classList.add('event-fact');
     if (note.refs.length) p.append(htmlElement('small',note.refs.join(' – ')));
     const figures = note.media;
     if (!figures.length) { container.append(p); continue; }
@@ -224,7 +322,7 @@ function renderGroups(tree, biographies) {
   profiles.replaceChildren(profiles.querySelector('summary'));
   groups.replaceChildren(groups.querySelector('summary'));
   document.getElementById('collections').replaceChildren();
-  const profilePeople = people.filter(hasBiography);
+  const profilePeople = people.filter(person => biographies.has(person.id));
   tree.personProfileIds = new Set(profilePeople.map(person => 'profile-' + person.id));
   for (const family of tree.families) {
     const profile = biographies.get(family.id);
@@ -247,7 +345,7 @@ function renderGroups(tree, biographies) {
     const title = biographies.get(family.id)?.groupTitle
       || uiNames((partners.length ? partners : children.concat(possible)).map(id => names.get(id)));
     const body = htmlElement('div');
-    for (const fact of family.facts) body.append(htmlElement('p',fact));
+    for (const fact of profileFacts(family,biographies.get(family.id))) body.append(htmlElement('p',fact));
     for (const [label, ids] of [[family.contribution || 'Partners',partners],['Children',children],
         ['Possible children',possible]]) {
       if (!ids.length) continue;
@@ -422,7 +520,13 @@ function cardFactory(incoming, font, images, biographies) {
   function lines(text, name, limit, dateOnly) {
     context.font = name ? (15*scale)+'px ' + (font || 'Georgia, serif') : factFont;
     if (name) return treeCardLines(text, context, limit, true).map(row => ({...row, style:'name'}));
-    const wrapped = wrapTreeSvgText(text, line => context.measureText(line).width <= limit);
+    const wrap = width => wrapTreeSvgText(text, line => context.measureText(line).width <= width);
+    let wrapped = wrap(limit);
+    // Avoid a house number, year or other short fragment on a line by itself.
+    if (wrapped.length === 2 && context.measureText(wrapped[1]).width < limit / 3) {
+      const balanced = wrap(limit * 0.75);
+      if (balanced.length === 2) wrapped = balanced;
+    }
     const approximate = !dateOnly && text.includes('≈');
     // Use the wrapped text so even a multi-line date keeps its own color.
     const date = dateOnly?.replace(/\s+/g,' ');
@@ -442,7 +546,11 @@ function cardFactory(incoming, font, images, biographies) {
     if (view === 'pedigree' && person) return pedigreeCard(record,context,font);
     const detailed = view === 'detailed';
     const field = view === 'basic' ? 'basic' : view === 'dates-places' ? 'places' : 'facts';
-    let facts = record[field];
+    const profile = biographies?.get(record.id);
+    // The static vector view uses the same text without interactive controls.
+    const summary = detailed || view === 'svg' ? profile?.summary : null;
+    let facts = summary?.facts || record[field];
+    const dates = summary?.dateOnly || record.dateOnly?.[field];
     const terms = kinshipCardLabels(labels, context, showAll, font);
     const folded = images?.folded?.get(record.id);
     if (folded) {
@@ -455,13 +563,15 @@ function cardFactory(incoming, font, images, biographies) {
       row.height = Math.ceil(row.height*scale);
     }
     const preferred = person && images?.cardWidth;
-    let limit = Math.max(preferred ? preferred - 26 : compact ? (person ? 112 : 88) : 230, ...terms.map(row => row.width));
+    const descriptive = view === 'dates-places' || detailed || view === 'svg';
+    const compactLimit = descriptive ? (person ? 214 : 150) : (person ? 112 : 88);
+    let limit = Math.max(preferred ? preferred - 26 : compact ? compactLimit : (descriptive ? 270 : 230), ...terms.map(row => row.width));
     // Aliases and named relationships use “label – name” in every language.
     // Reserve their width before wrapping the person's name and other facts.
-    if (!preferred && person && facts === record.facts) {
+    if (!preferred && person && field === 'facts') {
       context.font = factFont;
       for (const fact of facts) {
-        if (fact.includes(' – ')) limit = Math.max(limit, Math.ceil(context.measureText(fact).width));
+        if (fact.includes(' – ')) limit = Math.max(limit, Math.min(290,Math.ceil(context.measureText(fact).width)));
       }
     }
     const ancestors = [];
@@ -486,7 +596,7 @@ function cardFactory(incoming, font, images, biographies) {
     rows.push(...terms);
     let deathRow;
     for (const [i,fact] of facts.entries()) {
-      const wrapped = lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]);
+      const wrapped = lines(fact, false, factLimit, dates?.[i]);
       if (death && !deathRow && fact === deaths[0].event.lines[0]) {
         deathRow = wrapped[0];
         deathRow.width += death.width+6;
@@ -497,8 +607,9 @@ function cardFactory(incoming, font, images, biographies) {
     const gallery = register ? {...record,media:record.media.filter(item => !records.placed.has(item))} : record;
     const photos = view === 'pedigree' ? [] : cardImages(gallery, images?.portraits ?? detailed, images?.arms ?? detailed, images?.maxPhotos);
     const photoHeight = photos.length ? 76 : 0;
-    const info = detailed && person && hasBiography(record);
-    const minimum = preferred || (compact ? (person ? 82 : 32) : (person ? 152 : 70));
+    const info = detailed && person && (Boolean(profile) || hasBiography(record));
+    const personWidth = descriptive && facts.length ? 164 : 82;
+    const minimum = preferred || (compact ? (person ? personWidth : 32) : (person ? 152 : 70));
     const width = Math.max(minimum, marker?.width || 0, register ? register.width+8 : 0,
       ...[...ancestors, ...rows].map(row => row.width + (compact ? 16 : 26)),
       info ? (preferred || compact ? 138 : 250) : 0, photos.length * 76);
@@ -597,7 +708,8 @@ function viewerModel(tree) {
   const options = [];
   const byId = new Map(), biographies = new Map();
   function refreshLanguage() {
-    formatGedcomFacts(tree,ui,viewerLanguage);
+    const indexes = new Map();
+    formatGedcomFacts(tree,ui,viewerLanguage,indexes);
     const events = new Map();
     for (const event of tree.archive?.events || []) {
       if (!events.has(event.owner)) events.set(event.owner,[]);
@@ -605,7 +717,11 @@ function viewerModel(tree) {
     }
     biographies.clear();
     for (const record of [...tree.people,...tree.families]) {
-      if (hasBiography(record) || record.partners) biographies.set(record.id,biography(record,events.get(record.id)));
+      const entries = events.get(record.id) || [];
+      const summary = detailedCardSummary(record,entries,indexes);
+      if (summary || hasBiography(record) || record.partners) {
+        biographies.set(record.id,biography(record,entries,summary));
+      }
     }
     renderGroups(tree,biographies);
     options.length = 0;
@@ -636,7 +752,7 @@ function viewerModel(tree) {
     return result;
   }
   function familyCards(graph, view, compact, font, images) {
-    const makeCard = cardFactory(incoming,font,images);
+    const makeCard = cardFactory(incoming,font,images,biographies);
     const result = new Map();
     for (const [index, family] of tree.families.entries()) {
       if (family.partners.length !== 2 || (graph.unions && !graph.unions.has(index))) continue;

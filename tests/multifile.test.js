@@ -484,6 +484,68 @@ test('biographies prefer the cited passage, then the event, then other attachmen
   assert.equal(api.hasBiography(filtered.people[0]),false);
 });
 
+test('card summaries preserve separate sources, dated residences and the full family account', () => {
+  const api = vm.createContext({ui:text=>text});
+  for (const file of ['gedcom','tree_search','cards']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../scripts/'+file+'.js'),'utf8'),api);
+  }
+  const data = tree(ged(`0 @A@ INDI
+1 NAME Robin
+1 OCCU Baker
+2 DATE 1925
+2 SOUR @S1@
+1 OCCU Baker
+2 DATE 1925
+2 SOUR @S2@
+1 OCCU Clerk
+2 DATE 1940
+1 RESI
+2 PLAC Old Town
+2 ADDR High Street, 5
+1 RESI
+2 PLAC Old Town
+2 ADDR High Street, 5 (renumbered in 1945)
+1 RESI
+2 PLAC New Town
+2 ADDR High Street, 5
+2 DATE 1950
+1 FAMS @F@
+0 @B@ INDI
+1 NAME Sky
+1 FAMS @F@
+0 @F@ FAM
+1 HUSB @A@
+1 WIFE @B@
+1 MARR
+2 DATE 1920
+1 RESI
+2 PLAC Old Town
+2 ADDR Grove Lane, 1
+0 @S1@ SOUR
+1 TITL Guild list
+0 @S2@ SOUR
+1 TITL Census`));
+  const indexes = new Map();
+  formatGedcomFacts(data,undefined,'',indexes);
+  const original = JSON.stringify(data);
+  function profile(record) {
+    const events = data.archive.events.filter(e => e.owner === record.id);
+    const summary = api.detailedCardSummary(record,events,indexes);
+    return api.biography(record,events,summary);
+  }
+  const robin = profile(data.people[0]), family = profile(data.families[0]);
+  assert.deepEqual([...robin.summary.facts],['Occupation – Baker, Clerk','Residence – Old Town',
+    'High Street, 5','Residence – New Town','High Street, 5 (1950)']);
+  const entries = robin.notes.filter(note => note.text === 'Occupation Baker, 1925');
+  assert.equal(entries.length,1);
+  assert.deepEqual([...entries[0].refs],['Guild list','Census']);
+  assert.ok(robin.notes.some(note => note.text.includes('renumbered in 1945')));
+  assert.deepEqual([...family.summary.facts],['Marriage 1920']);
+  assert.equal(family.notes[0].text,'Residence Old Town, Grove Lane, 1');
+  assert.deepEqual([...api.profileFacts(data.families[0],family)],['Marriage 1920']);
+  assert.equal(JSON.stringify(data),original);
+});
+
 test('header slots stay independent of additional photos and downloadable documents', () => {
   const {biography} = vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../scripts/cards.js'),'utf8')+
     '\n;({biography})',{ui:text=>text});

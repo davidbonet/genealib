@@ -367,7 +367,7 @@ function gedcomAddressFilter(tree) {
 
 // Keep the source fields separate from generated text, also across the JSON
 // round trip for a preloaded tree. Only the presentation changes with language.
-function formatGedcomFacts(tree, translate = text => text, language = '') {
+function formatGedcomFacts(tree, translate = text => text, language = '', factIndexes = null) {
   for (const person of tree.people) {
     if (person.privateNumber) person.name = person.pickerName = translate('Private') + ' ' + person.privateNumber;
     if (person.nameForms) {
@@ -418,6 +418,9 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
     // Keep card strings searchable. Index the exception by event row, as
     // two identical labels can have different evidence for the place.
     function addFact(field, ...lines) {
+      // The viewer can shorten a row without parsing a translated label or
+      // changing the original facts in reports and shared trees.
+      if (field === 'facts') factIndexes?.set(event,record.facts.length);
       if (event.confirmedPlace && place && date?.includes('≈')) {
         const dates = record.dateOnly ??= {};
         (dates[field] ??= {})[record[field].length] = date;
@@ -442,7 +445,7 @@ function formatGedcomFacts(tree, translate = text => text, language = '') {
       // A description with an unspecified number of generations is not a parent link.
       (record.ancestorGroups ??= []).push(data.join('\n'));
     } else if (tag !== 'NAME') addFact('facts', ...lines);
-    else if (event.alias && line !== record.name) record.facts.push(translate('Also known as') + ' – ' + line);
+    else if (event.alias && line !== record.name) addFact('facts',translate('Also known as') + ' – ' + line);
     if (!family && (tag === 'BIRT' || tag === 'DEAT') && date) (years[owner] ??= {})[tag] ??= date;
   }
   for (const [parent,child] of tree.relations.conflicts || []) {

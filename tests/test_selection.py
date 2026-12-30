@@ -1320,6 +1320,100 @@ class SelectionTests(unittest.TestCase):
         self.assertTrue(all(result.values()), result)
 
     @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_detailed_card_summarizes_addresses_and_keeps_searchable_biography(self):
+        source = self.folder / "residences.ged"
+        source.write_text("""0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @P@ INDI
+1 NAME Robin /Bay/
+1 NAME Robin
+1 FACT The Mill
+2 TYPE House
+1 OCCU Baker
+2 DATE 1920
+2 SOUR @S@
+1 OCCU Baker
+2 DATE 1931
+1 RESI
+2 PLAC Cedar Vale
+2 ADDR Orchard Street, 27
+2 DATE 3 JAN 1920
+1 RESI
+2 PLAC Cedar Vale
+2 ADDR Orchard Street, 27
+2 DATE 1931
+1 RESI
+2 PLAC Cedar Vale
+2 ADDR East Avenue, 34
+2 DATE BEF 1940
+1 EVEN Sold the riverside bakery to the village cooperative
+2 TYPE Transfer
+1 DEAT
+2 DATE ABT 1970
+2 PLAC Pine Hill
+3 SNOTE @LLOC_CONFIRMAT@
+0 @S@ SOUR
+1 TITL Guild register
+0 @LLOC_CONFIRMAT@ SNOTE Confirmed place
+0 TRLR
+""", encoding="utf-8")
+        page = genealib.export_tree(source, self.folder / "summary.html").read_text()
+        result = run_viewer(page, """
+            const card = () => document.querySelector('#tree .person');
+            const fields = () => [...card().querySelectorAll('text.fact')].map(row => row.textContent);
+            async function notes() {
+              const details = card().querySelector('.card-info');
+              details.open = true;
+              await pause();
+              return details.textContent;
+            }
+            const rows = fields();
+            const width = () => +card().querySelector('rect').getAttribute('width');
+            const setting = get('card-width'), autoWidth = width();
+            setting.value = '140';
+            await setting.onchange();
+            const narrowWidth = width(), narrowRows = fields();
+            setting.value = '';
+            await setting.onchange();
+            const restoredWidth = width(), biography = await notes();
+            const approx = card().querySelector('tspan.approximate').textContent;
+            const word = get('word-search');
+            word.value = 'riverside';
+            word.oninput();
+            const found = card().hasAttribute('data-word-match');
+            const addresses = get('hide-addresses');
+            addresses.checked = true;
+            await addresses.onchange();
+            const hidden = fields().join(' ') + await notes();
+            addresses.checked = false;
+            await addresses.onchange();
+            send({rows,autoWidth,narrowWidth,narrowRows,restoredWidth,biography,approx,found,hidden,restored:fields()});
+        """)
+        self.assertGreater(result["autoWidth"], result["narrowWidth"])
+        self.assertEqual(result["narrowWidth"], 140)
+        self.assertGreater(len(result["narrowRows"]), len(result["rows"]))
+        self.assertEqual(result["restoredWidth"], result["autoWidth"])
+        self.assertEqual(result["rows"], ["House The Mill", "Occupation – Baker", "Residence – Cedar Vale",
+                                          "Orchard Street, 27 (1920, 1931)", "East Avenue, 34", "† ≈ 1970, Pine Hill"])
+        self.assertEqual(result["restored"], result["rows"])
+        self.assertEqual(result["approx"], "≈ 1970")
+        self.assertTrue(result["found"])
+        for text in ("Guild register", "Baker, 1920", "Baker, 1931", "before 1940", "riverside bakery",
+                     "Also known as – Robin", "Orchard Street, 27", "East Avenue, 34"):
+            self.assertIn(text, result["biography"])
+        self.assertNotIn("Orchard Street", result["hidden"])
+        self.assertNotIn("East Avenue", result["hidden"])
+        for content in ("shown", "tree"):
+            diagram = genealib.export_tree(source, self.folder / "diagram.svg", content=content).read_text()
+            self.assertEqual(diagram.count("Orchard Street, 27"), 1)
+            self.assertNotIn("riverside bakery", diagram)
+        appendix = genealib.export_tree(source, self.folder / "appendix.svg", appendix=True,
+                                        appendix_images=False).read_text()
+        self.assertIn("riverside bakery", appendix)
+        self.assertIn("Guild register", appendix)
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
     def test_illustrations_in_the_card_full_biography_and_appendix(self):
         # Arbitrary relative paths, with a scan shared by a note and an event.
         source = self.folder / "tree.ged"

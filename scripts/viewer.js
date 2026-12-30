@@ -131,7 +131,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
         familyBody.append(htmlElement('p',label.description || label.term));
       }
     }
-    for (const fact of person.facts) familyBody.append(htmlElement('p',fact));
+    for (const fact of profileFacts(person,model.biographies.get(id))) familyBody.append(htmlElement('p',fact));
     for (const text of person.ancestorGroups || []) familyBody.append(htmlElement('p',ui('Ancestors')+' – '+text));
     const relatives = new Map();
     function include(label, person) {
@@ -1807,8 +1807,12 @@ async function mountViewer(model, edition, source, template, guided = false) {
       note: kinshipNote.hidden ? '' : kinshipNote.textContent
     };
   }
-  function drawingForExport(content) {
-    if (content === 'shown') return svg;
+  function drawingForExport(content, book) {
+    // Size static cards without reserving a blank row for the Details button.
+    if (content === 'shown') {
+      if (book || isPedigree() || viewPicker.value !== 'detailed' || !svg.querySelector('.card-info')) return svg;
+      return relationshipDrawing('svg',visibleImages('detailed'));
+    }
     if (content === 'tree') {
       if (isPedigree() || !privateEdition) return svg;
       const view = viewPicker.value === 'detailed' ? 'svg' : viewPicker.value;
@@ -1816,6 +1820,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       return relationshipDrawing(view, {portraits:false, arms:false});
     }
     // Explicit portrait and biography exports work even with portraits hidden on screen.
+    if (content === 'portraits' && !book) return relationshipDrawing('svg', {portraits:true, arms:false});
     const arms = content === 'profiles';
     if (!svg.querySelector('.record-link') && !isPedigree() && viewPicker.value === 'detailed' && showPortraits.checked &&
         (!imageTypes.has('arms') || showArms.checked === arms)) return svg;
@@ -1846,7 +1851,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
         else await pdf.svg(sheet);
         return deliver(pdf.output('blob'),filename);
       }
-      let drawing = drawingForExport(content);
+      let drawing = drawingForExport(content,print?.mode === 'book');
       if (print && print.mode !== 'diagram') {
         // Family sheets and books reuse portraits from cards. A branch
         // document must never become the portrait of a child.

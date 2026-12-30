@@ -186,6 +186,12 @@ async function printBook(print) {
     }
     for (const note of card.querySelectorAll('.card-info p.description')) {
       if (note.querySelector('.gallery-link')) continue;
+      // The book already prints each event and its sources above.
+      if (note.classList.contains('event-fact')) {
+        const row=note.closest('.illustrated-note');
+        if (row) photos(row.querySelectorAll('img'),true);
+        continue;
+      }
       const copy=note.cloneNode(true);
       const refs=copy.querySelector('small');
       refs?.remove();

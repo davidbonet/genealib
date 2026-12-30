@@ -79,6 +79,12 @@ assert path.read_bytes()[:5] == b"%PDF-"
 
 Start with `layout="standard"`. Compact placement wraps long labels and packs large branches into columns. For a V-shaped lineage or a comparison where the paths matter more than width, try `compact=False`. `view="basic"` shortens cards, `"dates-places"` adds places and `"detailed"` provides the fullest card view.
 
+Leave **Reading and spacing → Card width** on **Auto** to give dates and places more room while keeping basic cards compact. Clear a custom width to return to **Auto**.
+
+Detailed cards group occupations and list repeated addresses by place. A street recorded in several years can appear once with the years in parentheses. Open **Details** or **Full biography** for the original dates, alternate names, longer events and sources. Keyword search still finds these details. On a couple's connecting line, select the family label to see the full family record.
+
+Static exports use the same summaries. To include the full passages beneath the diagram, check **Append biographies** or set `appendix=True`. The GEDCOM and the facts in `tree_data` keep the original entries.
+
 ### Pedigree
 
 Squares, circles and diamonds represent male, female and other or unknown recorded sex. Names sit next to the symbols. Short codes can fit inside them. Horizontal bars connect siblings. `align_tips=True` spreads the extra space on shorter branches while keeping the last descendants on a common row. Where available, birth decades guide the spacing. Turn it off when rows should represent generations.

@@ -1814,9 +1814,9 @@ test('a confirmed place leaves only the approximate date highlighted on its own 
         assert.equal(date.tag,'tspan');
         assert.equal(date.class,'approximate');
         assert.equal(date.text,'≈ 1800');
-        assert.equal(suffix, view === 'basic' ? '' : compact ? ', Pine' : ', Pine Hill');
+        assert.equal(suffix, view === 'basic' ? '' : ', Pine Hill');
         if (view === 'basic') continue;
-        if (compact) assert.equal(facts[1].text,'Hill');
+        assert.ok(!facts.some(row => row.text === 'Hill'));
         const residence = facts.findIndex(row => row.text.startsWith('Residence'));
         assert.ok(residence > 0);
         assert.ok(facts.slice(1,residence).every(row => !row.class.includes('approximate') && !row.children.length));
