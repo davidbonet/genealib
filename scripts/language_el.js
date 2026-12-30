@@ -313,6 +313,9 @@ const greekText = {
   'Recent only':'Μόνο πρόσφατες γενιές',
   'Show partners':'Εμφάνιση συντρόφων',
   'Show portraits':'Εμφάνιση πορτρέτων',
+  'Show record links':'Εμφάνιση συνδέσμων σε έγγραφα',
+  'Show record thumbnails':'Εμφάνιση μικρογραφιών εγγράφων',
+  'Family record':'Οικογενειακή εγγραφή',
   'Hide addresses':'Απόκρυψη διευθύνσεων',
   'Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations.':
     'Απόκρυψη διευθύνσεων γεγονότων και των παραπομπών τους. Τα τοπωνύμια, οι συντεταγμένες, οι σημειώσεις και οι εικόνες μπορούν ακόμη να αποκαλύψουν τοποθεσίες.',

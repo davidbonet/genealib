@@ -66,6 +66,14 @@
 .ancestor-box{fill:#edf4e7;stroke-dasharray:5 3}
 .ancestor-link{stroke-dasharray:4 5;stroke-width:2}
 .ancestor-title{font-size:12px;font-weight:600;fill:#315b46}
+.record-link .record-box,.person .record-link .record-box{fill:#f4faf4;stroke:#668672;stroke-width:1.2}
+.record-link .record-icon{fill:none;stroke:#2e6348;stroke-width:1.4;stroke-linejoin:round}
+.record-stem{stroke:#647e6d;stroke-width:2.5}
+svg.monochrome .record-stem{stroke:#555}
+.record-label,.record-year{font:12px Inter,sans-serif;fill:#26513c}
+.record-year{fill:#526659}
+svg.monochrome .record-link .record-box{fill:white;stroke:#555}
+svg.monochrome .record-link .record-icon{stroke:#333}
 svg.monochrome .ancestor-box{fill:white}
 svg:not(.monochrome) .person.kinship-reference > rect{stroke:#a94825;stroke-width:7;fill:#fff2d5}
 .person[data-kinship] > rect{stroke-width:7}
@@ -381,6 +389,12 @@ details{margin:12px 0}summary{cursor:pointer}details details{margin-left:1.25em}
 .back-to-tree{display:inline-block;margin-top:16px}.place-link{cursor:pointer}
 svg .place-link{fill:#315842;text-decoration:underline;pointer-events:all}
 image[data-photo]{cursor:zoom-in}
+.record-link{cursor:zoom-in}
+.record-link:is(:hover,:focus-visible) .record-box{stroke:#165333;stroke-width:2.5;fill:#e2f2e5}
+:is(.zoom-names,.zoom-dates,.zoom-basic) .record-link{display:none}
+.record-gallery figure{margin:1rem 0}
+.record-gallery img{display:block;max-width:100%;max-height:14rem}
+.record-gallery figcaption{font-size:.9rem}
 .family-hit{fill:transparent;cursor:pointer}.family-hit:hover,.family-hit:focus-visible{fill:rgba(70,103,80,.09)}
 .family-hit~text{pointer-events:none}
 dialog{width:min(56rem,96vw);max-width:96vw;max-height:94vh;padding:0;border:1px solid #9cac9f;
@@ -1066,7 +1080,8 @@ main.touring{--control-height:2.75rem;--inset:clamp(.85rem,1.6vw,1.5rem);display
 #tree .reference-path .person:not([data-connected],[data-word-match]):not(:hover,:focus-within){opacity:.65}
 #tree .reference-path .link[data-connected]:not(.challenged){stroke:#ac471c}
 .zoom-summary,.zoom-years{display:none}
-:is(.zoom-names,.zoom-dates) :is(.card-content,.family,.ancestor-group),.zoom-basic :is(.family,.card-info,.fact,.ancestor-group){display:none}
+:is(.zoom-names,.zoom-dates) :is(.card-content,.family,.ancestor-group:not(.child-record)),
+.zoom-basic :is(.family,.card-info,.fact,.ancestor-group:not(.child-record)){display:none}
 :is(.zoom-names,.zoom-dates) .zoom-summary,.zoom-dates .zoom-years,.zoom-basic .zoom-years{display:inline}
 .zoom-basic .zoom-basic-years{display:inline}
 .zoom-names .zoom-years,.zoom-basic-years{display:none}
@@ -2102,6 +2117,8 @@ For more information on this, and how to apply and follow the GNU AGPL, see
     <label><input type="checkbox" id="show-partners" aria-controls="tree" checked> Show partners</label>
     <label hidden><input type="checkbox" id="show-portraits" aria-controls="tree" checked> Show portraits</label>
     <label hidden><input type="checkbox" id="show-arms" aria-controls="tree" checked> Show coats of arms</label>
+    <label hidden><input type="checkbox" id="show-records" aria-controls="tree"> Show record links</label>
+    <label hidden><input type="checkbox" id="record-thumbnails" aria-controls="tree" checked> Show record thumbnails</label>
     <label hidden title="Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations."><input type="checkbox" id="hide-addresses" aria-controls="tree archive-panel"> Hide addresses</label>
     <label><input type="checkbox" id="kinship-colors" aria-controls="tree" checked> Kinship colors</label>
     <label hidden><input type="checkbox" id="all-card-relationships" aria-controls="tree"> All relationships on cards</label>
@@ -3804,6 +3821,9 @@ const spanishText = {
   'Recent only':'Generaciones recientes',
   'Show partners':'Mostrar parejas',
   'Show portraits':'Mostrar retratos',
+  'Show record links':'Mostrar enlaces a documentos',
+  'Show record thumbnails':'Mostrar miniaturas de documentos',
+  'Family record':'Registro familiar',
   'Hide addresses':'Ocultar direcciones',
   'Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations.':
     'Oculta las direcciones de los eventos y sus citas. Los topónimos, las coordenadas, las notas y las imágenes aún pueden revelar ubicaciones.',
@@ -4463,6 +4483,9 @@ const catalanText = {
   'Recent only':'Generacions recents',
   'Show partners':'Mostra les parelles',
   'Show portraits':'Mostra els retrats',
+  'Show record links':'Mostra els enllaços als documents',
+  'Show record thumbnails':'Mostra les miniatures dels documents',
+  'Family record':'Registre familiar',
   'Hide addresses':'Amaga les adreces',
   'Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations.':
     'Amaga les adreces dels esdeveniments i les citacions corresponents. Els topònims, les coordenades, les notes i les imatges encara poden revelar ubicacions.',
@@ -5090,6 +5113,9 @@ const russianText = {
   'All relationships on cards':'Все связи на карточках',
   'Tree options':'Параметры древа', 'Recent only':'Последние поколения', 'Show partners':'Показывать партнёров',
   'Show portraits':'Показывать портреты',
+  'Show record links':'Показывать ссылки на документы',
+  'Show record thumbnails':'Показывать миниатюры документов',
+  'Family record':'Семейная запись',
   'Hide addresses':'Скрыть адреса',
   'Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations.':
     'Скрыть адреса событий и ссылки на их источники. Названия мест, координаты, заметки и изображения могут по-прежнему раскрывать местоположение.',
@@ -5598,6 +5624,9 @@ const greekText = {
   'Recent only':'Μόνο πρόσφατες γενιές',
   'Show partners':'Εμφάνιση συντρόφων',
   'Show portraits':'Εμφάνιση πορτρέτων',
+  'Show record links':'Εμφάνιση συνδέσμων σε έγγραφα',
+  'Show record thumbnails':'Εμφάνιση μικρογραφιών εγγράφων',
+  'Family record':'Οικογενειακή εγγραφή',
   'Hide addresses':'Απόκρυψη διευθύνσεων',
   'Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations.':
     'Απόκρυψη διευθύνσεων γεγονότων και των παραπομπών τους. Τα τοπωνύμια, οι συντεταγμένες, οι σημειώσεις και οι εικόνες μπορούν ακόμη να αποκαλύψουν τοποθεσίες.',
@@ -7001,7 +7030,12 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       if (gallery && !crop && !direct.has(link) && gallery.has(object)) {
         // A document linked to the person as well as the citation keeps
         // the first event that explains it, even after a JSON round trip.
-        for (const item of gallery.get(object)) item.eventIndex ??= eventIndex;
+        for (const item of gallery.get(object)) {
+          if (item.eventIndex === undefined && eventIndex !== undefined) {
+            item.eventIndex = eventIndex;
+            item.cited = true;
+          }
+        }
         return [];
       }
       const role = valueOfTag(link,'_GENEALIB_ROLE') || valueOfTag(object,'_GENEALIB_ROLE');
@@ -7012,6 +7046,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         const item = {path:file.value, title:title?.value || '', caption:caption?.value || '', refs:citations(object),
           crop:crop && ['LEFT','TOP','WIDTH','HEIGHT'].map(tag => Number(valueOfTag(crop,tag)))};
         if (eventIndex !== undefined) item.eventIndex = eventIndex;
+        if (eventIndex !== undefined && !direct.has(link)) item.cited = true;
         if (role === 'ARMS') item.role = 'arms';
         else if (!crop && (role === 'DOCUMENT' || !direct.has(link))) item.role = 'document';
         if (valueOfTag(link,'_PROFILE_ONLY') === 'Y') item.profileOnly = true;
@@ -9308,6 +9343,8 @@ function packSingleTree(edges, cards, rank, partners, familyCards, padding, opti
         const right = offset - cards.get(id).width/2;
         block.pairs.push({a:prev, b:id, name, x:(left+right)/2});
         block.above = Math.max(block.above, (familyCards?.get(name)?.height || 0)+6);
+        const register = familyCards?.get(name)?.register;
+        if (register) block.below = Math.max(block.below,register.height+14);
       }
       prev = id;
     }
@@ -9674,7 +9711,7 @@ function placeCompactTree(root, cards, rootX, width, height, target) {
           const {entry,offsets,row} = child;
           const childX = center + (child.centerOffset || 0);
           const end = {x:spread(child,childX)+offsets.get(entry), y:row.y, children:[entry]};
-          const reach = (cards.get(entry)?.width || 0)/2 - 12;
+          const reach = cards.get(entry)?.recordHeight ? 0 : (cards.get(entry)?.width || 0)/2 - 12;
           if (items.length === 1 && columns.length === 1 && Math.abs(source - end.x) <= reach) end.x = source;
           if (index && Math.abs(spine - end.x) <= reach) end.x = spine;
           pending.push({block:child, x:childX});
@@ -11327,7 +11364,8 @@ function positionAncestors(group, extent, inverted) {
   const y = inverted ? extent + gap : -extent - gap - height;
   group.setAttribute('transform', 'translate(0 ' + y + ')');
   const line = group.querySelector('line');
-  line.setAttribute('y1', inverted ? 0 : height);
+  const record = group.classList.contains('child-record');
+  line.setAttribute('y1', record ? (inverted ? height : 0) : (inverted ? 0 : height));
   line.setAttribute('y2', inverted ? -gap : height + gap);
 }
 
@@ -11356,6 +11394,7 @@ function copyTreeCard(source, size, inverted = false) {
   const height = Number(rect.getAttribute('height'));
   if (card.dataset.ancestorHeight) positionAncestors(card.querySelector('.ancestor-group'), height/2, inverted);
   return {card, width:Number(rect.getAttribute('width')), height,
+    recordHeight:card.dataset.ancestorHeight && card.querySelector('.child-record') ? Number(card.dataset.ancestorHeight) : 0,
     ancestorHeight:Number(card.dataset.ancestorHeight || 0)};
 }
 
@@ -11453,7 +11492,8 @@ function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, r
     disclosureSizes?.get(id), inverted)]));
   const widest = Math.max(...Array.from(cards.values(), card => card.width));
   const tallest = Math.max(...Array.from(cards.values(), card => card.height + 2*(card.labelHeight || 0)));
-  const rowStep = tallest + verticalGap + (compact ? 24 : 38);
+  const rowStep = tallest + Math.max(...Array.from(cards.values(),card => card.recordHeight || 0))
+    + verticalGap + (compact ? 24 : 38);
   const adjustable = pedigree && combined && (paternal.length || maternal.length);
   let spread = combined ? Math.ceil((widest + horizontalGap + (compact ? 16 : 28)) / 2) : 0;
   if (adjustable) {
@@ -11483,7 +11523,7 @@ function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, r
       const nextX = (compact ? originX : x) + direction * (mirrored ? -spread : spread);
       const nextY = y - descent * rowStep;
       const y1 = nextY + descent * (cards.get(id).height/2 + (cards.get(id).labelHeight || 0));
-      const y2 = y - descent * cards.get(child).height/2;
+      const y2 = y - descent * (cards.get(child).height/2 + (cards.get(child).recordHeight || 0));
       panel.append(treeConnection(rounded && !diagonal && x !== nextX
         ? branchCurve(className, nextX, y1, x, y2)
         : element('line', {class:'link ' + className, x1:nextX, y1, x2:x, y2}), {parents:[id],children:[child]}));
@@ -11624,6 +11664,16 @@ function renderComparison(comparison, first, second, sourceCards, disclosureSize
       const y = inverted ? unionY + 4 : unionY - 4 - fam.height;
       const hit = node.querySelector('.family-hit');
       if (inverted && hit) hit.setAttribute('y', fam.height - Number(hit.getAttribute('height')));
+      if (fam.register) {
+        const marker = fam.register.node.cloneNode(true);
+        // A routed union occupies a separate lane. Keep its document with
+        // the caption, away from other couples' passing branches.
+        const below = (labelX === undefined) !== Boolean(inverted);
+        const base = labelX === undefined ? unionY : inverted ? y+fam.height : y;
+        const top = below ? base+10 : base-10-fam.register.height;
+        marker.setAttribute('transform','translate(0 '+(top-y)+')');
+        node.append(marker);
+      }
       node.setAttribute('transform', 'translate(' + midX + ' ' + y + ')');
       panel.append(treeConnection(node,{a,b}));
     }
@@ -12423,7 +12473,8 @@ function placeUnionRails(rails, position, cards, occupied, ports) {
       (lanes[lane] ??= []).push(rail);
     }
     for (const lane of lanes) {
-      row.height += Math.max(...lane.map(rail => Math.max(rail.facts?.height || 0, rail.facts?.gaps ? 50 : 0))) + 18;
+      row.height += Math.max(...lane.map(({facts}) => Math.max((facts?.height || 0) +
+        (facts?.register ? facts.register.height+10 : 0), facts?.gaps ? 50 : 0))) + 18;
       for (const rail of lane) rail.y = row.height;
     }
   }
@@ -12724,7 +12775,12 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
         room = halfGap - 5;
       }
     }
-    const gaps = !route.rail && familyCards?.get([first,second].sort().join(','))?.gaps;
+    const facts = !route.rail && familyCards?.get([first,second].sort().join(','));
+    if (facts?.register) {
+      route.x = reserveX(route.level,midpoint,0,route,midpoint);
+      continue;
+    }
+    const gaps = facts?.gaps;
     if (gaps) {
       const low = midpoint-halfGap+partnerInset(gaps[a < b ? first : second]);
       const high = midpoint+halfGap-partnerInset(gaps[a < b ? second : first]);
@@ -12919,7 +12975,7 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
     if (familyCards && row.length > 1) {
       for (let i = 0; i + 1 < row.length; i++) {
         const fam = familyCards.get([row[i], row[i + 1]].sort().join(','));
-        if (fam) maxFamAbove = Math.max(maxFamAbove, fam.height + 6);
+        if (fam) maxFamAbove = Math.max(maxFamAbove, fam.height + 6, fam.register ? fam.register.height+14 : 0);
       }
     }
     const tallest = Math.max(16, ...row.map(id => cards.get(id)?.height || 16), maxFamAbove * 2);
@@ -12937,7 +12993,8 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
   for (const [id, point] of position) point.rowEdge = tops.get(rank.get(id));
   const trackY = track => gaps.get(track.level) + track.offset;
   const bottom = id => position.get(id).y + (cards.get(id)?.height ?? 16) / 2 + (cards.get(id)?.labelHeight || 0) + (lowerFans.get(id) || 0);
-  const top = id => position.get(id).y - (cards.get(id)?.height ?? 16) / 2 - (upperFans.get(id) || 0);
+  const top = id => position.get(id).y - (cards.get(id)?.height ?? 16) / 2
+    - (cards.get(id)?.recordHeight || 0) - (upperFans.get(id) || 0);
   if (tipSpacing) distributePedigreeTips(tipSpacing,{routes,rails,bypasses,position,cards,bottom,top,trackY});
   const wires = [], joints = [], childEntries = new Map(), couples = [];
   // Aligning pedigree tips can put a continuation inside another one.
@@ -16864,8 +16921,8 @@ function addZoomSummaries(drawing,years) {
 // Never copy hidden zoom summaries into a full-detail or unrelated export.
 function exportZoomDetail(drawing,level) {
   for (const node of drawing.querySelectorAll(level==='zoom-basic'
-    ? '.zoom-summary,.family,.ancestor-group,.card-content .fact,.card-info'
-    : level ? '.card-content,.family,.ancestor-group' : '.zoom-summary,.zoom-basic-years')) node.remove();
+    ? '.zoom-summary,.family,.ancestor-group:not(.child-record),.record-link,.card-content .fact,.card-info'
+    : level ? '.card-content,.family,.ancestor-group:not(.child-record),.record-link' : '.zoom-summary,.zoom-basic-years')) node.remove();
   if (level==='zoom-names') drawing.querySelectorAll('.zoom-years').forEach(n=>n.remove());
   drawing.querySelectorAll('.zoom-summary,.zoom-years,.zoom-basic-years').forEach(n=>n.removeAttribute('class'));
 }
@@ -17352,7 +17409,7 @@ function treeFlags(model, preset, name, print) {
   for (const [key,value] of Object.entries(defaults)) if (preset[key] !== value) flags[key] = preset[key];
   if (preset.collapse?.length) flags.collapse = preset.collapse.map(name);
   if (preset.highlight) flags.highlight = name(preset.highlight);
-  const display = {card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3,
+  const display = {card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3,record_links:'off',
     generation_labels:true,auto_detail:false,minimap:true};
   for (const [key,value] of Object.entries(display)) {
     if (preset[key] != null && preset[key] !== value) flags[key] = preset[key];
@@ -19185,15 +19242,32 @@ function cardFactory(incoming, font, images, biographies) {
         }
       }
     }
+    const records = images?.records;
+    const branch = records?.child.get(record.id), deaths = records?.death.get(record.id);
+    const marker = branch && treeRecordMarker(branch,records.mode,context);
+    const family = records && !person && records.family.get(record.partners.slice().sort().join(','));
+    const register = family && treeRecordMarker(family,records.mode,context);
+    const death = deaths && treeRecordMarker(deaths,records.mode,context,true);
     const rows = person ? lines(record.name, true, endpoint ? Math.max(limit, 230) : limit) : [];
     const factLimit = terms.length || endpoint ? Math.max(limit, ...rows.map(row => row.width)) : limit;
     rows.push(...terms);
-    for (const [i,fact] of facts.entries()) rows.push(...lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]));
-    const photos = view === 'pedigree' ? [] : cardImages(record, images?.portraits ?? detailed, images?.arms ?? detailed, images?.maxPhotos);
+    let deathRow;
+    for (const [i,fact] of facts.entries()) {
+      const wrapped = lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]);
+      if (death && !deathRow && fact === deaths[0].event.lines[0]) {
+        deathRow = wrapped[0];
+        deathRow.width += death.width+6;
+        deathRow.height = Math.max(22,Math.ceil(17*scale));
+      }
+      rows.push(...wrapped);
+    }
+    const gallery = register ? {...record,media:record.media.filter(item => !records.placed.has(item))} : record;
+    const photos = view === 'pedigree' ? [] : cardImages(gallery, images?.portraits ?? detailed, images?.arms ?? detailed, images?.maxPhotos);
     const photoHeight = photos.length ? 76 : 0;
     const info = detailed && person && hasBiography(record);
     const minimum = preferred || (compact ? (person ? 82 : 32) : (person ? 152 : 70));
-    const width = Math.max(minimum, ...[...ancestors, ...rows].map(row => row.width + (compact ? 16 : 26)),
+    const width = Math.max(minimum, marker?.width || 0, register ? register.width+8 : 0,
+      ...[...ancestors, ...rows].map(row => row.width + (compact ? 16 : 26)),
       info ? (preferred || compact ? 138 : 250) : 0, photos.length * 76);
     const step = Math.ceil((person ? 17 : 15)*scale);
     const inset = compact ? 6 : 10;
@@ -19207,7 +19281,13 @@ function cardFactory(incoming, font, images, biographies) {
       if (compact) node.classList.add('compact');
       content = treeSvgElement('g',{class:'card-content'});
       node.append(treeSvgElement('rect',{x:-width/2,y:-height/2,width,height,rx:9}),content);
-      if (ancestors.length) {
+      if (marker) {
+        const gap = 14;
+        node.dataset.ancestorHeight = marker.height + gap;
+        const group = treeSvgElement('g',{class:'ancestor-group child-record','data-gap':gap});
+        group.append(treeSvgElement('line',{class:'record-stem',x1:0,x2:0}),marker.node);
+        node.append(group);
+      } else if (ancestors.length) {
         const gap = compact ? 22 : 30, box = 30 + ancestors.length * 16;
         node.dataset.ancestorHeight = box + gap;
         const group = treeSvgElement('g', {class:'ancestor-group', 'data-gap':gap});
@@ -19240,6 +19320,11 @@ function cardFactory(incoming, font, images, biographies) {
     for (const row of rows) {
       const label = row.style === 'kinship-label' ? kinshipCardRow(row, record.name, width, y)
         : treeSvgElement('text',{class:row.style, y:y+step-4, 'text-anchor':'middle'},row.text);
+      if (row === deathRow) {
+        label.setAttribute('x',-(death.width+6)/2);
+        death.node.setAttribute('transform','translate('+((row.width-death.width)/2)+' '+(y+step/2-death.height/2)+')');
+        content.append(death.node);
+      }
       if (row.style === 'fold-count') {
         label.setAttribute('role','button');
         label.setAttribute('tabindex',0);
@@ -19271,7 +19356,7 @@ function cardFactory(incoming, font, images, biographies) {
       body.append(details);
       content.append(body);
     }
-    return {node,width,height};
+    return {node,width,height,register};
   };
 }
 
@@ -20401,6 +20486,116 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
   };
 }
 
+// Index the event an image belongs to, never the names in its caption.
+// eventIndex is local to the owner, including after a selection export.
+function treeRecordIndex(tree) {
+  const events = new Map(), candidates = new Map();
+  if (!tree.archive?.events.length) return candidates;
+  for (const event of tree.archive.events) {
+    if (!events.has(event.owner)) events.set(event.owner,[]);
+    events.get(event.owner).push(event);
+  }
+  function collect(record, familyIndex) {
+    for (const item of record.media) {
+      if (!item.id || !item.url || item.pdf || item.downloadOnly || item.crop ||
+          item.profileOnly || item.role === 'arms') continue;
+      const event = events.get(record.id)?.[item.eventIndex];
+      let slot;
+      if (record.partners) {
+        if (event?.tag === 'CENS' || (item.role === 'document' && (!event || event.tag === 'EVEN'))) slot = 'family';
+      } else if (event?.tag === 'DEAT') slot = 'death';
+      else if (['BIRT','CHR','BAPM','ADOP'].includes(event?.tag)) slot = 'child';
+      if (slot) candidates.set(item.id,{slot,record,item,event,familyIndex});
+    }
+  }
+  for (const person of tree.people) collect(person);
+  tree.families.forEach(collect);
+  return candidates;
+}
+
+// Choose one home per scan on this diagram. Other citations stay available
+// in the biographies. Never attach a record to an ambiguous or disputed fork.
+function visibleTreeRecords(candidates, graph, diagram, mode) {
+  const parents = new Map(), byFile = new Map();
+  for (const [parent,child,steps] of graph.edges) {
+    if (steps !== 1) continue;
+    if (!parents.has(child)) parents.set(child,new Set());
+    parents.get(child).add(parent);
+  }
+  const {challenged,graph:kinship} = diagram;
+  for (const candidate of candidates.values()) {
+    const {slot,record,event,item} = candidate;
+    const id = record.id;
+    if (slot === 'family') {
+      if (graph.unions && !graph.unions.has(candidate.familyIndex)) continue;
+      if (record.partners.length !== 2 || !record.children.some(child =>
+        record.partners.every(parent => parents.get(child)?.has(parent)))) continue;
+    } else {
+      if (!graph.people.has(id)) continue;
+      if (slot === 'child') {
+        const visible = Array.from(parents.get(id) || []);
+        if (!visible.length || visible.length > 2 || visible.some(p => challenged.get(id)?.has(p))) continue;
+        const groups = diagram.parentGroups.get(id) || [];
+        if (!groups.some(group => visible.every(p => group.includes(p)))) continue;
+        if (event.tag === 'ADOP') {
+          if (visible.some(p => kinship.familyParents.get(id)?.get(p) !== 'adoptive' ||
+            (event.adopters && !event.adopters.includes(p)))) continue;
+        } else if (visible.some(p => !kinship.birthParents.get(id)?.includes(p))) continue;
+      }
+    }
+    // A direct link identifies the subject even when another person cites
+    // the same scan first. Break ties in favor of a register or death event.
+    const previous = byFile.get(item.url);
+    if (!previous || (previous.item.cited && !item.cited) ||
+        (Boolean(previous.item.cited) === Boolean(item.cited) && previous.slot === 'child' && slot !== 'child')) {
+      byFile.set(item.url,candidate);
+    }
+  }
+  const result = {child:new Map(),family:new Map(),death:new Map(),placed:new Set(),mode};
+  for (const {slot,record,item,event} of byFile.values()) {
+    const key = slot === 'family' ? record.partners.slice().sort().join(',') : record.id;
+    const groups = result[slot];
+    if (!groups.has(key)) groups.set(key,[]);
+    groups.get(key).push({item,event});
+    result.placed.add(item);
+  }
+  return result;
+}
+
+// Measure before routing, so even long translations have their own space.
+function treeRecordMarker(entries, mode, context, death = false) {
+  const {item,event} = entries[0];
+  const label = event && event.tag !== 'EVEN' ? ui(eventNames[event.tag]) : ui('Family record');
+  const count = entries.length > 1 ? '+' + (entries.length-1) : '';
+  const year = event?.rawDate && dateParts(event.rawDate)[0];
+  const caption = [label,year].filter(Boolean).join(' ');
+  const ids = entries.map(({item}) => item.id).join(' ');
+  const title = [caption,item.title,count].filter(Boolean).join(' – ');
+  const preview = !death && mode === 'thumbnails';
+  const h = death ? 18 : preview ? 50 : 30;
+  const icon = preview ? 34 : 14;
+  const text = death ? count : [label,count].filter(Boolean).join(' ');
+  context.font = '12px Inter, sans-serif';
+  const w = icon + (death ? 6 : 16) + (text ? 6 + Math.ceil(context.measureText(text).width) : 0);
+  const node = treeSvgElement('g',{class:'record-link',role:'button',tabindex:0,
+    'aria-haspopup':'dialog','aria-label':title,'data-photo':item.id,'data-records':ids,
+    'data-caption':[caption,...(event?.refs || [])].join(' – ')});
+  node.append(treeSvgElement('title',{},title),
+    treeSvgElement('rect',{class:'record-box',x:-w/2,y:0,width:w,height:h,rx:death ? 4 : 7}));
+  const left = -w/2+(death ? 3 : 8);
+  if (preview) {
+    node.append(treeSvgElement('image',{href:item.preview || item.url,x:left,y:4,width:icon,height:h-8}));
+  } else {
+    const symbol = treeSvgElement('g',{transform:'translate('+left+' '+(h/2-8)+')'});
+    symbol.append(treeSvgElement('path',{class:'record-icon',d:'M2 1H8L12 5V15H2Z M8 1V5H12 M4 8H10 M4 11H9'}));
+    node.append(symbol);
+  }
+  const x = left+icon+6;
+  if (text) node.append(treeSvgElement('text',{class:'record-label',x,y:h/2+(preview && year ? -4 : 4)},text));
+  if (preview && year) node.append(treeSvgElement('text',{class:'record-year',x,y:h/2+12},String(year)));
+  return {node,width:w,height:h};
+}
+
 function setupSavePicker(picker) {
   const trigger = picker.querySelector('.save-button'), options = picker.querySelector('.save-options');
   function toggle(open) {
@@ -20562,6 +20757,27 @@ async function mountViewer(model, edition, source, template, guided = false) {
     familyViewer.scrollTop = 0;
   }
   function openPhoto(trigger) {
+    if (trigger.dataset.records?.includes(' ')) {
+      const gallery = htmlElement('div','','record-gallery');
+      for (const id of trigger.dataset.records.split(' ')) {
+        const figure = photoFigure(model.photos.get(id));
+        const event = recordIndex.get(id)?.event;
+        if (event) {
+          const caption = [event.type,event.date].filter(Boolean).join(' ');
+          const detail = [caption,...event.refs].join(' – ');
+          figure.querySelector('[data-photo]').dataset.caption = detail;
+          figure.querySelector('figcaption').append(htmlElement('p',detail));
+        }
+        gallery.append(figure);
+      }
+      familyViewer.querySelector('h2').textContent = ui('Reference documents');
+      familyBody.replaceChildren(gallery);
+      linkPlaces(gallery);
+      trigger.focus({preventScroll:true});
+      familyViewer.showModal();
+      familyViewer.scrollTop = 0;
+      return;
+    }
     const photo = model.photos?.get(trigger.dataset.photo);
     if (!photo) return;
     const figure = photoFigure(photo, true);
@@ -20706,7 +20922,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }
   document.addEventListener('keydown', event => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const trigger = event.target.closest('image[data-photo], [data-family], .kinship-button, .person.pedigree');
+    const trigger = event.target.closest('image[data-photo], .record-link, [data-family], .kinship-button, .person.pedigree');
     if (!trigger) return;
     event.preventDefault();
     if (!event.repeat) openItem(trigger);
@@ -20813,6 +21029,14 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const showPartners = document.querySelector('#show-partners');
   const showPortraits = document.querySelector('#show-portraits');
   const showArms = document.querySelector('#show-arms');
+  const showRecords = document.querySelector('#show-records');
+  const recordThumbnails = document.querySelector('#record-thumbnails');
+  const recordIndex = treeRecordIndex(model);
+  const recordMode = () => !showRecords.checked ? 'off' : recordThumbnails.checked ? 'thumbnails' : 'icons';
+  function setRecordMode(mode) {
+    showRecords.checked = mode === 'icons' || mode === 'thumbnails';
+    recordThumbnails.checked = mode !== 'icons';
+  }
   const hideAddresses = document.getElementById('hide-addresses');
   const mapHideAddresses = document.getElementById('map-hide-addresses');
   const filterAddresses = gedcomAddressFilter(model);
@@ -20843,7 +21067,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
   let portraitPreference = null;
   const visibleImages = view => ({
     portraits: portraitPreference ?? view === 'detailed',
-    arms: showArms.checked
+    arms: showArms.checked,
+    recordMode: view === 'detailed' && recordIndex.size ? recordMode() : 'off'
   });
   const kinshipColors = document.querySelector('#kinship-colors');
   const whiteBackground = document.querySelector('#white-background');
@@ -21132,7 +21357,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
           const {x, y} = position(card), height = rect.height.baseVal.value;
           return {details, rect, body:details.parentNode, content:card.querySelector('.card-content'),
                   ancestors:card.querySelector('.ancestor-group'), row:Number(card.dataset.rowEdge), height,
-                  entry:x+','+(inverted ? y+height/2 : y-height/2),
+                  entry:x+','+(y+(inverted ? 1 : -1)*(height/2+Number(card.dataset.ancestorHeight || 0))),
                   summaryHeight:details.parentNode.height.baseVal.value};
         });
         return {panel, ...position(panel), items, entries};
@@ -21479,7 +21704,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       challenged:diagramView.challenged,
       ancestorRoot: !comparison && (scope === 'direct' || scope === 'ancestors')
         ? branchRoot(branchOption,scope,recent.checked)?.value : null};
-    const key = view + (layout.compact ? '-compact' : '') +
+    const activeGraph = displayGraph || ((!lineage || generations) && fullDiagram());
+    if (images.recordMode && images.recordMode !== 'off') {
+      images.records = visibleTreeRecords(recordIndex,activeGraph || lineageGraph(lineage),diagramView,images.recordMode);
+    }
+    const key = view + (images.records ? '-records-'+images.recordMode : '') + (layout.compact ? '-compact' : '') +
       (images.portraits ? '' : '-no-portraits') + (images.arms ? '' : '-no-arms');
     const endpoints = comparison ? compareOptions.map(option => option.value) : [];
     if (!cardCache.has(key)) {
@@ -21493,7 +21722,6 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     const cards = cardCache.get(key);
     const sizes = detailed && privateEdition ? new Map() : null;
-    const activeGraph = displayGraph || ((!lineage || generations) && fullDiagram());
     let drawing;
     if (activeGraph) {
       const famCards = model.familyCards(activeGraph, view, layout.compact, font, images);
@@ -21572,6 +21800,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const view = pedigree ? 'pedigree' : viewPicker.value;
     showPortraits.parentElement.hidden = pedigree || !imageTypes.has('portraits');
     showArms.parentElement.hidden = pedigree || !imageTypes.has('arms');
+    showRecords.parentElement.hidden = view !== 'detailed' || !recordIndex.size;
+    recordThumbnails.parentElement.hidden = showRecords.parentElement.hidden || !showRecords.checked;
     showPortraits.checked = visibleImages(view).portraits;
     const simplified = view !== 'detailed';
     const drawing = simplified ? relationshipDrawing(view) : (branchDrawing ??= relationshipDrawing('detailed'));
@@ -22068,7 +22298,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   };
   async function changeLayout() {
     navigation.remember();
-    const remeasure = this === allCardRelationships || this === fontPicker || this === showPortraits || this === showArms;
+    const remeasure = [allCardRelationships,fontPicker,showPortraits,showArms,showRecords,recordThumbnails].includes(this);
     if (remeasure) cardCache.clear();
     const sliding = this === widthSlider;
     const anchor = (sliding || remeasure) && !overview && nearestCard(viewport.getBoundingClientRect());
@@ -22111,7 +22341,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return changeLayout.call(this);
   };
   for (const control of [roundedBranches, diagonalBranches, junctionDots, compactLayout, alignTips, oldestAtBottom,
-    flipHorizontal, allCardRelationships, showArms]) {
+    flipHorizontal, allCardRelationships, showArms, showRecords, recordThumbnails]) {
     control.checked = control.defaultChecked;
     control.onchange = changeLayout;
   }
@@ -22185,7 +22415,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     // Explicit portrait and biography exports work even with portraits hidden on screen.
     const arms = content === 'profiles';
-    if (!isPedigree() && viewPicker.value === 'detailed' && showPortraits.checked &&
+    if (!svg.querySelector('.record-link') && !isPedigree() && viewPicker.value === 'detailed' && showPortraits.checked &&
         (!imageTypes.has('arms') || showArms.checked === arms)) return svg;
     return relationshipDrawing('detailed', {portraits:true, arms});
   }
@@ -22214,8 +22444,14 @@ async function mountViewer(model, edition, source, template, guided = false) {
         else await pdf.svg(sheet);
         return deliver(pdf.output('blob'),filename);
       }
-      const drawing = drawingForExport(content);
+      let drawing = drawingForExport(content);
       if (print && print.mode !== 'diagram') {
+        // Family sheets and books reuse portraits from cards. A branch
+        // document must never become the portrait of a child.
+        if (drawing.querySelector('.record-link')) {
+          drawing = drawing.cloneNode(true);
+          for (const link of drawing.querySelectorAll('.record-link')) link.remove();
+        }
         if (print.mode === 'book') populateCardDisclosures(drawing, model.biographies, linkPlaces);
         const cards = new Map(Array.from(drawing.querySelectorAll('.person[id]'), card => [card.id,card]));
         const ids = options.map(option => option.value).filter(id => cards.has(id));
@@ -22429,7 +22665,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     layout: layoutPicker.value, font:fontPicker.value, alignTips:alignTips.checked, junctionDots:junctionDots.checked,
     treeWidth: widthSlider.value, inverted: oldestAtBottom.checked, mirrored: flipHorizontal.checked,
     allCardRelationships: allCardRelationships.checked,
-    portraits:portraitPreference, arms:showArms.checked,
+    portraits:portraitPreference, arms:showArms.checked, record_links:recordMode(),
     excludeInLaws:strictFilter.checked,
     recent: recent.checked, partners: showPartners.checked, compare: comparison && compareOptions.map(o => o.value),
     compareScope: comparison && compareScope.value, compareDescendants:comparison?.descendants,
@@ -22455,6 +22691,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     allCardRelationships.checked = state.allCardRelationships;
     portraitPreference = state.portraits;
     showArms.checked = state.arms;
+    setRecordMode(state.record_links);
     viewPicker.value = state.view;
     wordInput.value = state.query;
     wordVisible.checked = state.searchVisible;
@@ -22521,7 +22758,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       ...(directionalScope(scope) && {generations:generationLimit,expand:expandedLines}),
       recent:recent.checked, partners:showPartners.checked, layout:layoutPicker.value, view:viewPicker.value,
       hide_addresses:hideAddresses.checked,
-      portraits:portraitPreference, arms:showArms.checked,
+      portraits:portraitPreference, arms:showArms.checked, record_links:recordMode(),
       font:fontPicker.value, width:widthSlider.valueAsNumber, compact:compactLayout.checked,
       rounded:roundedBranches.checked, diagonal:diagonalBranches.checked, junction_dots:junctionDots.checked,
       align_tips:alignTips.checked, oldest_at_bottom:oldestAtBottom.checked, mirror:flipHorizontal.checked,
@@ -22566,6 +22803,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     viewPicker.value = preset.view;
     portraitPreference = preset.portraits ?? null;
     showArms.checked = preset.arms ?? true;
+    setRecordMode(preset.record_links);
     exportContent.value = preset.content;
     appendixImages.checked = preset.appendix_images ?? true;
     fontPicker.value = preset.font;

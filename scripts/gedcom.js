@@ -593,7 +593,12 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
       if (gallery && !crop && !direct.has(link) && gallery.has(object)) {
         // A document linked to the person as well as the citation keeps
         // the first event that explains it, even after a JSON round trip.
-        for (const item of gallery.get(object)) item.eventIndex ??= eventIndex;
+        for (const item of gallery.get(object)) {
+          if (item.eventIndex === undefined && eventIndex !== undefined) {
+            item.eventIndex = eventIndex;
+            item.cited = true;
+          }
+        }
         return [];
       }
       const role = valueOfTag(link,'_GENEALIB_ROLE') || valueOfTag(object,'_GENEALIB_ROLE');
@@ -604,6 +609,7 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
         const item = {path:file.value, title:title?.value || '', caption:caption?.value || '', refs:citations(object),
           crop:crop && ['LEFT','TOP','WIDTH','HEIGHT'].map(tag => Number(valueOfTag(crop,tag)))};
         if (eventIndex !== undefined) item.eventIndex = eventIndex;
+        if (eventIndex !== undefined && !direct.has(link)) item.cited = true;
         if (role === 'ARMS') item.role = 'arms';
         else if (!crop && (role === 'DOCUMENT' || !direct.has(link))) item.role = 'document';
         if (valueOfTag(link,'_PROFILE_ONLY') === 'Y') item.profileOnly = true;

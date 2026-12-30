@@ -40,7 +40,8 @@ function positionAncestors(group, extent, inverted) {
   const y = inverted ? extent + gap : -extent - gap - height;
   group.setAttribute('transform', 'translate(0 ' + y + ')');
   const line = group.querySelector('line');
-  line.setAttribute('y1', inverted ? 0 : height);
+  const record = group.classList.contains('child-record');
+  line.setAttribute('y1', record ? (inverted ? height : 0) : (inverted ? 0 : height));
   line.setAttribute('y2', inverted ? -gap : height + gap);
 }
 
@@ -69,6 +70,7 @@ function copyTreeCard(source, size, inverted = false) {
   const height = Number(rect.getAttribute('height'));
   if (card.dataset.ancestorHeight) positionAncestors(card.querySelector('.ancestor-group'), height/2, inverted);
   return {card, width:Number(rect.getAttribute('width')), height,
+    recordHeight:card.dataset.ancestorHeight && card.querySelector('.child-record') ? Number(card.dataset.ancestorHeight) : 0,
     ancestorHeight:Number(card.dataset.ancestorHeight || 0)};
 }
 
@@ -166,7 +168,8 @@ function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, r
     disclosureSizes?.get(id), inverted)]));
   const widest = Math.max(...Array.from(cards.values(), card => card.width));
   const tallest = Math.max(...Array.from(cards.values(), card => card.height + 2*(card.labelHeight || 0)));
-  const rowStep = tallest + verticalGap + (compact ? 24 : 38);
+  const rowStep = tallest + Math.max(...Array.from(cards.values(),card => card.recordHeight || 0))
+    + verticalGap + (compact ? 24 : 38);
   const adjustable = pedigree && combined && (paternal.length || maternal.length);
   let spread = combined ? Math.ceil((widest + horizontalGap + (compact ? 16 : 28)) / 2) : 0;
   if (adjustable) {
@@ -196,7 +199,7 @@ function renderLineage(lineage, sourceCards, disclosureSizes, label, {compact, r
       const nextX = (compact ? originX : x) + direction * (mirrored ? -spread : spread);
       const nextY = y - descent * rowStep;
       const y1 = nextY + descent * (cards.get(id).height/2 + (cards.get(id).labelHeight || 0));
-      const y2 = y - descent * cards.get(child).height/2;
+      const y2 = y - descent * (cards.get(child).height/2 + (cards.get(child).recordHeight || 0));
       panel.append(treeConnection(rounded && !diagonal && x !== nextX
         ? branchCurve(className, nextX, y1, x, y2)
         : element('line', {class:'link ' + className, x1:nextX, y1, x2:x, y2}), {parents:[id],children:[child]}));
@@ -337,6 +340,16 @@ function renderComparison(comparison, first, second, sourceCards, disclosureSize
       const y = inverted ? unionY + 4 : unionY - 4 - fam.height;
       const hit = node.querySelector('.family-hit');
       if (inverted && hit) hit.setAttribute('y', fam.height - Number(hit.getAttribute('height')));
+      if (fam.register) {
+        const marker = fam.register.node.cloneNode(true);
+        // A routed union occupies a separate lane. Keep its document with
+        // the caption, away from other couples' passing branches.
+        const below = (labelX === undefined) !== Boolean(inverted);
+        const base = labelX === undefined ? unionY : inverted ? y+fam.height : y;
+        const top = below ? base+10 : base-10-fam.register.height;
+        marker.setAttribute('transform','translate(0 '+(top-y)+')');
+        node.append(marker);
+      }
       node.setAttribute('transform', 'translate(' + midX + ' ' + y + ')');
       panel.append(treeConnection(node,{a,b}));
     }
@@ -1136,7 +1149,8 @@ function placeUnionRails(rails, position, cards, occupied, ports) {
       (lanes[lane] ??= []).push(rail);
     }
     for (const lane of lanes) {
-      row.height += Math.max(...lane.map(rail => Math.max(rail.facts?.height || 0, rail.facts?.gaps ? 50 : 0))) + 18;
+      row.height += Math.max(...lane.map(({facts}) => Math.max((facts?.height || 0) +
+        (facts?.register ? facts.register.height+10 : 0), facts?.gaps ? 50 : 0))) + 18;
       for (const rail of lane) rail.y = row.height;
     }
   }
@@ -1437,7 +1451,12 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
         room = halfGap - 5;
       }
     }
-    const gaps = !route.rail && familyCards?.get([first,second].sort().join(','))?.gaps;
+    const facts = !route.rail && familyCards?.get([first,second].sort().join(','));
+    if (facts?.register) {
+      route.x = reserveX(route.level,midpoint,0,route,midpoint);
+      continue;
+    }
+    const gaps = facts?.gaps;
     if (gaps) {
       const low = midpoint-halfGap+partnerInset(gaps[a < b ? first : second]);
       const high = midpoint+halfGap-partnerInset(gaps[a < b ? second : first]);
@@ -1632,7 +1651,7 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
     if (familyCards && row.length > 1) {
       for (let i = 0; i + 1 < row.length; i++) {
         const fam = familyCards.get([row[i], row[i + 1]].sort().join(','));
-        if (fam) maxFamAbove = Math.max(maxFamAbove, fam.height + 6);
+        if (fam) maxFamAbove = Math.max(maxFamAbove, fam.height + 6, fam.register ? fam.register.height+14 : 0);
       }
     }
     const tallest = Math.max(16, ...row.map(id => cards.get(id)?.height || 16), maxFamAbove * 2);
@@ -1650,7 +1669,8 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
   for (const [id, point] of position) point.rowEdge = tops.get(rank.get(id));
   const trackY = track => gaps.get(track.level) + track.offset;
   const bottom = id => position.get(id).y + (cards.get(id)?.height ?? 16) / 2 + (cards.get(id)?.labelHeight || 0) + (lowerFans.get(id) || 0);
-  const top = id => position.get(id).y - (cards.get(id)?.height ?? 16) / 2 - (upperFans.get(id) || 0);
+  const top = id => position.get(id).y - (cards.get(id)?.height ?? 16) / 2
+    - (cards.get(id)?.recordHeight || 0) - (upperFans.get(id) || 0);
   if (tipSpacing) distributePedigreeTips(tipSpacing,{routes,rails,bypasses,position,cards,bottom,top,trackY});
   const wires = [], joints = [], childEntries = new Map(), couples = [];
   // Aligning pedigree tips can put a continuation inside another one.

@@ -506,6 +506,12 @@ Put an image link under a note’s source citation (`NOTE → SOUR → OBJE`) to
 
 This short example uses the files from the [British demo](examples/royals/britain.ged). For your own scans, change the paths and titles, then use **Open folder**. Choose **Portraits and biographies** to include the illustrations in PDF or SVG.
 
+### Show documents on family branches
+
+Open the GEDCOM and its images with **Open folder**. In **Detailed** view, enable **Show record links**. Select a thumbnail to open the scan. A **+1** means there is one more image on that link. Turn off **Show record thumbnails** for small icons instead.
+
+Link the image to the event it documents. A baptism naming a brother as a witness belongs on the baptized child's branch. A family register goes on the shared line below the couple. A death certificate listing surviving children stays beside the deceased person's death date. See [GEDCOM examples and export settings](docs/user_guide/trees.md#documents-on-family-branches).
+
 ### Match people across files
 
 Select both sides of your family together with **Choose files**, or drop the files together. Genealib automatically links people with an unambiguous shared `UID` (or legacy `_UID`) or the same `EXID` and issuing authority’s `TYPE` URI. Numbers such as `@I1@` are local to each file.

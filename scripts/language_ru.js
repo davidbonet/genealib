@@ -289,6 +289,9 @@ const russianText = {
   'All relationships on cards':'Все связи на карточках',
   'Tree options':'Параметры древа', 'Recent only':'Последние поколения', 'Show partners':'Показывать партнёров',
   'Show portraits':'Показывать портреты',
+  'Show record links':'Показывать ссылки на документы',
+  'Show record thumbnails':'Показывать миниатюры документов',
+  'Family record':'Семейная запись',
   'Hide addresses':'Скрыть адреса',
   'Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations.':
     'Скрыть адреса событий и ссылки на их источники. Названия мест, координаты, заметки и изображения могут по-прежнему раскрывать местоположение.',

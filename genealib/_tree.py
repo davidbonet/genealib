@@ -14,6 +14,7 @@ from ._viewer import check_output, _source_options, read_tree, standalone_page, 
 LAYOUTS = ("standard", "generations", "pedigree", "wildwood")
 VIEWS = ("basic", "dates-places", "detailed")
 CONTENTS = ("tree", "shown", "portraits", "profiles")
+RECORD_LINKS = ("off", "icons", "thumbnails")
 PRINT_MODES = ("diagram", "groups", "families", "branches", "book")
 SEARCH_SCOPES = ("all", "visible")
 FONTS = {"default": "", "Arial": "Arial, sans-serif", "Georgia": "Georgia, serif",
@@ -232,7 +233,7 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                 language="en", layout="standard", view="detailed", width=100, font="default",
                 compact=True, rounded=False, diagonal=False, junction_dots=False, align_tips=False,
                 oldest_at_bottom=False, mirror=False, white_background=False, kinship_colors=True,
-                all_relationships=False, content=None, portraits=None, arms=True, appendix=False,
+                all_relationships=False, content=None, portraits=None, arms=True, record_links="off", appendix=False,
                 appendix_images=True, media=None, print_mode=None,
                 paper="a4", years=False, search="", search_scope="all",
                 generations=None, expand=(), selection_only=False, hide_addresses=False,
@@ -263,6 +264,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
     Set ``appendix=True`` to add biographies below a detailed diagram.
     Set ``appendix_images=False`` for a text-only appendix. Card portraits
     and coats of arms follow the diagram settings independently.
+    Use ``record_links="thumbnails"`` or ``"icons"`` to mark linked records
+    in Detailed view and As shown exports. The default is ``"off"``.
     Pass a name, ID or list in ``collapse`` to hide exclusive branches.
     ``highlight`` traces a person back to the focus or first comparison person.
     Use ``layout="generations"`` for aligned rows with optional generation
@@ -293,6 +296,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
         content = "tree" if tree_only else "shown"
     if layout not in LAYOUTS or view not in VIEWS or font not in FONTS or content not in CONTENTS:
         raise ValueError("Unsupported layout, view, font or export content.")
+    if record_links not in RECORD_LINKS:
+        raise ValueError("Choose off, icons or thumbnails for record_links.")
     if type(width) is not int or width not in range(60, 501, 5):
         raise ValueError("Use a tree width from 60 to 500 in steps of 5.")
     if print_mode and (fmt != "PDF" or print_mode not in PRINT_MODES or paper not in ("a3", "a4")):
@@ -321,7 +326,7 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                   rounded=rounded, diagonal=diagonal, junction_dots=junction_dots, align_tips=align_tips,
                   oldest_at_bottom=oldest_at_bottom, mirror=mirror, white_background=white_background,
                   kinship_colors=kinship_colors, all_relationships=all_relationships, content=content,
-                  portraits=portraits, arms=arms,
+                  portraits=portraits, arms=arms, record_links=record_links,
                   generation_labels=generation_labels, auto_detail=auto_detail, minimap=minimap,
                   card_width=card_width, horizontal_gap=horizontal_gap, vertical_gap=vertical_gap,
                   text_size=text_size, max_photos=max_photos,

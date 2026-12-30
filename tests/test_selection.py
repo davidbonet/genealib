@@ -98,6 +98,141 @@ class SelectionTests(unittest.TestCase):
         self.assertIn(result["detail"], ["zoom-names", "zoom-dates", "zoom-basic"])
         self.assertTrue(result["map"] and result["hidden"])
 
+    def record_tree(self):
+        source = self.folder / "bell.ged"
+        image = next((SPAIN.parent / "portraits").glob("*.webp")).read_bytes()
+        media = []
+        for key in ("birth", "baptism", "copy", "register", "death", "wedding"):
+            (self.folder / f"{key}.webp").write_bytes(image)
+            media.append(f"0 @{key}@ OBJE\n1 FILE {key}.webp\n2 TITL {key}\n")
+        source.write_text("""0 HEAD
+1 GEDC
+2 VERS 7.0
+0 @A@ INDI
+1 NAME Henry /Bell/
+1 FAMS @F@
+1 DEAT
+2 DATE 1937
+2 OBJE @death@
+0 @B@ INDI
+1 NAME Nora /Vale/
+1 FAMS @F@
+0 @C@ INDI
+1 NAME Arthur /Bell/
+1 FAMC @F@
+1 BIRT
+2 DATE 1884
+2 OBJE @birth@
+2 SOUR @S@
+3 OBJE @death@
+0 @D@ INDI
+1 NAME Clara /Bell/
+1 FAMC @F@
+1 BAPM
+2 DATE 1902
+2 SOUR @S@
+3 OBJE @baptism@
+3 OBJE @copy@
+0 @F@ FAM
+1 HUSB @A@
+1 WIFE @B@
+1 CHIL @C@
+1 CHIL @D@
+1 MARR
+2 DATE 1882
+2 OBJE @wedding@
+1 OBJE @register@
+2 _GENEALIB_ROLE DOCUMENT
+0 @S@ SOUR
+1 TITL Parish records
+""" + "".join(media) + "0 TRLR\n", encoding="utf-8")
+        return source
+
+    def test_record_links_preset(self):
+        source = self.record_tree()
+        path = self.folder / "bell.html"
+        for mode in ("icons", "thumbnails"):
+            genealib.export_tree(source, path, media=self.folder, record_links=mode, selection_only=True)
+            self.assertEqual(payload(path.read_text(encoding="utf-8"))["preset"]["record_links"], mode)
+        with self.assertRaisesRegex(ValueError, "record_links"):
+            genealib.export_tree(source, path, record_links="scans")
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_record_links_on_the_diagram(self):
+        source = self.record_tree()
+        page = genealib.export_tree(source, self.folder / "bell.html", media=self.folder,
+                                    record_links="thumbnails").read_text(encoding="utf-8")
+        result = run_viewer(page, """
+            const tree = get('tree'), report = {};
+            const all = selector => [...tree.querySelectorAll(selector)];
+            const buttons = () => all('.record-link');
+            const click = node => node.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+            report.labels = buttons().map(b=>b.getAttribute('aria-label'));
+            report.children = all('.child-record').map(b=>b.closest('.person').id).sort();
+            report.photos = all('.record-link image').length;
+            report.weddings = all('.family image[data-photo]').length;
+            const box = node => node.getBoundingClientRect();
+            function layout(inverted) {
+              const parent = box(get('person-0').querySelector('rect'));
+              const family = box(tree.querySelector('.family .record-box'));
+              const record = box(get('person-2').querySelector('.record-box'));
+              const person = box(get('person-2').querySelector('rect'));
+              return family.left > parent.right || family.right < parent.left
+                ? (inverted ? family.top > record.bottom && record.top > person.bottom
+                            : family.bottom < record.top && record.bottom < person.top) : false;
+            }
+            report.normal = layout(false);
+            click(get('person-2').querySelector('.record-link image'));
+            report.open = get('photo-viewer').open && get('photo-heading').textContent;
+            get('photo-viewer').close();
+            const group = get('person-3').querySelector('.record-link');
+            group.dispatchEvent(new KeyboardEvent('keydown',{bubbles:true,key:'Enter'}));
+            report.group = [...get('family-viewer').querySelectorAll('img')].map(img=>img.alt);
+            report.source = get('family-viewer').textContent.includes('Parish records');
+            get('family-viewer').close();
+            click(get('person-0').querySelector('.record-link'));
+            report.death = get('photo-viewer').open && get('photo-heading').textContent;
+            get('photo-viewer').close();
+            for (const id of ['oldest-at-bottom','flip-horizontal','rounded-branches']) {
+              get(id).checked = true;
+              await get(id).onchange();
+            }
+            report.inverted = layout(true);
+            get('record-thumbnails').checked = false;
+            await get('record-thumbnails').onchange();
+            report.icons = all('.record-icon').length;
+            report.images = all('.record-link image').length;
+            get('show-records').checked = false;
+            await get('show-records').onchange();
+            report.off = buttons().length;
+            send(report);
+        """)
+        self.assertEqual(len(result["labels"]), 4, result)
+        self.assertTrue(any("+1" in label for label in result["labels"]))
+        self.assertEqual(result["children"], ["person-2", "person-3"])
+        self.assertEqual((result["photos"], result["weddings"]), (3, 1))
+        self.assertEqual((result["open"], result["death"]), ("birth", "death"))
+        self.assertEqual(result["group"], ["baptism", "copy"])
+        self.assertTrue(result["source"])
+        self.assertTrue(result["normal"] and result["inverted"], result)
+        self.assertEqual((result["icons"], result["images"], result["off"]), (4, 0, 0))
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_record_links_in_diagram_exports(self):
+        source = self.record_tree()
+        for mode, content, images in [("thumbnails", "shown", 3), ("icons", "shown", 0),
+                                      ("off", "shown", 0), ("thumbnails", "tree", 0)]:
+            svg = genealib.export_tree(source, self.folder / "bell.svg", media=self.folder,
+                                       content=content, record_links=mode, layout="generations",
+                                       portraits=False).read_text(encoding="utf-8")
+            self.assertEqual(svg.count("<image"), images, (mode, content))
+            self.assertNotIn("data-records=", svg)
+            self.assertNotIn("blob:", svg)
+            self.assertEqual('class="record-box"' in svg, mode != "off" and content == "shown")
+        pdf = genealib.export_tree(source, self.folder / "bell.pdf", media=self.folder,
+                                  record_links="thumbnails", layout="wildwood", rounded=True)
+        self.assertEqual(pdf.read_bytes()[:5], b"%PDF-")
+
     def check_png(self, data):
         png = b64decode(data)
         self.assertEqual(png[:8], b"\x89PNG\r\n\x1a\n")

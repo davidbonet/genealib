@@ -126,6 +126,8 @@ function packSingleTree(edges, cards, rank, partners, familyCards, padding, opti
         const right = offset - cards.get(id).width/2;
         block.pairs.push({a:prev, b:id, name, x:(left+right)/2});
         block.above = Math.max(block.above, (familyCards?.get(name)?.height || 0)+6);
+        const register = familyCards?.get(name)?.register;
+        if (register) block.below = Math.max(block.below,register.height+14);
       }
       prev = id;
     }
@@ -492,7 +494,7 @@ function placeCompactTree(root, cards, rootX, width, height, target) {
           const {entry,offsets,row} = child;
           const childX = center + (child.centerOffset || 0);
           const end = {x:spread(child,childX)+offsets.get(entry), y:row.y, children:[entry]};
-          const reach = (cards.get(entry)?.width || 0)/2 - 12;
+          const reach = cards.get(entry)?.recordHeight ? 0 : (cards.get(entry)?.width || 0)/2 - 12;
           if (items.length === 1 && columns.length === 1 && Math.abs(source - end.x) <= reach) end.x = source;
           if (index && Math.abs(spine - end.x) <= reach) end.x = spine;
           pending.push({block:child, x:childX});

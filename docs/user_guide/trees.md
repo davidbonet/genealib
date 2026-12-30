@@ -151,6 +151,41 @@ genealib.export_tree("examples/royals/spain.ged", "local/photos.html",
 
 For multiple inputs under a common media root, Genealib looks relative to each GEDCOM's folder inside that root. Use relative paths without `..`. Supported attachments include JPEG, PNG, GIF, WebP and PDF. Check the page for missing files and inspect original pictures and scans before [sharing](sharing.md).
 
+## Documents on family branches
+
+Use **Open folder** to load the GEDCOM and its images. In **Detailed** view, turn on **Show record links** in **Tree options**. This option appears when Genealib has an eligible image. Select the marker to open the original. A count such as **+2** opens a gallery with the first image and two more. Clear **Show record thumbnails** to use icons.
+
+Choose the placement by linking an image to its subject. Genealib uses the GEDCOM links and never guesses from names in a scan.
+
+| What the page records | Where to link the image | Where it appears |
+| --- | --- | --- |
+| A birth, baptism, christening or adoption | The child's `BIRT`, `BAPM`, `CHR` or `ADOP` event | On that child's branch, after the sibling lines split |
+| A register for the family | A `FAM` image marked `DOCUMENT`, a family census (`CENS`) or a document on a family `EVEN` | On the shared branch of a couple with a visible child |
+| A death certificate naming surviving children | The deceased person's `DEAT` event | A document icon beside the death |
+| A marriage contract | A direct image on the family's `MARR` event | Above the partner line, as before |
+
+For example, Clara's baptism names Arthur as a witness. Link the scan to her baptism and cite it again in Arthur's biography if useful. Give the register its own link on the family. These excerpts use existing person and media records.
+
+```text
+0 @CLARA@ INDI
+1 NAME Clara /Bell/
+1 FAMC @F1@
+1 BAPM
+2 DATE 9 JUL 1902
+2 OBJE @BAPTISM@
+0 @F1@ FAM
+1 HUSB @HENRY@
+1 WIFE @NORA@
+1 CHIL @ARTHUR@
+1 CHIL @CLARA@
+1 OBJE @REGISTER@
+2 _GENEALIB_ROLE DOCUMENT
+```
+
+Event citations can supply images too. A scan used in several places gets one marker in the diagram. A direct image link takes priority over a citation. For equally direct links, a shared register or death certificate takes priority over a child's branch. Other citations stay in the biographies. If parentage is ambiguous or challenged, open the child's biography to inspect the document. An image never changes the relationships.
+
+Use `--record-links thumbnails` or `record_links="icons"` with your media directory. The default is `off`. **As shown** keeps the visible markers in diagram exports. Static markers cannot open the original. **Tree only** omits markers and images. PDF attachments and download-only files remain in the details. Review scans before sharing, since a page can name people outside the selection.
+
 ## Coats of arms
 
 Open the [Spanish monarchy](https://genealib.com/en/?demo=spain). Select **Felipe VI**, choose **Ancestors** and set **Generations** to **1**. In **Basic**, enable **Show partners** and **Show coats of arms**. Try **Show portraits** off and then on. Select a shield to read its title and source. Felipe’s shield shows his arms as King of Spain since 2014. Search for **Joanna I of Castile** to see a shared shield over the marriage of Isabella and Ferdinand.

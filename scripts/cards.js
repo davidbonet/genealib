@@ -475,15 +475,32 @@ function cardFactory(incoming, font, images, biographies) {
         }
       }
     }
+    const records = images?.records;
+    const branch = records?.child.get(record.id), deaths = records?.death.get(record.id);
+    const marker = branch && treeRecordMarker(branch,records.mode,context);
+    const family = records && !person && records.family.get(record.partners.slice().sort().join(','));
+    const register = family && treeRecordMarker(family,records.mode,context);
+    const death = deaths && treeRecordMarker(deaths,records.mode,context,true);
     const rows = person ? lines(record.name, true, endpoint ? Math.max(limit, 230) : limit) : [];
     const factLimit = terms.length || endpoint ? Math.max(limit, ...rows.map(row => row.width)) : limit;
     rows.push(...terms);
-    for (const [i,fact] of facts.entries()) rows.push(...lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]));
-    const photos = view === 'pedigree' ? [] : cardImages(record, images?.portraits ?? detailed, images?.arms ?? detailed, images?.maxPhotos);
+    let deathRow;
+    for (const [i,fact] of facts.entries()) {
+      const wrapped = lines(fact, false, factLimit, record.dateOnly?.[field]?.[i]);
+      if (death && !deathRow && fact === deaths[0].event.lines[0]) {
+        deathRow = wrapped[0];
+        deathRow.width += death.width+6;
+        deathRow.height = Math.max(22,Math.ceil(17*scale));
+      }
+      rows.push(...wrapped);
+    }
+    const gallery = register ? {...record,media:record.media.filter(item => !records.placed.has(item))} : record;
+    const photos = view === 'pedigree' ? [] : cardImages(gallery, images?.portraits ?? detailed, images?.arms ?? detailed, images?.maxPhotos);
     const photoHeight = photos.length ? 76 : 0;
     const info = detailed && person && hasBiography(record);
     const minimum = preferred || (compact ? (person ? 82 : 32) : (person ? 152 : 70));
-    const width = Math.max(minimum, ...[...ancestors, ...rows].map(row => row.width + (compact ? 16 : 26)),
+    const width = Math.max(minimum, marker?.width || 0, register ? register.width+8 : 0,
+      ...[...ancestors, ...rows].map(row => row.width + (compact ? 16 : 26)),
       info ? (preferred || compact ? 138 : 250) : 0, photos.length * 76);
     const step = Math.ceil((person ? 17 : 15)*scale);
     const inset = compact ? 6 : 10;
@@ -497,7 +514,13 @@ function cardFactory(incoming, font, images, biographies) {
       if (compact) node.classList.add('compact');
       content = treeSvgElement('g',{class:'card-content'});
       node.append(treeSvgElement('rect',{x:-width/2,y:-height/2,width,height,rx:9}),content);
-      if (ancestors.length) {
+      if (marker) {
+        const gap = 14;
+        node.dataset.ancestorHeight = marker.height + gap;
+        const group = treeSvgElement('g',{class:'ancestor-group child-record','data-gap':gap});
+        group.append(treeSvgElement('line',{class:'record-stem',x1:0,x2:0}),marker.node);
+        node.append(group);
+      } else if (ancestors.length) {
         const gap = compact ? 22 : 30, box = 30 + ancestors.length * 16;
         node.dataset.ancestorHeight = box + gap;
         const group = treeSvgElement('g', {class:'ancestor-group', 'data-gap':gap});
@@ -530,6 +553,11 @@ function cardFactory(incoming, font, images, biographies) {
     for (const row of rows) {
       const label = row.style === 'kinship-label' ? kinshipCardRow(row, record.name, width, y)
         : treeSvgElement('text',{class:row.style, y:y+step-4, 'text-anchor':'middle'},row.text);
+      if (row === deathRow) {
+        label.setAttribute('x',-(death.width+6)/2);
+        death.node.setAttribute('transform','translate('+((row.width-death.width)/2)+' '+(y+step/2-death.height/2)+')');
+        content.append(death.node);
+      }
       if (row.style === 'fold-count') {
         label.setAttribute('role','button');
         label.setAttribute('tabindex',0);
@@ -561,7 +589,7 @@ function cardFactory(incoming, font, images, biographies) {
       body.append(details);
       content.append(body);
     }
-    return {node,width,height};
+    return {node,width,height,register};
   };
 }
 

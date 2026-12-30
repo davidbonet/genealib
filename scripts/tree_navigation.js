@@ -228,8 +228,8 @@ function addZoomSummaries(drawing,years) {
 // Never copy hidden zoom summaries into a full-detail or unrelated export.
 function exportZoomDetail(drawing,level) {
   for (const node of drawing.querySelectorAll(level==='zoom-basic'
-    ? '.zoom-summary,.family,.ancestor-group,.card-content .fact,.card-info'
-    : level ? '.card-content,.family,.ancestor-group' : '.zoom-summary,.zoom-basic-years')) node.remove();
+    ? '.zoom-summary,.family,.ancestor-group:not(.child-record),.record-link,.card-content .fact,.card-info'
+    : level ? '.card-content,.family,.ancestor-group:not(.child-record),.record-link' : '.zoom-summary,.zoom-basic-years')) node.remove();
   if (level==='zoom-names') drawing.querySelectorAll('.zoom-years').forEach(n=>n.remove());
   drawing.querySelectorAll('.zoom-summary,.zoom-years,.zoom-basic-years').forEach(n=>n.removeAttribute('class'));
 }

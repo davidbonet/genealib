@@ -288,6 +288,12 @@ details{margin:12px 0}summary{cursor:pointer}details details{margin-left:1.25em}
 .back-to-tree{display:inline-block;margin-top:16px}.place-link{cursor:pointer}
 svg .place-link{fill:#315842;text-decoration:underline;pointer-events:all}
 image[data-photo]{cursor:zoom-in}
+.record-link{cursor:zoom-in}
+.record-link:is(:hover,:focus-visible) .record-box{stroke:#165333;stroke-width:2.5;fill:#e2f2e5}
+:is(.zoom-names,.zoom-dates,.zoom-basic) .record-link{display:none}
+.record-gallery figure{margin:1rem 0}
+.record-gallery img{display:block;max-width:100%;max-height:14rem}
+.record-gallery figcaption{font-size:.9rem}
 .family-hit{fill:transparent;cursor:pointer}.family-hit:hover,.family-hit:focus-visible{fill:rgba(70,103,80,.09)}
 .family-hit~text{pointer-events:none}
 dialog{width:min(56rem,96vw);max-width:96vw;max-height:94vh;padding:0;border:1px solid #9cac9f;
@@ -973,7 +979,8 @@ main.touring{--control-height:2.75rem;--inset:clamp(.85rem,1.6vw,1.5rem);display
 #tree .reference-path .person:not([data-connected],[data-word-match]):not(:hover,:focus-within){opacity:.65}
 #tree .reference-path .link[data-connected]:not(.challenged){stroke:#ac471c}
 .zoom-summary,.zoom-years{display:none}
-:is(.zoom-names,.zoom-dates) :is(.card-content,.family,.ancestor-group),.zoom-basic :is(.family,.card-info,.fact,.ancestor-group){display:none}
+:is(.zoom-names,.zoom-dates) :is(.card-content,.family,.ancestor-group:not(.child-record)),
+.zoom-basic :is(.family,.card-info,.fact,.ancestor-group:not(.child-record)){display:none}
 :is(.zoom-names,.zoom-dates) .zoom-summary,.zoom-dates .zoom-years,.zoom-basic .zoom-years{display:inline}
 .zoom-basic .zoom-basic-years{display:inline}
 .zoom-names .zoom-years,.zoom-basic-years{display:none}

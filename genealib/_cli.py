@@ -10,7 +10,8 @@ from ._graphic import GRAPHICS, export_graphic
 from ._map import export_map, map_coordinate_prompt, map_data
 from ._runtime import BRANCHES, COMPARISONS, COMPARE_DESCENDANTS, LANGUAGES
 from ._viewer import write_page
-from ._tree import CONTENTS, FONTS, LAYOUTS, PRINT_MODES, SEARCH_SCOPES, VIEWS, export_tree, tree_data, validate, view
+from ._tree import (CONTENTS, FONTS, LAYOUTS, PRINT_MODES, RECORD_LINKS, SEARCH_SCOPES, VIEWS,
+                    export_tree, tree_data, validate, view)
 
 
 def _destinations(inputs, outputs):
@@ -84,7 +85,8 @@ def _tree(args):
             return
     options.update(layout=args.layout, view=args.view, width=args.width, font=args.font, selection_only=args.selection_only,
                    content=args.content, media=args.media, appendix=args.appendix, appendix_images=args.appendix_images,
-                   portraits=args.portraits, arms=args.arms, generation_labels=args.generation_labels,
+                   portraits=args.portraits, arms=args.arms, record_links=args.record_links,
+                   generation_labels=args.generation_labels,
                    auto_detail=args.auto_detail, minimap=args.minimap, card_width=args.card_width,
                    horizontal_gap=args.horizontal_gap, vertical_gap=args.vertical_gap,
                    text_size=args.text_size, max_photos=args.max_photos,
@@ -179,6 +181,8 @@ def _display(command):
                        help="Show portrait images on cards. By default only Detailed shows portraits.")
     group.add_argument("--arms", action=argparse.BooleanOptionalAction, default=True,
                        help="Show tagged coats of arms on cards and in the default PDF and SVG exports.")
+    group.add_argument("--record-links", choices=RECORD_LINKS, default="off",
+                       help="Mark linked records on family branches and death events in Detailed view.")
     group.add_argument("--appendix", action="store_true", help="Append biographies to a detailed tree export.")
     group.add_argument("--appendix-images", action=argparse.BooleanOptionalAction, default=True,
                        help="Include linked illustrations in the biography appendix (default).")

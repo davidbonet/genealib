@@ -21,6 +21,14 @@
 .ancestor-box{fill:#edf4e7;stroke-dasharray:5 3}
 .ancestor-link{stroke-dasharray:4 5;stroke-width:2}
 .ancestor-title{font-size:12px;font-weight:600;fill:#315b46}
+.record-link .record-box,.person .record-link .record-box{fill:#f4faf4;stroke:#668672;stroke-width:1.2}
+.record-link .record-icon{fill:none;stroke:#2e6348;stroke-width:1.4;stroke-linejoin:round}
+.record-stem{stroke:#647e6d;stroke-width:2.5}
+svg.monochrome .record-stem{stroke:#555}
+.record-label,.record-year{font:12px Inter,sans-serif;fill:#26513c}
+.record-year{fill:#526659}
+svg.monochrome .record-link .record-box{fill:white;stroke:#555}
+svg.monochrome .record-link .record-icon{stroke:#333}
 svg.monochrome .ancestor-box{fill:white}
 svg:not(.monochrome) .person.kinship-reference > rect{stroke:#a94825;stroke-width:7;fill:#fff2d5}
 .person[data-kinship] > rect{stroke-width:7}
@@ -416,6 +424,8 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
     <label><input type="checkbox" id="show-partners" aria-controls="tree" checked> Show partners</label>
     <label hidden><input type="checkbox" id="show-portraits" aria-controls="tree" checked> Show portraits</label>
     <label hidden><input type="checkbox" id="show-arms" aria-controls="tree" checked> Show coats of arms</label>
+    <label hidden><input type="checkbox" id="show-records" aria-controls="tree"> Show record links</label>
+    <label hidden><input type="checkbox" id="record-thumbnails" aria-controls="tree" checked> Show record thumbnails</label>
     <label hidden title="Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations."><input type="checkbox" id="hide-addresses" aria-controls="tree archive-panel"> Hide addresses</label>
     <label><input type="checkbox" id="kinship-colors" aria-controls="tree" checked> Kinship colors</label>
     <label hidden><input type="checkbox" id="all-card-relationships" aria-controls="tree"> All relationships on cards</label>
