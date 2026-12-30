@@ -563,6 +563,7 @@ const catalanText = {
   'Photos and documents':'Fotos i documents',
   'Full biography':'Biografia completa',
   'Photographs':'Fotografies',
+  'Records and sources':'Registres i fonts',
   'Other documents':'Altres documents',
   'Include images and documents':'Inclou imatges i documents',
   'Show fewer':'Mostra’n menys',

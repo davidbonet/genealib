@@ -534,8 +534,9 @@ test('card summaries preserve separate sources, dated residences and the full fa
     return api.biography(record,events,summary);
   }
   const robin = profile(data.people[0]), family = profile(data.families[0]);
-  assert.deepEqual([...robin.summary.facts],['Occupation – Baker, Clerk','Residence – Old Town',
-    'High Street, 5','Residence – New Town','High Street, 5 (1950)']);
+  assert.deepEqual([...robin.summary.facts],['Occupation – Baker, Clerk',
+    '1950 High Street, 5, New Town','High Street, Old Town']);
+  assert.ok(robin.notes.some(n => n.evidence && n.text.includes('High Street, 5')));
   const entries = robin.notes.filter(note => note.text === 'Occupation Baker, 1925');
   assert.equal(entries.length,1);
   assert.deepEqual([...entries[0].refs],['Guild list','Census']);
@@ -545,6 +546,96 @@ test('card summaries preserve separate sources, dated residences and the full fa
   assert.deepEqual([...api.profileFacts(data.families[0],family)],['Marriage 1920']);
   assert.equal(JSON.stringify(data),original);
 });
+
+test('residence summaries list distinct recorded years for a street even when house numbers change', () => {
+  const api = vm.createContext({ui:text=>text});
+  for (const file of ['gedcom','tree_search','cards']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../scripts/'+file+'.js'),'utf8'),api);
+  }
+  const visits = [['31 DEC 1972',43],['1969',33],['31 DEC 1965',33],['3 MAR 1969',33]];
+  const data = tree(ged(`0 @A@ INDI
+1 NAME Robin
+${visits.map(([date,number]) => `1 RESI
+2 DATE ${date}
+2 PLAC Haven
+2 ADDR Orchard, ${number}`).join('\n')}`));
+  const indexes = new Map(), places = new Map();
+  formatGedcomFacts(data,undefined,'',indexes,places);
+  const summary = api.detailedCardSummary(data.people[0],data.archive.events,indexes,places);
+  assert.deepEqual([...summary.facts],['Orchard, Haven (1965, 1969, 1972)']);
+  assert.deepEqual([...summary.places],['Residence – Haven (1965, 1969, 1972)']);
+  assert.deepEqual([...summary.highlights],[...summary.facts]);
+  assert.equal(summary.details.size,visits.length);
+});
+
+test('condense observations, keep dated offices, named houses, returns and different trades', () => {
+  const api = vm.createContext({ui:text=>text});
+  for (const file of ['gedcom','tree_search','cards']) {
+    vm.runInContext(fs.readFileSync(path.join(__dirname,'../scripts/'+file+'.js'),'utf8'),api);
+  }
+  const data = tree(ged(`0 @A@ INDI
+1 NAME Robin /North Hill/
+1 NAME Robin
+1 NAME Robin /North/
+1 BIRT
+2 DATE 1910
+2 PLAC Haven
+2 ADDR The Mill
+1 EVEN
+2 TYPE Military service
+2 PLAC Overseas
+1 RESI
+2 DATE 1950
+2 PLAC Haven
+2 ADDR Market, 9
+1 RESI
+2 DATE 1932
+2 PLAC Haven
+2 ADDR Orchard, 7
+1 RESI
+2 DATE 1933
+2 PLAC Haven
+2 ADDR Orchard, 15
+1 RESI
+2 DATE 1940
+2 PLAC Riverside
+1 OCCU Weaver
+2 DATE 1932
+1 OCCU Weaver
+2 DATE 1933
+1 OCCU Baker
+1 OCCU Mayor
+2 TYPE Office
+2 DATE FROM 1948 TO 1952
+2 PLAC Haven
+1 NOTE Ran a bakery with a cousin.
+1 NOTE Census of 1932. Transcription: «A»
+1 NOTE Census of 1933. Transcription: «B»
+0 @B@ INDI
+1 NAME Sky
+1 RESI
+2 DATE FROM 2020
+2 PLAC Lakeside`));
+  const indexes = new Map(), places = new Map();
+  formatGedcomFacts(data,undefined,'',indexes,places);
+  const original = JSON.stringify(data);
+  const profile = record => {
+    const events = data.archive.events.filter(e => e.owner === record.id);
+    return api.biography(record,events,api.detailedCardSummary(record,events,indexes,places));
+  };
+  const robin = profile(data.people[0]);
+  assert.deepEqual([...robin.summary.facts],['✳ 1910, Haven, The Mill','Military service – Overseas',
+    'Orchard, Haven (1932, 1933)','1940 Riverside','1950 Market, 9, Haven','Occupation – Weaver, Baker',
+    'Mayor – Haven – 1948–1952']);
+  assert.deepEqual([...robin.summary.places],['✳ 1910, Haven','Haven (1932, 1933)','1940 Riverside','1950 Haven']);
+  assert.deepEqual([...robin.notes].filter(n => !n.evidence).map(n => n.text),['Ran a bakery with a cousin.']);
+  for (const label of ['Robin North','Transcription: «B»','Weaver, 1932','Orchard, 15']) {
+    assert.ok(robin.notes.some(n => n.evidence && n.text.includes(label)));
+  }
+  assert.deepEqual([...profile(data.people[1]).summary.facts],['2020- Lakeside']);
+  assert.equal(JSON.stringify(data),original);
+});
+
 
 test('header slots stay independent of additional photos and downloadable documents', () => {
   const {biography} = vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../scripts/cards.js'),'utf8')+

@@ -1377,6 +1377,12 @@ class SelectionTests(unittest.TestCase):
             setting.value = '';
             await setting.onchange();
             const restoredWidth = width(), biography = await notes();
+            const sources = card().querySelector('details.record-sources');
+            const closedHeight = sources.offsetHeight;
+            const collapsed = !sources.open && closedHeight > 0;
+            sources.open = true;
+            await pause();
+            const readable = sources.offsetHeight > closedHeight && sources.querySelector('p').getClientRects().length > 0;
             const approx = card().querySelector('tspan.approximate').textContent;
             const word = get('word-search');
             word.value = 'riverside';
@@ -1388,15 +1394,18 @@ class SelectionTests(unittest.TestCase):
             const hidden = fields().join(' ') + await notes();
             addresses.checked = false;
             await addresses.onchange();
-            send({rows,autoWidth,narrowWidth,narrowRows,restoredWidth,biography,approx,found,hidden,restored:fields()});
+            send({rows,autoWidth,narrowWidth,narrowRows,restoredWidth,biography,approx,found,collapsed,readable,hidden,restored:fields()});
         """)
         self.assertGreater(result["autoWidth"], result["narrowWidth"])
         self.assertEqual(result["narrowWidth"], 140)
         self.assertGreater(len(result["narrowRows"]), len(result["rows"]))
         self.assertEqual(result["restoredWidth"], result["autoWidth"])
-        self.assertEqual(result["rows"], ["House The Mill", "Occupation – Baker", "Residence – Cedar Vale",
-                                          "Orchard Street, 27 (1920, 1931)", "East Avenue, 34", "† ≈ 1970, Pine Hill"])
+        self.assertEqual(" ".join(result["rows"]),
+                         "House The Mill Occupation – Baker Orchard Street / East Avenue, Cedar Vale "
+                         "(1920, 1931, before 1940) † ≈ 1970, Pine Hill")
         self.assertEqual(result["restored"], result["rows"])
+        self.assertTrue(result["collapsed"])
+        self.assertTrue(result["readable"])
         self.assertEqual(result["approx"], "≈ 1970")
         self.assertTrue(result["found"])
         for text in ("Guild register", "Baker, 1920", "Baker, 1931", "before 1940", "riverside bakery",
@@ -1404,9 +1413,10 @@ class SelectionTests(unittest.TestCase):
             self.assertIn(text, result["biography"])
         self.assertNotIn("Orchard Street", result["hidden"])
         self.assertNotIn("East Avenue", result["hidden"])
+        self.assertIn("Cedar Vale (1920, 1931, before 1940)", result["hidden"])
         for content in ("shown", "tree"):
             diagram = genealib.export_tree(source, self.folder / "diagram.svg", content=content).read_text()
-            self.assertEqual(diagram.count("Orchard Street, 27"), 1)
+            self.assertEqual(diagram.count("Orchard Street"), 1)
             self.assertNotIn("riverside bakery", diagram)
         appendix = genealib.export_tree(source, self.folder / "appendix.svg", appendix=True,
                                         appendix_images=False).read_text()

@@ -81,7 +81,9 @@ Start with `layout="standard"`. Compact placement wraps long labels and packs la
 
 Leave **Reading and spacing → Card width** on **Auto** to give dates and places more room while keeping basic cards compact. Clear a custom width to return to **Auto**.
 
-Detailed cards group occupations and list repeated addresses by place. A street recorded in several years can appear once with the years in parentheses. Open **Details** or **Full biography** for the original dates, alternate names, longer events and sources. Keyword search still finds these details. On a couple's connecting line, select the family label to see the full family record.
+Detailed cards group repeated occupations and addresses. A grouped residence lists each recorded year once, for example **Orchard, Haven (1965, 1969, 1972)**. These years show when records place someone there. A return to a town after living elsewhere appears on a separate line when the dates establish the order. **Dates and places** keeps the years and omits street addresses. Open **Details → Records and sources** for full dates, house numbers and individual entries.
+
+Use a **TYPE** on an **OCCU** entry for a dated office, such as a council appointment. The card keeps its dates separate from ordinary trades. On a long card, **Show more** reveals the remaining passages after the first three. In **Details** or **Full biography**, expand **Records and sources** to see individual entries, name variants, repeated transcriptions and citations. Keyword search includes these passages. On a couple's connecting line, select the family label to see the full family record.
 
 Static exports use the same summaries. To include the full passages beneath the diagram, check **Append biographies** or set `appendix=True`. The GEDCOM and the facts in `tree_data` keep the original entries.
 

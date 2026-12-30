@@ -565,6 +565,7 @@ const spanishText = {
   'Photos and documents':'Fotos y documentos',
   'Full biography':'Biografía completa',
   'Photographs':'Fotografías',
+  'Records and sources':'Registros y fuentes',
   'Other documents':'Otros documentos',
   'Include images and documents':'Incluir imágenes y documentos',
   'Show fewer':'Mostrar menos',

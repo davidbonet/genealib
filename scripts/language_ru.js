@@ -449,6 +449,7 @@ const russianText = {
   'Family details':'Сведения о семье', 'Details':'Подробнее', 'Photos and documents':'Фото и документы',
   'Full biography':'Полная биография',
   'Photographs':'Фотографии',
+  'Records and sources':'Записи и источники',
   'Other documents':'Другие документы',
   'Include images and documents':'Включить изображения и документы',
   'Show fewer':'Показать меньше',

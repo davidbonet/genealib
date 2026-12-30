@@ -367,7 +367,7 @@ function gedcomAddressFilter(tree) {
 
 // Keep the source fields separate from generated text, also across the JSON
 // round trip for a preloaded tree. Only the presentation changes with language.
-function formatGedcomFacts(tree, translate = text => text, language = '', factIndexes = null) {
+function formatGedcomFacts(tree, translate = text => text, language = '', factIndexes = null, placeIndexes = null) {
   for (const person of tree.people) {
     if (person.privateNumber) person.name = person.pickerName = translate('Private') + ' ' + person.privateNumber;
     if (person.nameForms) {
@@ -421,6 +421,7 @@ function formatGedcomFacts(tree, translate = text => text, language = '', factIn
       // The viewer can shorten a row without parsing a translated label or
       // changing the original facts in reports and shared trees.
       if (field === 'facts') factIndexes?.set(event,record.facts.length);
+      if (field === 'places') placeIndexes?.set(event,record.places.length);
       if (event.confirmedPlace && place && date?.includes('≈')) {
         const dates = record.dateOnly ??= {};
         (dates[field] ??= {})[record[field].length] = date;

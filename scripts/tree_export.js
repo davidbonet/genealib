@@ -241,6 +241,7 @@ function vectorizeDisclosures(drawing, layoutDisclosures, images, fontFamily) {
       // in place so the browser doesn't create a default disclosure heading.
       for (const action of details.querySelectorAll('.card-action')) action.hidden = true;
       for (const row of details.querySelectorAll('.illustrated-note.folded')) row.classList.remove('folded');
+      for (const sources of details.querySelectorAll('.record-sources, .record-stories')) sources.open = true;
       details.open = true;
       if (fontFamily) details.style.fontFamily = fontFamily;
       for (const img of details.querySelectorAll('img[src]')) {

@@ -534,6 +534,7 @@ const greekText = {
   'Photos and documents':'Φωτογραφίες και έγγραφα',
   'Full biography':'Πλήρης βιογραφία',
   'Photographs':'Φωτογραφίες',
+  'Records and sources':'Εγγραφές και πηγές',
   'Other documents':'Άλλα έγγραφα',
   'Include images and documents':'Συμπερίληψη εικόνων και εγγράφων',
   'Show fewer':'Εμφάνιση λιγότερων',

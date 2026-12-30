@@ -327,6 +327,8 @@ dialog form{position:sticky;top:0;display:flex;justify-content:flex-end;padding:
 .card-info summary{padding:3px 0;color:#315842;font-weight:600;line-height:18px}
 .card-info .description{font:inherit;margin:5px 2px 9px;max-width:none}
 .card-info .description small{margin-top:2px}
+details.record-sources,details.record-stories{margin:.6em 0}
+.record-sources>summary{color:#315842;font-weight:600}
 .card-info .illustrated-note{gap:8px;margin:8px 2px;grid-template-columns:minmax(0,1fr)}
 .card-info .illustrated-note .description{margin:0}
 .card-info .note-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,92px),1fr));gap:8px;text-align:center}
