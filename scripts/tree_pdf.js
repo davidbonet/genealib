@@ -81,12 +81,18 @@ function styleTreePdf(chart, font) {
     // Capture the same colors and strokes the viewer uses, including
     // kinship highlights and monochrome, before handing off the SVG.
     const properties = ['fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-dasharray', 'text-anchor', 'font-family', 'font-size'];
+    const captured = [];
     for (const element of chart.querySelectorAll('path,line,rect,circle,text,tspan')) {
       const style = getComputedStyle(element);
+      const pairs = [];
       for (const property of properties) {
         const value = style.getPropertyValue(property);
-        if (value) element.setAttribute(property, value);
+        if (value) pairs.push([property, value]);
       }
+      if (pairs.length) captured.push([element, pairs]);
+    }
+    for (const [element, pairs] of captured) {
+      for (const [property, value] of pairs) element.setAttribute(property, value);
     }
     return labels;
   } finally {
@@ -119,6 +125,7 @@ function fitTreePdfCardText(chart) {
   // The PDF uses the embedded fonts' glyph advances, without browser kerning.
   const context = document.createElement('canvas').getContext('2d');
   context.fontKerning = 'none';
+  const updates = [];
   for (const card of chart.querySelectorAll('.person')) {
     const box = card.querySelector('rect');
     const available = card.dataset?.fanWidth ? Number(card.dataset.fanWidth)
@@ -132,9 +139,10 @@ function fitTreePdfCardText(chart) {
       const width = context.measureText(line.textContent).width;
       const scaleMatch = line.parentElement?.getAttribute('transform')?.match(/scale\(([^)\s]+)/);
       const labelScale = scaleMatch ? Number(scaleMatch[1]) : 1;
-      if (width * labelScale > available) line.style.fontSize = (parseFloat(fontSize) * available / (width * labelScale)) + 'px';
+      if (width * labelScale > available) updates.push([line, (parseFloat(fontSize) * available / (width * labelScale)) + 'px']);
     }
   }
+  for (const [line, size] of updates) line.style.fontSize = size;
 }
 
 // jsPDF converts Unicode metadata with one fromCharCode.apply call, which

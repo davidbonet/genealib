@@ -9,7 +9,7 @@ import subprocess
 from tempfile import TemporaryDirectory
 
 from ._runtime import _engine, _inputs, _paths, _selection
-from ._viewer import check_output, _source_options, read_tree, standalone_page, write_page
+from ._viewer import check_output, _source_options, read_tree, standalone_page, standalone_page_json, write_page
 
 LAYOUTS = ("standard", "generations", "pedigree", "fan", "wildwood")
 VIEWS = ("basic", "dates-places", "detailed")
@@ -37,8 +37,8 @@ def validate(source, *, encoding=None):
         OSError: An input file cannot be read.
         RuntimeError: Node.js is unavailable. Validation needs Node.js 18+.
     """
-    tree = read_tree(_paths(source), strict=True, encoding=encoding)
-    return {"people": len(tree["people"]), "families": len(tree["families"])}
+    tree = read_tree(_paths(source), strict=True, encoding=encoding, counts_only=True)
+    return {"people": tree["people"], "families": tree["families"]}
 
 
 def _search_options(search, search_scope):
@@ -233,6 +233,27 @@ def _prepare_tree(paths, options, media, destination=None, encoding=None):
     return tree, source_info
 
 
+def _prepare_tree_json(paths, options, preset_updates, include_source, encoding=None):
+    """Build preload JSON directly in V8 when Python does not need to inspect records."""
+    with _engine() as engine:
+        inputs = _inputs(paths, encoding, engine)
+        source_info = _source_options(paths, inputs, options["matches"],
+                                      private=not (options.get("filtered") or options.get("anonymize")),
+                                      media=False, encoding=encoding)
+        return engine.call(
+            r"""((inputs, options, updates, sourceInfo, includeSource) => {
+              const data = batchTree(inputs, options, false);
+              const tree = data.tree;
+              const preset = tree.preset = data.preset;
+              if (tree.privateEdition && sourceInfo.demo) preset.demo = true;
+              Object.assign(preset, updates);
+              if (includeSource) tree.source = sourceInfo;
+              return JSON.stringify(tree).replace(/</g, '\\u003c');
+            })""",
+            inputs, options, preset_updates, source_info, include_source,
+        )
+
+
 def export_tree(source, output, *, encoding=None, focus=None, compare=None, through=None, scope=None,
                 compare_descendants=None, compare_ancestors=False,
                 partners=None, recent=False, exclude_in_laws=False, filtered=False, anonymize=False, matches=(),
@@ -352,18 +373,30 @@ def export_tree(source, output, *, encoding=None, focus=None, compare=None, thro
                          exclude_in_laws=exclude_in_laws)
     options.update(_navigation(collapse, highlight), selection_only=selection_only)
     search_options = _search_options("" if selection_only else search, search_scope)
+    preset_updates = dict(layout=layout, view=view, width=width, font=FONTS[font], compact=compact,
+                          rounded=rounded, diagonal=diagonal, junction_dots=junction_dots, align_tips=align_tips,
+                          oldest_at_bottom=oldest_at_bottom, mirror=mirror, white_background=white_background,
+                          kinship_colors=kinship_colors, all_relationships=all_relationships, content=content,
+                          portraits=portraits, arms=arms, record_links=record_links,
+                          generation_labels=generation_labels, auto_detail=auto_detail, minimap=minimap,
+                          card_width=card_width, horizontal_gap=horizontal_gap, vertical_gap=vertical_gap,
+                          text_size=text_size, max_photos=max_photos,
+                          appendix=appendix, appendix_images=appendix_images, print_mode=print_mode,
+                          paper=paper, years=years, **search_options)
+    if not media and not selection_only:
+        if fmt != "HTML":
+            preset_updates["render"] = fmt
+        page = standalone_page_json(_prepare_tree_json(paths, options, preset_updates, fmt == "HTML", encoding=encoding))
+        if fmt == "HTML":
+            write_page(output, page)
+        else:
+            content = _render_page(page, fmt)
+            output.parent.mkdir(parents=True, exist_ok=True)
+            output.write_bytes(content)
+        return output
     tree, source_info = _prepare_tree(paths, options, media, destination=output, encoding=encoding)
     preset = tree["preset"]
-    preset.update(layout=layout, view=view, width=width, font=FONTS[font], compact=compact,
-                  rounded=rounded, diagonal=diagonal, junction_dots=junction_dots, align_tips=align_tips,
-                  oldest_at_bottom=oldest_at_bottom, mirror=mirror, white_background=white_background,
-                  kinship_colors=kinship_colors, all_relationships=all_relationships, content=content,
-                  portraits=portraits, arms=arms, record_links=record_links,
-                  generation_labels=generation_labels, auto_detail=auto_detail, minimap=minimap,
-                  card_width=card_width, horizontal_gap=horizontal_gap, vertical_gap=vertical_gap,
-                  text_size=text_size, max_photos=max_photos,
-                  appendix=appendix, appendix_images=appendix_images, print_mode=print_mode,
-                  paper=paper, years=years, **search_options)
+    preset.update(preset_updates)
     if fmt == "HTML":
         if not selection_only:
             tree["source"] = source_info

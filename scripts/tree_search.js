@@ -4,9 +4,15 @@ function namedPeopleFirst(items, name, compare = () => 0) {
     Number(name(a) === '?') - Number(name(b) === '?') || compare(a,b));
 }
 
+const pickerCollators = new Map();
 function pickerPeople(people) {
+  let collator = pickerCollators.get(viewerLanguage);
+  if (!collator) {
+    collator = new Intl.Collator(viewerLanguage, {sensitivity:'base'});
+    pickerCollators.set(viewerLanguage, collator);
+  }
   return namedPeopleFirst(people, person => person.name,
-    (a,b) => a.pickerName.localeCompare(b.pickerName,viewerLanguage,{sensitivity:'base'}));
+    (a,b) => collator.compare(a.pickerName, b.pickerName));
 }
 
 function searchWords(text) {
@@ -48,6 +54,7 @@ function personPickerMatches(index, terms, included) {
 // Search the text already published in this edition. The original cards keep
 // their full facts and gallery links even when the active drawing is compact.
 function foldTreeText(text) {
+  if (!/[^\x00-\x7f]/.test(text)) return text.toLowerCase();
   // Greek sigma changes shape at the end of a word. Match partial names
   // and aliases across all languages, preserving offsets for highlights.
   return text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/ς/g, 'σ').replace(/[‘’]/g, "'");
@@ -130,13 +137,14 @@ function treeSearchFacts(card) {
   return facts.map(treeSearchField);
 }
 
-function lazyNoteField(note, prepareNode) {
+function lazyNoteField(note, prepareNode, fold = foldTreeText) {
   const refs = note.refs.length ? note.refs.join(' – ') : '';
   const text = note.text + refs;
   return {
-    text, folded: foldTreeText(text),
+    text, folded: fold(text),
     source() {
       const p = htmlElement('p', note.text, 'description');
+      if (note.eventFact) p.classList.add('event-fact');
       if (refs) p.append(htmlElement('small', refs));
       prepareNode?.(p);
       return p;
@@ -144,10 +152,10 @@ function lazyNoteField(note, prepareNode) {
   };
 }
 
-function lazyCaptionField(item, inline, prepareNode) {
+function lazyCaptionField(item, inline, prepareNode, fold = foldTreeText) {
   const text = photoCaptionText(item, inline);
   return {
-    text, folded: foldTreeText(text),
+    text, folded: fold(text),
     source() {
       const caption = document.createElement('div');
       caption.className = 'word-caption';
@@ -159,9 +167,9 @@ function lazyCaptionField(item, inline, prepareNode) {
   };
 }
 
-function lazyParagraphField(text, prepareNode) {
+function lazyParagraphField(text, prepareNode, fold = foldTreeText) {
   return {
-    text, folded: foldTreeText(text),
+    text, folded: fold(text),
     source() {
       const p = htmlElement('p', text);
       prepareNode?.(p);
@@ -171,6 +179,23 @@ function lazyParagraphField(text, prepareNode) {
 }
 
 function treeSearchIndex(options, originalCards, archive, model = null, prepareNode = null) {
+  const foldCache = new Map(), stringFields = new Map();
+  function fold(text) {
+    let value = foldCache.get(text);
+    if (value === undefined) {
+      value = foldTreeText(text);
+      foldCache.set(text, value);
+    }
+    return value;
+  }
+  function textField(text) {
+    let field = stringFields.get(text);
+    if (!field) {
+      field = {source: text, text, folded: fold(text)};
+      stringFields.set(text, field);
+    }
+    return field;
+  }
   const byPerson = new Map(), aliases = new Map();
   for (const event of archive?.events || []) {
     if (event.alias && event.nameForms) {
@@ -178,7 +203,7 @@ function treeSearchIndex(options, originalCards, archive, model = null, prepareN
       aliases.get(event.owner).push(...event.nameForms);
     }
     if (!event.refs.length) continue;
-    const citation = {facts: event.lines.map(treeSearchField), refs: event.refs.map(treeSearchField)};
+    const citation = {facts: event.lines.map(textField), refs: event.refs.map(textField)};
     for (const id of event.ids) {
       if (!byPerson.has(id)) byPerson.set(id, []);
       byPerson.get(id).push(citation);
@@ -190,11 +215,13 @@ function treeSearchIndex(options, originalCards, archive, model = null, prepareN
     for (const family of model.families) {
       if (!family.partners.length) continue;
       const profile = model.biographies.get(family.id);
-      const fields = family.facts.map(fact => lazyParagraphField(fact, prepareNode));
-      for (const item of profile?.portraits || []) fields.push(lazyCaptionField(item, false, prepareNode));
+      const factLines = typeof profileFacts === 'function' ? profileFacts(family, profile) : family.facts;
+      const highlights = profile?.summary?.highlights || [];
+      const fields = [...factLines, ...highlights].map(fact => lazyParagraphField(fact, prepareNode, fold));
+      for (const item of profile?.portraits || []) fields.push(lazyCaptionField(item, false, prepareNode, fold));
       for (const note of profile?.notes || []) {
-        fields.push(lazyNoteField(note, prepareNode));
-        for (const item of note.media) fields.push(lazyCaptionField(item, true, prepareNode));
+        fields.push(lazyNoteField(note, prepareNode, fold));
+        for (const item of note.media) fields.push(lazyCaptionField(item, true, prepareNode, fold));
       }
       if (!fields.length) continue;
       const partners = namedPeopleFirst(family.partners, id => names.get(id));
@@ -217,36 +244,64 @@ function treeSearchIndex(options, originalCards, archive, model = null, prepareN
     }
   }
   return options.map(option => {
-    const id = option.value, card = originalCards.get(id);
-    const name = treeSearchField(option.dataset.name);
-    const facts = treeSearchFacts(card);
-    let notes, captions;
-    if (model?.biographies) {
-      const profile = card.querySelector('.gallery-link') ? model.biographies.get(id) : null;
-      notes = (profile?.notes || []).map(note => lazyNoteField(note, prepareNode));
+    const id = option.value, card = originalCards?.get(id);
+    const person = model?.peopleById?.get(id) || model?.people?.find(p => p.id === id);
+    const name = textField(option.dataset.name);
+    let facts, notes, captions;
+    if (model?.biographies && person && !card) {
+      const profile = model.biographies.get(id);
+      const baseFacts = profile?.summary?.facts || person.facts || [];
+      const ancestorFacts = person.ancestorGroups
+        ? (model.incoming?.has(id)
+          ? person.ancestorGroups.map(text => ui('Ancestors') + ' – ' + text.replaceAll('\n', ' '))
+          : person.ancestorGroups.flatMap(text => text.split('\n')))
+        : [];
+      facts = [...baseFacts, ...ancestorFacts].map(textField);
+      notes = (profile?.notes || []).map(note => lazyNoteField(note, prepareNode, fold));
       captions = [];
-      for (const item of profile?.portraits || []) captions.push(lazyCaptionField(item, false, prepareNode));
+      for (const item of profile?.portraits || []) captions.push(lazyCaptionField(item, false, prepareNode, fold));
       for (const note of profile?.notes || []) {
-        for (const item of note.media) captions.push(lazyCaptionField(item, true, prepareNode));
+        for (const item of note.media) captions.push(lazyCaptionField(item, true, prepareNode, fold));
+      }
+      if (typeof cardImages === 'function' && person.media?.length &&
+          (!profile || person.media.some(m => m.profileOnly || m.role === 'arms'))) {
+        for (const photo of cardImages(person, true, true)) {
+          const title = photo.title || (photo.role === 'arms' ? ui('Coat of arms') : person.name || ui('Photograph'));
+          if (!captions.some(caption => caption.text.includes(title))) {
+            captions.push(textField(title));
+          }
+        }
       }
     } else {
-      const gallery = card.querySelector('.gallery-link')?.getAttribute('href');
-      const profile = gallery && document.getElementById(gallery.slice(1));
-      notes = Array.from(profile?.querySelectorAll('p.description') || [], treeSearchField);
-      captions = Array.from(profile?.querySelectorAll('figcaption') || [], treeSearchField);
-    }
-    for (const title of card.querySelectorAll('image title')) {
-      if (!captions.some(caption => caption.text.includes(title.textContent))) {
-        captions.push(treeSearchField(title.textContent));
+      facts = treeSearchFacts(card);
+      if (model?.biographies) {
+        const profile = card.querySelector('.gallery-link') ? model.biographies.get(id) : null;
+        notes = (profile?.notes || []).map(note => lazyNoteField(note, prepareNode, fold));
+        captions = [];
+        for (const item of profile?.portraits || []) captions.push(lazyCaptionField(item, false, prepareNode, fold));
+        for (const note of profile?.notes || []) {
+          for (const item of note.media) captions.push(lazyCaptionField(item, true, prepareNode, fold));
+        }
+      } else {
+        const gallery = card.querySelector('.gallery-link')?.getAttribute('href');
+        const profile = gallery && document.getElementById(gallery.slice(1));
+        notes = Array.from(profile?.querySelectorAll('p.description') || [], treeSearchField);
+        captions = Array.from(profile?.querySelectorAll('figcaption') || [], treeSearchField);
+      }
+      for (const title of card.querySelectorAll('image title')) {
+        if (!captions.some(caption => caption.text.includes(title.textContent))) {
+          captions.push(textField(title.textContent));
+        }
       }
     }
     const groups = families.get(id) || [];
     const citations = byPerson.get(id) || [];
     const otherNames = [...(option.nameForms || []),...(aliases.get(id) || [])]
-      .filter(form => form.name !== name.text).map(form => treeSearchField(form.name));
+      .filter(form => form.name !== name.text).map(form => textField(form.name));
     const fields = [name, ...otherNames, ...facts, ...notes, ...captions, ...groups.flatMap(group => group.fields),
       ...citations.flatMap(c => [...c.facts, ...c.refs])];
-    return {id, name, facts, notes, captions, groups, fields, citations, dates: archive?.years[id]};
+    const folded = fields.map(field => field.folded).join('\0');
+    return {id, name, facts, notes, captions, groups, fields, folded, citations, dates: archive?.years[id]};
   });
 }
 
@@ -333,7 +388,7 @@ function treeSearchResult(person, query, onSelect, inView, relationship) {
 }
 
 function treeSearchMatches(person, query, termsFor, checkTerms = typeof canMatchKinshipQuery !== 'function' || canMatchKinshipQuery(query)) {
-  return person.fields.some(field => field.folded.includes(query))
+  return (person.folded !== undefined ? person.folded.includes(query) : person.fields.some(field => field.folded.includes(query)))
     || (checkTerms && termsFor(person.id).some(term => foldTreeText(term).includes(query)));
 }
 
@@ -348,7 +403,7 @@ function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, 
   const heading = document.getElementById('word-heading');
   const list = document.getElementById('word-list');
   const more = document.getElementById('word-more');
-  let index, cards, query, results, shown;
+  let index, cards, query, results, shown, matchedCards = [], initialized = false;
 
   function select(id) {
     if (cards.has(id)) {
@@ -389,8 +444,13 @@ function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, 
     const hasOutside = matching.size < found.length;
     results = namedPeopleFirst(found, person => person.name.text,
       (a,b) => Number(matching.has(b.id)) - Number(matching.has(a.id)));
-    for (const [id, copies] of cards) {
-      for (const card of copies) card.toggleAttribute('data-word-match', matching.has(id));
+    for (const card of matchedCards) card.removeAttribute('data-word-match');
+    matchedCards = [];
+    for (const id of matching) {
+      for (const card of cards.get(id) || []) {
+        card.setAttribute('data-word-match', '');
+        matchedCards.push(card);
+      }
     }
     status.parentElement.hidden = !query && examples.hidden;
     status.hidden = !query;
@@ -446,13 +506,17 @@ function wireTreeSearch(options, originalCards, viewport, focusPerson, showAll, 
     },
     refresh(drawing) {
       cards = new Map();
+      matchedCards = [];
       for (const card of drawing.querySelectorAll('.person')) {
         const id = card.dataset.person || card.id;
         if (!cards.has(id)) cards.set(id, []);
         cards.get(id).push(card);
       }
       visibleOnly.parentElement.hidden = cards.size >= options.length;
-      update();
+      if (!initialized || query || input.value.trim()) {
+        initialized = true;
+        update();
+      }
     }
   };
 }

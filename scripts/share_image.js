@@ -85,6 +85,13 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
   addPicker('third','extra','Person 3');
   addPicker('me','reference','Me');
 
+  let archiveOptionsTemplate = null;
+  function mediaKey(item) {
+    if (!item) return '';
+    const base = item.mediaKey || item.url;
+    if (!base) return '';
+    return item.crop ? base + '|' + item.crop.join(',') : (item.preview || base);
+  }
   function indexMedia() {
     media.clear();
     portraits.clear();
@@ -92,12 +99,12 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
     const seen = new Map();
     for (const record of [...model.people,...model.families,...model.collections || []]) {
       const items = [...record.media || [],...(record.notes || []).flatMap(n => n.media || [])]
-        .filter(item => item.url && !item.pdf && !item.downloadOnly && (!item.crop || item.preview));
+        .filter(item => (item.mediaKey || item.url) && !item.pdf && !item.downloadOnly);
       for (const item of items) {
-        const url = thumbnail(item);
+        const key = mediaKey(item);
         // A scan can occur both in a gallery and on a citation. Keep one
         // choice and prefer the version identified as a document.
-        if (!seen.has(url) || item.role === 'document') seen.set(url,item);
+        if (!seen.has(key) || item.role === 'document') seen.set(key,item);
       }
       for (const id of record.partners || [record.id]) {
         if (!media.has(id)) media.set(id,[]);
@@ -109,14 +116,25 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
     }
     archiveImages.push(...seen.values());
     archiveImages.sort((a,b) => Number(b.role === 'document')-Number(a.role === 'document'));
+    archiveOptionsTemplate = document.createDocumentFragment();
+    archiveOptionsTemplate.append(new Option(ui('No image'),''));
+    archiveImages.forEach((item,i) => archiveOptionsTemplate.append(new Option(item.title || item.filename || '#'+(i+1),String(i))));
     get('photos').parentElement.hidden = !archiveImages.length;
   }
+  let pendingGraphicCrops = [], cropTask = null, cropSeq = 0;
   function thumbnail(item) {
+    if (item?.crop && !item.preview && !item.cropFailed && (item.mediaKey || item.url) && !item.pdf && !item.downloadOnly) {
+      pendingGraphicCrops.push(item);
+    }
     return item && (item.preview || item.url);
   }
   function photoOptions(select,items,value) {
-    select.replaceChildren(new Option(ui('No image'),''));
-    items.forEach((item,i) => select.add(new Option(item.title || item.filename || '#'+(i+1),String(i))));
+    if (items === archiveImages && archiveOptionsTemplate) {
+      select.replaceChildren(archiveOptionsTemplate.cloneNode(true));
+    } else {
+      select.replaceChildren(new Option(ui('No image'),''));
+      items.forEach((item,i) => select.add(new Option(item.title || item.filename || '#'+(i+1),String(i))));
+    }
     select.value = value ?? '';
   }
   function cardData(id) {
@@ -167,11 +185,11 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
         const used = new Set();
         for (const [i,items] of docs.entries()) {
           const other = docs[1-i];
-          const doc = items.find(item => !used.has(thumbnail(item)) &&
-            !other?.some(peer => thumbnail(peer) === thumbnail(item)))
-            || items.find(item => !used.has(thumbnail(item)));
+          const doc = items.find(item => !used.has(mediaKey(item)) &&
+            !other?.some(peer => mediaKey(peer) === mediaKey(item)))
+            || items.find(item => !used.has(mediaKey(item)));
           if (!doc) continue;
-          used.add(thumbnail(doc));
+          used.add(mediaKey(doc));
           rows.push({heading:cardData(ids[i]).name, name:doc.title, images:[doc]});
         }
       }
@@ -202,7 +220,8 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
       const inputs = {};
       if (images.length) for (const j of [0,1]) {
         const select = document.createElement('select');
-        const index = images.findIndex(item => thumbnail(item) === thumbnail(row.images[j]));
+        const targetKey = mediaKey(row.images[j]);
+        const index = targetKey ? images.findIndex(item => mediaKey(item) === targetKey) : -1;
         photoOptions(select,images,index < 0 ? '' : index);
         select.onchange = () => {
           const previous = row.images[j];
@@ -359,6 +378,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
     if (!panel.open) return;
     preview.replaceChildren();
     status.textContent = '';
+    pendingGraphicCrops = [];
     try {
       const spec = build();
       if (typeof spec === 'string') status.textContent = spec;
@@ -369,6 +389,19 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
         : uiMessage('Could not create {0}. Try again.',ui('Family tree'));
     }
     buttons();
+    if (pendingGraphicCrops.length && typeof ensurePhotoCrops === 'function') {
+      const seq = ++cropSeq;
+      const batch = pendingGraphicCrops;
+      pendingGraphicCrops = [];
+      const task = ensurePhotoCrops(batch).then(updated => {
+        if (cropTask === task) cropTask = null;
+        if (seq === cropSeq && updated && panel.open) render();
+      });
+      cropTask = task;
+    } else {
+      cropSeq++;
+      cropTask = null;
+    }
   }
   for (const key of fields.concat('width')) get(key).oninput = render;
   for (const key of ['route','mask','photos','third-on','include']) get(key).onchange = render;
@@ -436,8 +469,10 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
     }
     for (const key of fields) data[key] = get(key).value;
     if (evidence) {
-      data.records = records.map(row => ({...row,images:Array.from(row.images,item =>
-        item ? 1+archiveImages.findIndex(i => thumbnail(i) === thumbnail(item)) : 0)}));
+      data.records = records.map(row => ({...row,images:Array.from(row.images,item => {
+        const key = mediaKey(item);
+        return key ? 1+archiveImages.findIndex(i => mediaKey(i) === key) : 0;
+      })}));
     } else {
       data.cards = [];
       for (const {value:person} of card.options) {
@@ -506,6 +541,9 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
       feedback.textContent = uiMessage('Could not create {0}. Try again.','JSON');
     }
   };
+  async function prepareGraphicCrops() {
+    while (cropTask) await cropTask;
+  }
   for (const format of formats) {
     get(format).onclick = async () => {
       if (saving || !preview.firstElementChild) return;
@@ -514,6 +552,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
       status.textContent = '';
       const filename = 'genealib-'+layout.value+'.'+format;
       try {
+        await prepareGraphicCrops();
         const file = await exportShareImage(preview.firstElementChild,format,model.portraitCredits);
         downloadTree(file,filename);
       } catch (error) {
@@ -530,6 +569,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
     indexMedia();
     panel.showModal();
     await applyGraphic(settings,settings.format !== undefined);
+    await prepareGraphicCrops();
     if (!preview.firstElementChild) throw new Error(status.textContent);
     if (!settings.format && settings.include && get('include').parentElement.hidden)
       throw new Error('Choose a parent at the end of one of the paths to include yourself.');

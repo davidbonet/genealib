@@ -9,7 +9,7 @@ function treeRecordIndex(tree) {
   }
   function collect(record, familyIndex) {
     for (const item of record.media) {
-      if (!item.id || !item.url || item.pdf || item.downloadOnly || item.crop ||
+      if (!item.id || !(item.mediaKey || item.url) || item.pdf || item.downloadOnly || item.crop ||
           item.profileOnly || item.role === 'arms') continue;
       const event = item.branchLabel ? undefined : events.get(record.id)?.[item.eventIndex];
       let slot;
@@ -65,14 +65,15 @@ function visibleTreeRecords(candidates, graph, diagram, mode) {
         } else if (visible.some(p => !kinship.birthParents.get(id)?.includes(p))) continue;
       }
     }
-    if (preferRecord(candidate,byFile.get(item.url))) byFile.set(item.url,candidate);
+    const fileKey = item.mediaKey || item.url;
+    if (preferRecord(candidate,byFile.get(fileKey))) byFile.set(fileKey,candidate);
   }
   const result = {child:new Map(),family:new Map(),death:new Map(),placed:new Set(),mode};
   // A scan first encountered on a child may have been reassigned to the
   // couple. Use the winning owner's document order for the gallery cover.
   for (const candidate of candidates.values()) {
     const {slot,record,item,event} = candidate;
-    if (byFile.get(item.url) !== candidate) continue;
+    if (byFile.get(item.mediaKey || item.url) !== candidate) continue;
     const key = slot === 'family' ? record.partners.slice().sort().join(',') : record.id;
     const groups = result[slot];
     if (!groups.has(key)) groups.set(key,[]);

@@ -112,7 +112,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (card) showPersonDetails(id,card);
   }
   function showPersonDetails(id,trigger) {
-    const person = model.people.find(p => p.id === id);
+    const person = peopleById.get(id);
     if (!person) return;
     familyViewer.querySelector('h2').textContent = person.name;
     familyBody.replaceChildren();
@@ -391,6 +391,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const hasFamilyParents = fullGraph.familyParents.size > 0;
   let diagramView = familyView, lineageView, documentedView;
   const peopleOptions = new Map(options.map(option => [option.value, option]));
+  const peopleById = model.peopleById || new Map(model.people.map(person => [person.id, person]));
   const personName = id => peopleOptions.get(id)?.dataset.name;
   const searchGroup = document.querySelector('.person-search');
   const search = searchGroup.querySelector('input');
@@ -475,10 +476,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const imageTypes = new Set();
   for (const record of [...model.people,...model.families]) {
     for (const item of record.media) {
-      if (item.url && !item.pdf && !item.downloadOnly && item.role !== 'document') {
+      if ((item.mediaKey || item.url) && !item.pdf && !item.downloadOnly && item.role !== 'document') {
         imageTypes.add(item.role === 'arms' ? 'arms' : 'portraits');
       }
     }
+    if (imageTypes.size === 2) break;
   }
   // Follow the view's default until the reader chooses a portrait setting.
   let portraitPreference = null;
@@ -542,7 +544,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     exportAppendix.parentElement.hidden = !available;
     if (!available) exportAppendix.checked = false;
     appendixImages.parentElement.hidden = !exportAppendix.checked ||
-      !currentBiographies().some(profile => profile.notes.some(note => note.media.some(item => item.url)));
+      !currentBiographies().some(profile => profile.notes.some(note => note.media.some(item => item.mediaKey || item.url)));
   }
   exportAppendix.onchange = exportContent.onchange = updateExportAppendix;
   const fitButton = document.querySelector('#fit');
@@ -696,14 +698,55 @@ async function mountViewer(model, edition, source, template, guided = false) {
     resize(zoom);
     viewport.scrollTop = centerY - viewport.clientHeight / 2;
   };
+  function parseTranslate(element) {
+    const raw = element?.getAttribute?.('transform');
+    if (!raw) return null;
+    const match = /translate\(\s*([+-]?\d*\.?\d+(?:e[+-]?\d+)?)(?:[\s,]+([+-]?\d*\.?\d+(?:e[+-]?\d+)?))?\s*\)/i.exec(raw);
+    return match ? [Number(match[1]), Number(match[2] || 0)] : null;
+  }
+  function cardUserPosition(card, panelOffsets) {
+    if (card.dataset?.cx !== undefined && card.dataset?.cy !== undefined) {
+      return [Number(card.dataset.cx), Number(card.dataset.cy)];
+    }
+    const local = parseTranslate(card);
+    if (!local) return null;
+    let px = 0, py = 0;
+    let ancestor = card.parentElement;
+    while (ancestor && ancestor !== svg) {
+      let off = panelOffsets.get(ancestor);
+      if (off === undefined) {
+        off = parseTranslate(ancestor) || null;
+        panelOffsets.set(ancestor, off);
+      }
+      if (off) { px += off[0]; py += off[1]; }
+      ancestor = ancestor.parentElement;
+    }
+    return [px + local[0], py + local[1]];
+  }
   function nearestCard(box) {
     const centerX = box.left + box.width / 2, centerY = box.top + box.height / 2;
     const {clientWidth, clientHeight} = viewport;
+    const svgBox = svg.getBoundingClientRect();
+    const vb = svg.viewBox?.baseVal;
+    const useUserSpace = Boolean(vb?.width && vb?.height && svgBox.width && svgBox.height);
+    const scaleX = useUserSpace ? svgBox.width / vb.width : 1;
+    const scaleY = useUserSpace ? svgBox.height / vb.height : 1;
+    const targetX = useUserSpace ? vb.x + (centerX - svgBox.left) / scaleX : centerX;
+    const targetY = useUserSpace ? vb.y + (centerY - svgBox.top) / scaleY : centerY;
+    const normX = useUserSpace ? clientWidth / scaleX : clientWidth;
+    const normY = useUserSpace ? clientHeight / scaleY : clientHeight;
+    const panelOffsets = new Map();
     let closest, best = Infinity;
     for (const card of svg.querySelectorAll('.person[id]')) {
-      const bounds = card.getBoundingClientRect();
-      const distance = Math.hypot((bounds.left + bounds.width / 2 - centerX) / clientWidth,
-        (bounds.top + bounds.height / 2 - centerY) / clientHeight);
+      let distance;
+      const pos = useUserSpace ? cardUserPosition(card, panelOffsets) : null;
+      if (pos) {
+        distance = Math.hypot((pos[0] - targetX) / normX, (pos[1] - targetY) / normY);
+      } else {
+        const bounds = card.getBoundingClientRect();
+        distance = Math.hypot((bounds.left + bounds.width / 2 - centerX) / clientWidth,
+          (bounds.top + bounds.height / 2 - centerY) / clientHeight);
+      }
       if (distance < best) {
         closest = card;
         best = distance;
@@ -975,7 +1018,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     fanLegend.hidden = true;
     fanLimitNote.hidden = true;
     const shown = highlightKinship(svg, kinshipColors.checked ? highlights : noHighlights);
-    if (svg.querySelector('.link.challenged')) shown.add('challenged');
+    if (diagramView.challenged.size && svg.querySelector('.link.challenged')) shown.add('challenged');
     kinshipLegend.hidden = !shown.size;
     for (const kind of ['ancestor', 'descendant', 'blood', 'challenged']) {
       kinshipLegend.querySelector('.kinship-' + kind).hidden = !shown.has(kind);
@@ -1091,7 +1134,6 @@ async function mountViewer(model, edition, source, template, guided = false) {
     viewport.scrollBy(x-frame.left-viewport.clientWidth/2,
                       box.top+Math.min(box.height,viewport.clientHeight-24)/2-frame.top-viewport.clientHeight/2);
   }
-  let originalCards = model.cards('detailed');
   const partnerRoots = partnerBranchRoots(fullGraph, familyView.families);
   function branchRoot(option, mode, useRecent) {
     if (!option || strictFilter.checked || !showPartners.checked || !['branch', 'direct', 'direct-expanded'].includes(mode)) return option;
@@ -1105,7 +1147,109 @@ async function mountViewer(model, edition, source, template, guided = false) {
       withoutDeath: useRecent ? withoutDeathSet : null
     });
   }
-  const cardCache = new Map([['detailed', originalCards]]);
+  const cardCache = new Map();
+  function collectCardCrops(view, images, peopleFilter, activeGraph = null) {
+    if (view === 'pedigree' || view === 'fan' || (!images.portraits && !images.arms)) return [];
+    const items = [];
+    const maxPhotos = images.maxPhotos ?? sizeSettings().max_photos;
+    if (peopleFilter) {
+      for (const id of peopleFilter) {
+        const person = peopleById.get(id);
+        if (!person) continue;
+        for (const item of cardImages(person, images.portraits, images.arms, maxPhotos)) {
+          if (item.crop && !item.preview) items.push(item);
+        }
+      }
+    } else {
+      for (const person of model.people) {
+        for (const item of cardImages(person, images.portraits, images.arms, maxPhotos)) {
+          if (item.crop && !item.preview) items.push(item);
+        }
+      }
+    }
+    const unions = activeGraph?.unions;
+    for (const [index, family] of model.families.entries()) {
+      if (family.partners.length !== 2 || (unions && !unions.has(index))) continue;
+      if (peopleFilter && !family.partners.every(id => peopleFilter.has(id))) continue;
+      for (const item of cardImages(family, images.portraits, images.arms, maxPhotos)) {
+        if (item.crop && !item.preview) items.push(item);
+      }
+    }
+    return items;
+  }
+  let cropGeneration = 0;
+  function setPendingCropNode(node, url) {
+    if (url) {
+      if (node.tagName === 'IMG') node.src = url;
+      else node.setAttribute('href', url);
+    }
+    node.removeAttribute('data-crop-pending');
+  }
+  function hydratePendingCrops(drawing, synchronous = false) {
+    if (typeof ensurePhotoCrops !== 'function' || !model.photos?.size) return null;
+    const nodes = Array.from(drawing.querySelectorAll('image[data-crop-pending], img[data-crop-pending]'));
+    if (!nodes.length) return null;
+    const byPhoto = new Map();
+    const visibleItems = [], deferredItems = [], readyWrites = [];
+    const live = !synchronous && drawing === svg;
+    const frame = live ? viewport.getBoundingClientRect() : null;
+    const svgBox = live ? svg.getBoundingClientRect() : null;
+    const vb = live ? svg.viewBox?.baseVal : null;
+    const useUserSpace = Boolean(live && vb?.width && vb?.height && svgBox.width && svgBox.height);
+    const scaleX = useUserSpace ? svgBox.width / vb.width : 1;
+    const scaleY = useUserSpace ? svgBox.height / vb.height : 1;
+    const minUX = useUserSpace ? vb.x + (frame.left - 200 - svgBox.left) / scaleX : 0;
+    const maxUX = useUserSpace ? vb.x + (frame.right + 200 - svgBox.left) / scaleX : 0;
+    const minUY = useUserSpace ? vb.y + (frame.top - 200 - svgBox.top) / scaleY : 0;
+    const maxUY = useUserSpace ? vb.y + (frame.bottom + 200 - svgBox.top) / scaleY : 0;
+    const panelOffsets = new Map();
+    for (const node of nodes) {
+      const id = node.getAttribute('data-crop-pending');
+      const item = model.photos.get(id);
+      if (!item) { readyWrites.push([node, null]); continue; }
+      if (item.preview || item.cropFailed) {
+        readyWrites.push([node, item.preview || item.url]);
+        continue;
+      }
+      if (!byPhoto.has(item)) {
+        byPhoto.set(item, []);
+        if (frame) {
+          let inView = false;
+          const card = useUserSpace ? node.closest('.person') : null;
+          const pos = card ? cardUserPosition(card, panelOffsets) : null;
+          if (pos) {
+            inView = pos[0] >= minUX && pos[0] <= maxUX && pos[1] >= minUY && pos[1] <= maxUY;
+          } else {
+            const box = node.getBoundingClientRect();
+            inView = box.bottom >= frame.top - 200 && box.top <= frame.bottom + 200 &&
+              box.right >= frame.left - 200 && box.left <= frame.right + 200;
+          }
+          (inView ? visibleItems : deferredItems).push(item);
+        } else {
+          visibleItems.push(item);
+        }
+      }
+      byPhoto.get(item).push(node);
+    }
+    for (const [node, url] of readyWrites) setPendingCropNode(node, url);
+    const ordered = visibleItems.concat(deferredItems);
+    if (!ordered.length) return null;
+    const gen = ++cropGeneration;
+    return ensurePhotoCrops(ordered, item => {
+      const url = item.preview || item.url;
+      for (const node of byPhoto.get(item) || []) setPendingCropNode(node, url);
+    }, synchronous ? null : () => gen === cropGeneration && drawing === svg);
+  }
+  function collectBiographyCrops(profiles) {
+    const items = [];
+    for (const profile of profiles) {
+      for (const item of profile.portraits || []) if (item.crop && !item.preview) items.push(item);
+      for (const note of profile.notes || []) {
+        for (const item of note.media || []) if (item.crop && !item.preview) items.push(item);
+      }
+    }
+    return items;
+  }
   let labelAnchor, labelPaths, focusedGraph, focusedPaths, cardIndex;
   const relativeLabels = new Map(), cardPreviews = new Map();
   function labelsFor(anchor, id, collapsed = false) {
@@ -1149,15 +1293,20 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     return relativeLabels.get(id);
   }
+  let currentFanData = null;
   function relationshipDrawing(view, images = visibleImages(view)) {
     if (view === 'fan') {
+      const cached = currentFanData && currentFanData.id === branchOption.value
+        && currentFanData.generations === generationLimit && currentFanData.view === diagramView
+        ? currentFanData.data : null;
       const drawing = renderFanChart(branchOption.value, model.people, diagramView.families,
         branchStatus.hidden ? ui('Family tree') : branchStatus.textContent, {
           generations: generationLimit,
           inverted: oldestAtBottom.checked,
           mirrored: flipHorizontal.checked,
           font: fontPicker.value,
-          challenged: diagramView.challenged
+          challenged: diagramView.challenged,
+          fanData: cached
         });
       if (fontPicker.value) {
         drawing.setAttribute('font-family', fontPicker.value);
@@ -1212,7 +1361,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       drawing.setAttribute('font-family',font);
       drawing.classList.add('tree-font');
     }
-    if (pedigree || drawing.querySelector('.kinship-button')) drawing.setAttribute('role', 'group');
+    if (pedigree || ((branchOption || comparison) && drawing.querySelector('.kinship-button'))) drawing.setAttribute('role', 'group');
     // Keep the branch reference on both live and export drawings, even
     // when the user has selected a different card to inspect it.
     if (branchOption && !comparison) {
@@ -1285,7 +1434,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
     showArms.parentElement.hidden = pedigree || fan || !imageTypes.has('arms');
     showRecords.parentElement.hidden = fan || view !== 'detailed' || !recordIndex.size;
     recordThumbnails.parentElement.hidden = showRecords.parentElement.hidden || !showRecords.checked;
-    showPortraits.checked = visibleImages(view).portraits;
+    const images = visibleImages(view);
+    showPortraits.checked = images.portraits;
+    if (model.preset?.render && typeof ensurePhotoCrops === 'function' && !pedigree && !fan) {
+      await ensurePhotoCrops(collectCardCrops(view, images, visiblePeople, displayGraph));
+    }
     const simplified = view !== 'detailed';
     const drawing = simplified ? relationshipDrawing(view) : (branchDrawing ??= relationshipDrawing('detailed'));
     main.querySelector('.branch-collection')?.classList.remove('branch-collection');
@@ -1297,12 +1450,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const totalProfiles = model.personProfileIds ? model.personProfileIds.size : profiles.length;
     if (profileList) profileList.hidden = !totalProfiles || (scoped && !currentVisibleProfiles.size);
     const empty = !drawing.querySelector('.person[id]');
-    widthControl.hidden = !drawing.querySelector('[data-adjustable-width]');
+    widthControl.hidden = !drawing.querySelector(':scope > [data-adjustable-width]');
     syncWidthValue();
     saveAs.disabled = exporting || empty;
     showDrawing(drawing, centered);
     updateExportAppendix();
     if (focus && selected) focusDemoFamily(drawing.querySelector('.person.selected'));
+    if (!model.preset?.render) hydratePendingCrops(drawing);
     wordSearch.refresh(drawing);
     mainPicker.refresh();
     navigation.save(sliding);
@@ -1428,11 +1582,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
         : buildFanSlots(option.value, model.people, diagramView.families, {
           generations: generationLimit, challenged: diagramView.challenged
         });
+      currentFanData = {id: option.value, generations: generationLimit, view: diagramView, data: fanData};
       displayGraph = branchKinshipScope(option.value, fullGraph, familyView.families, {
         mode: 'ancestors', excludeInLaws: false, generations: fanData.maxGen, expand: [],
         allPeople: allPersonIds, withoutDeath: null
       });
     } else {
+      currentFanData = null;
       displayGraph = comparison ? withComparisonDescendants(comparison,compareOptions.map(o => o.value),
         comparison.descendants,diagramView.graph,diagramView.families) : expandedDirect;
       if (!displayGraph && scoped && !lineage) {
@@ -1493,8 +1649,6 @@ async function mountViewer(model, edition, source, template, guided = false) {
     branchDrawing = null;
     // Card dimensions depend on the current reference person and comparison.
     cardCache.clear();
-    if (!branchOption && !fontPicker.value && !folds.size &&
-        sizeInputs.every(([key,input])=>input.value===input.defaultValue)) cardCache.set('detailed', originalCards);
     saveAs.disabled = true;
     recentLegend.hidden = true;
     lineageLegend.hidden = !lineage || showPartners.checked;
@@ -2017,7 +2171,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
         else await pdf.svg(sheet);
         return deliver(pdf.output('blob'),filename);
       }
+      if (typeof ensurePhotoCrops === 'function' && portraitMode && !isPedigree() && !isFan()) {
+        const exportImages = content === 'shown' ? visibleImages(viewPicker.value)
+          : {portraits:true, arms:content === 'profiles'};
+        await ensurePhotoCrops(collectCardCrops(viewPicker.value, exportImages, visiblePeople, displayGraph));
+      }
       let drawing = drawingForExport(content,print?.mode === 'book');
+      await hydratePendingCrops(drawing, true);
       if (print && print.mode !== 'diagram') {
         // Family sheets and books reuse portraits from cards. A branch
         // document must never become the portrait of a child.
@@ -2025,7 +2185,12 @@ async function mountViewer(model, edition, source, template, guided = false) {
           drawing = drawing.cloneNode(true);
           for (const link of drawing.querySelectorAll('.record-link')) link.remove();
         }
-        if (print.mode === 'book') populateCardDisclosures(drawing, model.biographies, linkPlaces);
+        if (print.mode === 'book') {
+          if (typeof ensurePhotoCrops === 'function') {
+            await ensurePhotoCrops(collectBiographyCrops(selectedBiographies(drawing,model,displayGraph || (lineage && lineageGraph(lineage)))));
+          }
+          populateCardDisclosures(drawing, model.biographies, linkPlaces);
+        }
         const cards = new Map(Array.from(drawing.querySelectorAll('.person[id]'), card => [card.id,card]));
         const ids = options.map(option => option.value).filter(id => cards.has(id));
         let source = drawing;
@@ -2063,9 +2228,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
           }
         }
       }
+      const appendixBios = appendix ? currentBiographies() : [];
+      const cardBios = inCards ? selectedBiographies(source,model,displayGraph || (lineage && lineageGraph(lineage))) : [];
+      const cropBios = appendix && appendixImages.checked ? cardBios.concat(appendixBios) : cardBios;
+      if (typeof ensurePhotoCrops === 'function' && cropBios.length) {
+        await ensurePhotoCrops(collectBiographyCrops(cropBios));
+      }
       if (inCards) populateCardDisclosures(source, model.biographies, linkPlaces);
       const legend = exportKinshipLegend();
-      const profiles = appendix ? treeProfiles(currentBiographies(),appendixImages.checked) : [];
+      const profiles = appendix ? treeProfiles(appendixBios,appendixImages.checked) : [];
       const images = portraitMode || profiles.length
         ? await prepareTreeImages(source, inCards, model.portraitCredits, model.documentImages, profiles) : undefined;
       if (inCards) {
@@ -2140,21 +2311,24 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if(card.classList.contains('pedigree') || card.classList.contains('fan-cell')) return openPedigreePerson(card);
     if(!e.target.closest('.card-info') || (overview && e.target.closest('summary'))) focusPerson(card);
   };
+  let fanHovered = [];
   function clearFanHover() {
-    if (!svg) return;
-    svg.classList.remove('fan-repeat-hover');
-    for (const el of svg.querySelectorAll('.fan-cell.fan-hover')) el.classList.remove('fan-hover');
+    if (!fanHovered.length) return;
+    svg?.classList.remove('fan-repeat-hover');
+    for (const el of fanHovered) el.classList.remove('fan-hover');
+    fanHovered = [];
   }
   function highlightFanHover(id) {
     clearFanHover();
     if (!svg?.classList.contains('fan-chart') || !id) return [];
     const copies = Array.from(svg.querySelectorAll('.fan-cell[data-person="' + CSS.escape(id) + '"]'));
     for (const el of copies) el.classList.add('fan-hover');
+    fanHovered = copies;
     svg.classList.toggle('fan-repeat-hover', copies.length > 1);
     return copies;
   }
   function fillFanTooltip(id, copies) {
-    const person = model.people.find(p => p.id === id);
+    const person = peopleById.get(id);
     const {value: anchor, dataset} = relationshipAnchor;
     const fragment = document.createDocumentFragment();
     if (person?.name) fragment.append(htmlElement('strong', person.name, 'tooltip-name'));
@@ -2187,6 +2361,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     relationshipTooltip.replaceChildren(fragment);
   }
   function hideRelationshipTooltip() {
+    if (!hoveredCard && relationshipTooltip.hidden && !fanHovered.length) return;
     hoveredCard = null;
     relationshipTooltip.hidden = true;
     clearFanHover();
@@ -2364,13 +2539,20 @@ async function mountViewer(model, edition, source, template, guided = false) {
       }
     };
   }
-  const wordSearch = wireTreeSearch(options, originalCards, viewport, focusPerson, showFullTree, id => {
+  const wordSearch = wireTreeSearch(options, null, viewport, focusPerson, showFullTree, id => {
     const option = peopleOptions.get(id);
     if (!option) return;
     recent.checked = false;
     return changeScope(option, option.value, 'branch');
-  }, archive, showRelative, id => branchOption ? labelsFor(branchOption.value, id).map(label => label.term) : [],
-  model, linkPlaces);
+  }, archive, showRelative, id => {
+    if (!branchOption) return [];
+    const preview = labelsFor(branchOption.value, id, true);
+    if (!preview.length) return [];
+    if (!preview[0].more) return [preview[0].term];
+    const query = foldTreeText(wordInput.value.trim());
+    if (query && foldTreeText(preview[0].term).includes(query)) return [preview[0].term];
+    return labelsFor(branchOption.value, id, false).map(label => label.term);
+  }, model, linkPlaces);
   wordInput.addEventListener('input', () => { navigation.remember(); navigation.save(true); });
   for (const button of document.querySelectorAll('#word-examples button')) {
     button.onclick = () => {
@@ -2412,6 +2594,78 @@ async function mountViewer(model, edition, source, template, guided = false) {
     () => branchOption?.value || selected, () => diagramView.graph, () => options, copyMap, setHideAddresses);
   // A generated page starts with the same controls and rendering paths as
   // an interactive selection. All input names were resolved to internal IDs.
+  // Large local trees open focused on a readable starting branch rather than
+  // laying out thousands of unrelated cards at once. Show full tree stays one click away.
+  const LARGE_TREE_THRESHOLD = 500;
+  function largestConnectedComponent() {
+    const adj = new Map();
+    function link(a, b) {
+      let list = adj.get(a);
+      if (!list) adj.set(a, list = []);
+      list.push(b);
+    }
+    for (const [partners, children] of familyView.families) {
+      const members = partners.concat(children);
+      if (members.length < 2) continue;
+      for (let i = 1; i < members.length; i++) {
+        link(members[0], members[i]);
+        link(members[i], members[0]);
+      }
+    }
+    for (const [parent, children] of fullGraph.children) {
+      for (const [child] of children) {
+        link(parent, child);
+        link(child, parent);
+      }
+    }
+    const seen = new Set();
+    let best = new Set();
+    for (const start of adj.keys()) {
+      if (seen.has(start)) continue;
+      const comp = new Set([start]);
+      seen.add(start);
+      const queue = [start];
+      for (let i = 0; i < queue.length; i++) {
+        for (const next of adj.get(queue[i]) || []) {
+          if (!seen.has(next)) {
+            seen.add(next);
+            comp.add(next);
+            queue.push(next);
+          }
+        }
+      }
+      if (comp.size > best.size) best = comp;
+    }
+    return best;
+  }
+  function largeTreeInitialStart() {
+    let rootId = model.rootPerson && peopleOptions.has(model.rootPerson) ? model.rootPerson : null;
+    if (!rootId) {
+      const mainComponent = largestConnectedComponent();
+      rootId = model.people.find(p => !p.unnamed && mainComponent.has(p.id)
+          && (fullGraph.parents.has(p.id) || fullGraph.children.has(p.id)))?.id
+        || model.people.find(p => !p.unnamed && mainComponent.has(p.id))?.id
+        || model.people.find(p => !p.unnamed)?.id
+        || model.people[0]?.id;
+    }
+    const option = peopleOptions.get(rootId);
+    if (!option) return null;
+    const root = branchRoot(option, 'direct', false);
+    const direct = computeBranch(root, 'direct', false);
+    const directWithPartners = showPartners.checked
+      ? withDocumentedPartners(direct, familyView.families, null) : direct;
+    if (directWithPartners.people.size <= 450) {
+      return {option, scope: 'direct', direction: null};
+    }
+    const anc = branchKinshipScope(option.value, fullGraph, familyView.families, {
+      mode: 'ancestors', excludeInLaws: false, generations: 3, expand: [], allPeople: allPersonIds
+    });
+    return {
+      option,
+      scope: anc.people.size > 1 ? 'ancestors' : 'descendants',
+      direction: {generations: 3}
+    };
+  }
   const preset = model.preset;
   if (!preset) {
     const initial = model.initialView;
@@ -2423,7 +2677,14 @@ async function mountViewer(model, edition, source, template, guided = false) {
       whiteBackground.checked = initial.whiteBackground;
       kinshipColors.checked = initial.kinshipColors;
     }
-    await showView({focus: Boolean(model.initialPerson) && !initial?.overview});
+    const start = !model.initialPerson && !initial?.overview && !model.initialMap && model.people.length > LARGE_TREE_THRESHOLD
+      ? largeTreeInitialStart() : null;
+    if (start) {
+      if (directionalScope(start.scope)) showPartners.checked = false;
+      await changeScope(start.option, start.option.value, start.scope, null, 0, start.direction);
+    } else {
+      await showView({focus: Boolean(model.initialPerson) && !initial?.overview});
+    }
     if (initial?.overview && !treeControls.classList.contains('collapsed')) controlsToggle.onclick();
   } else {
     for (const [control,value] of [
@@ -2536,12 +2797,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
     searchPeople = personPickerIndex(options, archive);
     comparePickers.forEach(picker => picker.sync());
     dnaPercent = percentFormat();
-    originalCards = model.cards('detailed');
     fanLimitCache = null;
     comparePairCache = null;
     relativeLabels.clear();
     cardPreviews.clear();
-    wordSearch.resetIndex(originalCards);
+    wordSearch.resetIndex(null);
     pdfStatus.hidden = svgStatus.hidden = true;
     // Redraw with the existing selection and graph. The history key contains
     // only IDs and control values, so a language change preserves Forward.

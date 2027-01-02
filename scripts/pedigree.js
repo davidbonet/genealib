@@ -343,14 +343,33 @@ function distributePedigreeTips({blocks,years}, {routes,rails,bypasses,position,
     const {left,right} = track;
     if (right > left) slots.push({block:household.get(parents[0]),left,right,top:trackY(track)});
   }
+  const slotBuckets = new Map();
+  for (const slot of slots) {
+    const firstBucket = Math.floor(slot.left / 128), lastBucket = Math.floor(slot.right / 128);
+    for (let b = firstBucket; b <= lastBucket; b++) {
+      let bucket = slotBuckets.get(b);
+      if (!bucket) slotBuckets.set(b, bucket = []);
+      bucket.push(slot);
+    }
+  }
+  let visitMark = 0;
   function obstructed(block) {
     const box = block.box;
-    for (const slot of slots) {
-      if (slot.top <= box.top || slot.top >= box.bottom+block.room+4 ||
-          slot.left >= box.right+4 || slot.right <= box.left-4) continue;
-      let ancestor = slot.block;
-      while (ancestor && ancestor !== block) ancestor = ancestor.owner?.fork.source;
-      if (!ancestor) return true;
+    const mark = ++visitMark;
+    const firstBucket = Math.floor((box.left - 4) / 128), lastBucket = Math.floor((box.right + 4) / 128);
+    for (let b = firstBucket; b <= lastBucket; b++) {
+      const bucket = slotBuckets.get(b);
+      if (!bucket) continue;
+      for (let i = 0; i < bucket.length; i++) {
+        const slot = bucket[i];
+        if (slot.mark === mark) continue;
+        slot.mark = mark;
+        if (slot.top <= box.top || slot.top >= box.bottom+block.room+4 ||
+            slot.left >= box.right+4 || slot.right <= box.left-4) continue;
+        let ancestor = slot.block;
+        while (ancestor && ancestor !== block) ancestor = ancestor.owner?.fork.source;
+        if (!ancestor) return true;
+      }
     }
     return false;
   }
@@ -496,12 +515,14 @@ function pedigreeLayout(panels, cards, partners, familyCards, options) {
     [left,right] = centerFamilyRows(rows,routes,position,sizes,familyCards,left,right,options);
     alignPedigreeGaps(rows,routes,position,sizes,familyCards,partners,left,right);
     straightenPedigreeStems(rows,position,sizes,familyCards,partners,left,right);
-    if ([...tips].some(id => initial.get(id) < last)) aligned.push(...rows.flat());
+    if ([...tips].some(id => initial.get(id) < last)) {
+      for (const row of rows) for (const block of row) aligned.push(block);
+    }
     if (width) width += 64*percent/100;
     for (const id of blocks.keys()) position.get(id).x += width+padding-left;
     width += right-left;
     max = Math.max(max,rows.length-1);
-    links.push(...local);
+    for (const edge of local) links.push(edge);
   }
   const families = comparisonFamilies(links,sizes,rank,false,options.parentGroups);
   const tipSpacing = aligned.length ? {blocks:aligned,years:options.birthYears} : null;

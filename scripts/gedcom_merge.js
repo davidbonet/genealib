@@ -3,12 +3,14 @@
 // before any family pointers, evidence or source citations are combined.
 function planGedcomMerge(files) {
   const records = [];
+  let rootKey = null;
   function namespace(node, index) {
     if (node.reference) node.value = '@' + index + ':' + node.value.slice(1);
     if (node.tag === 'FILE') node.fileIndex = index;
     for (const child of node.children) namespace(child,index);
   }
   files.forEach((file,index) => {
+    if (!rootKey && file.rootKey) rootKey = '@' + index + ':' + file.rootKey.slice(1);
     for (const record of file.values()) {
       record.fileIndex = index;
       record.key = '@' + index + ':' + record.key.slice(1);
@@ -123,7 +125,9 @@ function planGedcomMerge(files) {
       matches.push(group);
       for (const other of group.slice(1)) redirects.set(other.key,group[0]);
     }
-    return combineGedcomRecords(records,matches,redirects);
+    const merged = combineGedcomRecords(records,matches,redirects);
+    if (rootKey) merged.rootKey = redirects.get(rootKey)?.key || rootKey;
+    return merged;
   }
   return {records,automatic,identities,join,finish};
 }

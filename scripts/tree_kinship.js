@@ -110,30 +110,62 @@ function makeKinshipGraph(links, stepParentLinks = [], parentRoles = () => undef
     }
   }
 
-  // Evaluate the additive relationship matrix only for pairs requested
-  // for the current selection. Parents precede their children in order.
+  // Evaluate additive relationships using Colleau's O(N) upward-downward pass
+  // over topological order, caching diagonal self-coefficients on the graph.
   const index = new Map(order.map((id, i) => [id, i]));
   const parentIndices = order.map(id => birthParents.get(id).map(parent => index.get(parent)));
-  const memo = new Map();
-  let anchor;
-  function coefficient(a, b) {
+  const selfA = new Float64Array(order.length);
+  const selfMemo = new Map();
+  function pairCoeff(a, b) {
     if (a === undefined || b === undefined) return 0;
-    if (a < b) return coefficient(b,a);
+    if (a === b) return selfVal(a);
+    if (a < b) { const t = a; a = b; b = t; }
     const key = a * order.length + b;
-    if (!memo.has(key)) {
-      const [left,right] = parentIndices[a];
-      const value = a === b ? 1 + coefficient(left,right)/2
-        : (coefficient(left,b) + coefficient(right,b))/2;
-      memo.set(key,value);
+    let value = selfMemo.get(key);
+    if (value === undefined) {
+      const [left, right] = parentIndices[a];
+      value = (pairCoeff(left, b) + pairCoeff(right, b)) / 2;
+      selfMemo.set(key, value);
     }
-    return memo.get(key);
+    return value;
   }
-  function expected(a,b) {
+  function selfVal(i) {
+    let value = selfA[i];
+    if (value !== 0) return value;
+    const [left, right] = parentIndices[i];
+    value = left !== undefined && right !== undefined ? 1 + pairCoeff(left, right) / 2 : 1;
+    selfA[i] = value;
+    return value;
+  }
+  let anchor, anchorColumn = null;
+  function expected(a, b) {
+    const u = index.get(a), j = index.get(b);
+    if (u === undefined || j === undefined) return 0;
     if (a !== anchor) {
-      memo.clear();
       anchor = a;
+      const w = new Float64Array(u + 1);
+      w[u] = 1;
+      for (let i = u; i >= 0; i--) {
+        const wi = w[i];
+        if (wi === 0) continue;
+        const [left, right] = parentIndices[i];
+        if (left !== undefined) w[left] += 0.5 * wi;
+        if (right !== undefined) w[right] += 0.5 * wi;
+      }
+      const v = new Float64Array(order.length);
+      for (let i = 0; i < order.length; i++) {
+        const [left, right] = parentIndices[i];
+        let d = 0;
+        if (i <= u && w[i] !== 0) {
+          const fl = left !== undefined ? selfVal(left) : 0;
+          const fr = right !== undefined ? selfVal(right) : 0;
+          d = (1 - 0.25 * (fl + fr)) * w[i];
+        }
+        v[i] = d + 0.5 * ((left !== undefined ? v[left] : 0) + (right !== undefined ? v[right] : 0));
+      }
+      anchorColumn = v;
     }
-    return coefficient(index.get(a),index.get(b));
+    return anchorColumn[j];
   }
   // Separate indexes keep family and social ties out of the ancestry and DNA calculations.
   const familyParents = new Map(), familyChildren = new Map(), unions = new Map(), roles = new Map();
@@ -732,7 +764,6 @@ function relationshipKey(route) {
 function kinshipCardIndex(anchor, graph) {
   // Use the same parent-before-child order as the DNA calculation. A
   // cycle leaves part of the graph unordered.
-  if (graph.birthOrder.length !== graph.birthParents.size) return;
   const siblingGroups = [];
   const siblingSeen = new Set();
   for (const links of graph.parents.values()) {
@@ -758,6 +789,9 @@ function kinshipCardIndex(anchor, graph) {
   // Step paths are discarded when a birth route exists, except for
   // immediate step-parents and stepchildren (handled below).
   const complex = new Set(), hasStep = new Set();
+  for (const id of graph.birthParents.keys()) {
+    if (!index.has(id)) complex.add(id);
+  }
   for (const [id,links] of graph.parents) {
     const mapped = parents[index.get(id)];
     if (!mapped || links.length !== mapped.length || links.length > 2
@@ -1396,17 +1430,28 @@ function directKinshipScopes(anchor, graph, families, excludeInLaws = false) {
   }
   return selections.map(visible => {
     const count = visible.size;
-    for (const [index, [partners, members]] of families.entries()) {
-      if (!partners.length && members.filter(id => visible.has(id)).length >= 2) visible.add('siblings-' + index);
-    }
-    const edges = new Map();
-    for (const [parent, child, steps] of links) {
-      if (!visible.has(parent) || !visible.has(child)) continue;
-      if (steps === 2 && parents.get(child).some(([id, depth]) => depth === 1 && visible.has(id)
-        && parents.get(id)?.some(([elder, firstStep]) => firstStep === 1 && elder === parent))) continue;
-      edges.set([parent, child, steps].join(','), [parent, child, steps]);
-    }
-    return {people: visible, count, common: new Set(), sides: new Map(), edges: Array.from(edges.values())};
+    let builtEdges = null;
+    return {
+      people: visible,
+      count,
+      common: new Set(),
+      sides: new Map(),
+      get edges() {
+        if (builtEdges) return builtEdges;
+        for (const [index, [partners, members]] of families.entries()) {
+          if (!partners.length && members.filter(id => visible.has(id)).length >= 2) visible.add('siblings-' + index);
+        }
+        const edges = new Map();
+        for (const [parent, child, steps] of links) {
+          if (!visible.has(parent) || !visible.has(child)) continue;
+          if (steps === 2 && parents.get(child).some(([id, depth]) => depth === 1 && visible.has(id)
+            && parents.get(id)?.some(([elder, firstStep]) => firstStep === 1 && elder === parent))) continue;
+          edges.set([parent, child, steps].join(','), [parent, child, steps]);
+        }
+        builtEdges = Array.from(edges.values());
+        return builtEdges;
+      }
+    };
   });
 }
 

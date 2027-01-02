@@ -20,7 +20,7 @@ const associationNames = new Map([
 ]);
 
 const tagged = (node, tag) => node?.children.filter(n => n.tag === tag) || [];
-const first = (node, tag) => tagged(node, tag)[0];
+const first = (node, tag) => node?.children.find(n => n.tag === tag);
 const valueOfTag = (node, tag) => first(node, tag)?.value || '';
 const pointer = /^@[^@\s]+@$/;
 const parentContributions = new Map([
@@ -56,6 +56,8 @@ function dateParts(value) {
 }
 
 function readDate(text) {
+  const stripped = /^(?:ABT|CAL|EST|BEF|AFT|FROM|TO) /.test(text) ? text.slice(text.indexOf(' ') + 1) : text;
+  if (dateParts(stripped).length) return text;
   // Only consume punctuation in abbreviations and month-first dates. A dot
   // next to a year can stand for a missing digit or an open end.
   const date = text.toUpperCase().replace(/[ \t]+/g,' ')
@@ -69,14 +71,17 @@ function readDate(text) {
 
 function parseGedcom(text, strict = false) {
   const roots = [], stack = [], records = new Map(), pointers = [], dates = [];
+  let headLang = '';
   const fail = (line, reason) => { throw new Error('Line ' + line + ' – ' + reason); };
+  const hasControl = /[\x00-\x08\x0B-\x1F\x7F]/.test(text);
   const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/);
-  for (const [i, raw] of lines.entries()) {
+  for (let i = 0; i < lines.length; i++) {
+    const raw = lines[i];
     if (!raw.trim()) continue;
     // GEDCOM 5.5.1 asks readers to ignore white space before a line.
     const match = /^\s*(\d+)\s+(?:(@[^@\s]+@)\s+)?([_\w]+)(?:[ \t]([^]*))?$/.exec(raw);
     const line = i + 1;
-    if (!match || /[\x00-\x08\x0B-\x1F\x7F]/.test(raw)) fail(line, 'Invalid GEDCOM line.');
+    if (!match || (hasControl && /[\x00-\x08\x0B-\x1F\x7F]/.test(raw))) fail(line, 'Invalid GEDCOM line.');
     const [, level, key, name, payload = ''] = match;
     const depth = Number(level), tag = name.toUpperCase();
     if (depth > stack.length) fail(line, 'Missing parent level.');
@@ -91,10 +96,11 @@ function parseGedcom(text, strict = false) {
     }
     if (tag === 'CONT' || tag === 'CONC') {
       if (!parent) fail(line, 'Missing text to continue.');
-      parent.value += (tag === 'CONT' ? '\n' : '') + payload.replace(/@@/g, '@');
+      parent.value += (tag === 'CONT' ? '\n' : '') + (payload.includes('@@') ? payload.replace(/@@/g, '@') : payload);
       continue;
     }
-    const value = payload.trim().replace(/@@/g, '@');
+    const trimmed = payload.trim();
+    const value = trimmed.includes('@@') ? trimmed.replace(/@@/g, '@') : trimmed;
     if (tag === '_GENEALIB_PARENT' && (depth !== 1 || parent.tag !== 'INDI')) {
       fail(line, 'Use _GENEALIB_PARENT with another person’s ID and one valid ROLE.');
     }
@@ -115,12 +121,13 @@ function parseGedcom(text, strict = false) {
     if (tag === 'DATE') dates.push(node);
     // Keep a translated field's own source language even if a merge moves
     // the field onto a person whose other records came from another file.
-    if (tag === 'NAME') node.language = valueOfTag(roots[0],'LANG');
-    if (parent && (tag === 'TRAN' || tag === '_TRAN')) parent.language = valueOfTag(roots[0],'LANG');
+    if (tag === 'NAME') node.language = headLang;
+    if (parent && (tag === 'TRAN' || tag === '_TRAN')) parent.language = headLang;
+    if (!headLang && depth === 1 && stack[0]?.tag === 'HEAD' && tag === 'LANG') headLang = value;
     if (key) records.set(key, node);
     if (parent) parent.children.push(node);
     else roots.push(node);
-    if (pointer.test(payload.trim()) && value !== '@VOID@') {
+    if (trimmed.charCodeAt(0) === 64 && pointer.test(trimmed) && value !== '@VOID@') {
       node.reference = true;
       pointers.push(node);
     }
@@ -131,6 +138,8 @@ function parseGedcom(text, strict = false) {
     throw new Error('Expected a GEDCOM file starting with HEAD and ending with TRLR.');
   }
   const version = valueOfTag(first(roots[0], 'GEDC'), 'VERS');
+  const rootKey = valueOfTag(roots[0], '_ROOT');
+  if (rootKey && pointer.test(rootKey) && records.get(rootKey)?.tag === 'INDI') records.rootKey = rootKey;
   if ((version || strict) && !/^(?:5\.5|7\.0)(?:\.\d+)?$/.test(version)) {
     throw new Error('Expected GEDCOM 5.5, 5.5.1 or 7.0.');
   }
@@ -317,7 +326,15 @@ function mentionsStreet(text) {
 // in this closure, outside the tree serialized into a saved HTML file.
 function gedcomAddressFilter(tree) {
   if (!tree.archive) return null;
-  const changes = [], addresses = new Map();
+  const changes = [], addresses = new Map(), streetCache = new Map();
+  function hasStreet(text) {
+    let hit = streetCache.get(text);
+    if (hit === undefined) {
+      hit = mentionsStreet(text);
+      streetCache.set(text, hit);
+    }
+    return hit;
+  }
   function replace(item, key, value) {
     if (value !== item[key]) changes.push([item,key,item[key],value]);
   }
@@ -338,15 +355,18 @@ function gedcomAddressFilter(tree) {
         if (text === address) return '…';
         if (/\s/.test(address)) text = text.replaceAll(address,'…');
       }
-      return mentionsStreet(text) ? '…' : text;
+      return hasStreet(text) ? '…' : text;
     }
     for (const key of fields) {
       if (item[key]) replace(item,key,clean(item[key]));
       for (const form of item.translations?.[key] || []) replace(form,'value',clean(form.value));
     }
     if (!item.address && item.refs?.length) {
-      const refs = item.refs.map(clean);
-      if (refs.some((ref,i) => ref !== item.refs[i])) replace(item,'refs',refs.filter(ref => ref !== '…'));
+      let changed = false;
+      for (let i = 0; i < item.refs.length; i++) {
+        if (clean(item.refs[i]) !== item.refs[i]) { changed = true; break; }
+      }
+      if (changed) replace(item,'refs',item.refs.map(clean).filter(ref => ref !== '…'));
     }
   }
   for (const event of tree.archive.events) {
@@ -397,9 +417,9 @@ function formatGedcomFacts(tree, translate = text => text, language = '', factIn
     record.basic = [];
     record.places = [];
     record.facts = [];
-    delete record.dateOnly;
-    delete record.ancestorGroups;
-    delete record.marriages;
+    if (record.dateOnly) delete record.dateOnly;
+    if (record.ancestorGroups) delete record.ancestorGroups;
+    if (record.marriages) delete record.marriages;
   }
   for (const group of tree.collections) if (group.untitled) group.title = translate('Collection');
   const years = tree.archive.years = {};
@@ -521,7 +541,7 @@ function readGedcom(text, options) {
   return prepareGedcom(text, options).read();
 }
 
-function prepareGedcom(text, {filtered = false, anonymize = false, strict = false, language = ''} = {}) {
+function prepareGedcom(text, {filtered = false, anonymize = false, strict = false, language = '', format = true} = {}) {
   filtered = filtered || anonymize;
   const inputs = Array.isArray(text) ? text : [text];
   const files = inputs.map((input,index) => {
@@ -548,21 +568,43 @@ function prepareGedcom(text, {filtered = false, anonymize = false, strict = fals
     merge,
     read(pairs = []) {
       const records = merge ? merge.finish(pairs) : files[0];
-      return gedcomTree(records, filtered, language, Boolean(merge), anonymize);
+      return gedcomTree(records, filtered, language, Boolean(merge), anonymize, format);
     }
   };
 }
 
-function gedcomTree(records, filtered, language, multiple, anonymize) {
+function gedcomTree(records, filtered, language, multiple, anonymize, format = true) {
   const people = [], families = [], links = [], stepLinks = [], collections = [];
   const matched = {people:0, families:0};
   const events = [], byKey = new Map(), adoptionEvents = new Map();
   const relations = {unions:[], parents:[], associations:[]};
   const resolve = link => (link.reference && records.get(link.value)) || link;
+  const sourceTitles = new Map(), objectCitations = new Map();
+  function sourceTitle(source) {
+    if (!source.key) return valueOfTag(source,'TITL') || source.value || valueOfTag(source,'ABBR');
+    let title = sourceTitles.get(source.key);
+    if (title === undefined) {
+      title = valueOfTag(source,'TITL') || source.value || valueOfTag(source,'ABBR');
+      sourceTitles.set(source.key, title);
+    }
+    return title;
+  }
   function citations(node) {
+    if (node.tag === 'OBJE' && node.key) {
+      let cached = objectCitations.get(node.key);
+      if (!cached) {
+        cached = [...new Set(tagged(node,'SOUR').map(link => {
+          const source = resolve(link);
+          return [sourceTitle(source), valueOfTag(link,'PAGE'),
+            valueOfTag(first(link,'DATA'),'TEXT')].filter(Boolean).join(', ');
+        }).filter(Boolean))];
+        objectCitations.set(node.key, cached);
+      }
+      return cached.slice();
+    }
     return [...new Set(tagged(node,'SOUR').map(link => {
       const source = resolve(link);
-      return [valueOfTag(source,'TITL') || source.value || valueOfTag(source,'ABBR'), valueOfTag(link,'PAGE'),
+      return [sourceTitle(source), valueOfTag(link,'PAGE'),
         valueOfTag(first(link,'DATA'),'TEXT')].filter(Boolean).join(', ');
     }).filter(Boolean))];
   }
@@ -990,9 +1032,10 @@ function gedcomTree(records, filtered, language, multiple, anonymize) {
   }
   const tree = {people,families,links,stepLinks,collections,relations:filtered ? null : relations,
     archive:filtered ? null : {events},privateEdition:!filtered};
+  if (records.rootKey && byKey.has(records.rootKey)) tree.rootPerson = byKey.get(records.rootKey).id;
   if (anonymize) tree.anonymized = true;
   if (!filtered && multiple) tree.matched = matched;
-  formatGedcomFacts(tree,undefined,language);
+  if (format) formatGedcomFacts(tree,undefined,language);
   return tree;
 }
 

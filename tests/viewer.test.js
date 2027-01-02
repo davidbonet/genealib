@@ -4830,3 +4830,17 @@ test('SVG and PDF size the tree, kinship legend and optional profiles together',
     assert.ok(labels.every(e => e.y < height - 300 && left + e.x + measureText(e.text).width <= drawing.width));
   }
 });
+
+test('HEAD _ROOT resolves a valid default focus person and survives multi-file merges', () => {
+  const withRoot = readGedcom(`0 HEAD\n1 GEDC\n2 VERS 7.0\n1 _ROOT @B@\n0 @A@ INDI\n1 NAME First /One/\n0 @B@ INDI\n1 NAME Root /Person/\n0 TRLR`);
+  assert.equal(withRoot.rootPerson, withRoot.people[1].id);
+  const missingRoot = readGedcom(`0 HEAD\n1 GEDC\n2 VERS 7.0\n1 _ROOT @MISSING@\n0 @A@ INDI\n1 NAME First /One/\n0 TRLR`);
+  assert.equal(missingRoot.rootPerson, undefined);
+  const nonIndiRoot = readGedcom(`0 HEAD\n1 GEDC\n2 VERS 7.0\n1 _ROOT @F1@\n0 @A@ INDI\n1 NAME First /One/\n1 FAMS @F1@\n0 @F1@ FAM\n1 HUSB @A@\n0 TRLR`);
+  assert.equal(nonIndiRoot.rootPerson, undefined);
+  const fileA = `0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @A@ INDI\n1 NAME Root /Person/\n1 UID urn:uuid:root-merge-test\n0 TRLR`;
+  const fileB = `0 HEAD\n1 GEDC\n2 VERS 7.0\n1 _ROOT @B@\n0 @B@ INDI\n1 NAME Root /Person/\n1 UID urn:uuid:root-merge-test\n0 @C@ INDI\n1 NAME Other /Person/\n0 TRLR`;
+  const merged = readGedcom([fileA, fileB]);
+  assert.equal(merged.people.length, 2);
+  assert.equal(merged.rootPerson, merged.people.find(p => p.name === 'Root Person').id);
+});

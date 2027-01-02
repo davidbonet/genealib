@@ -245,6 +245,11 @@ test('keyword and person searches find translated aliases without displaying the
   assert.ok(entry.fields.some(f=>f.folded==='former name'));
   assert.equal(entry.name.text,'Elena Mírova');
   assert.doesNotMatch(person.facts.join(' '),/Former Name/);
+  // Searching directly from the model without eager SVG cards finds the same text.
+  const model = {...tree, peopleById:new Map([[person.id, person]]), biographies:new Map([[person.id, {notes:person.notes, portraits:[]}]]), incoming:new Set()};
+  const [directEntry] = view.treeSearchIndex([option], null, tree.archive, model);
+  assert.ok(directEntry.fields.some(f=>f.folded==='former name'));
+  assert.equal(directEntry.name.text,'Elena Mírova');
 });
 
 test('renumbering the Spanish file leaves the bilingual matches and merged families intact', () => {

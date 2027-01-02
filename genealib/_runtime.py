@@ -1,7 +1,9 @@
 """Offline JavaScript runtime shared by data queries and map exports."""
 
 from contextlib import contextmanager
+from functools import lru_cache
 from pathlib import Path
+import sys
 
 from ._viewer import BASE, read_sources
 
@@ -42,14 +44,27 @@ def _js_error(exc):
     return ValueError(str(exc).splitlines()[0].split("Error: ")[-1])
 
 
+@lru_cache(maxsize=1)
+def _bundle():
+    return "\n".join([_WEB, *((SCRIPTS / (module + ".js")).read_text(encoding="utf-8") for module in MODULES)])
+
+
+_V8_READY = False
+
+
 @contextmanager
 def _engine():
+    global _V8_READY
+    if not _V8_READY:
+        if sys.platform == "darwin":
+            from py_mini_racer import init_mini_racer
+            from py_mini_racer._dll import DEFAULT_V8_FLAGS
+            init_mini_racer(flags=(*DEFAULT_V8_FLAGS, "--stack-size=448"), ignore_duplicate_init=True)
+        _V8_READY = True
     from py_mini_racer import MiniRacer, JSEvalException
     with MiniRacer() as engine:
         try:
-            engine.eval(_WEB)
-            for module in MODULES:
-                engine.eval((SCRIPTS / (module + ".js")).read_text(encoding="utf-8"))
+            engine.eval(_bundle())
             yield engine
         except JSEvalException as exc:
             raise _js_error(exc) from None

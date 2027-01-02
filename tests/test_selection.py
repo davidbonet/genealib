@@ -1611,3 +1611,105 @@ class SelectionTests(unittest.TestCase):
         api = genealib.export_tree(ROOT / ast.literal_eval(call.args[0]), self.folder / "api.html", **options)
         for output in (cli, api):
             self.assertEqual([p["id"] for p in payload(output.read_text(encoding="utf-8"))["people"]], expected)
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_large_local_tree_opens_focused_with_lazy_crops(self):
+        # Create a small valid 4x4 PNG for local crop testing.
+        def png_chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+        raw = b"".join(b"\x00" + b"\x20\x60\x40\xff" * 4 for _ in range(4))
+        png = (b"\x89PNG\r\n\x1a\n"
+               + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 6, 0, 0, 0))
+               + png_chunk(b"IDAT", zlib.compress(raw))
+               + png_chunk(b"IEND", b""))
+        (self.folder / "group.png").write_bytes(png)
+        small = self.folder / "cropped.ged"
+        small.write_text(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n"
+            "0 @P1@ INDI\n1 NAME Ada /Crop/\n1 OBJE @O1@\n2 CROP\n3 LEFT 0\n3 TOP 0\n3 WIDTH 2\n3 HEIGHT 2\n"
+            "0 @O1@ OBJE\n1 FILE group.png\n2 FORM image/png\n0 TRLR\n",
+            encoding="utf-8",
+        )
+        svg = genealib.export_tree(small, self.folder / "cropped.svg", media=self.folder).read_text(encoding="utf-8")
+        self.assertEqual(svg.count("<image"), 1)
+        self.assertIn("data:image/png;base64,", svg)
+        self.assertNotIn("data-crop-pending", svg)
+
+        page = (ROOT / "index.html").read_text(encoding="utf-8")
+        png_b64 = b64encode(png).decode("ascii")
+        result = run_viewer(page, f"""
+            const bytes = Uint8Array.from(atob('{png_b64}'), c => c.charCodeAt(0));
+            const lines = ['0 HEAD','1 GEDC','2 VERS 7.0','1 _ROOT @R1@',
+              '0 @O1@ OBJE','1 FILE group.png','2 FORM image/png',
+              '0 @R1@ INDI','1 NAME Root /Person/','1 FAMS @F1@',
+              '1 OBJE @O1@','2 CROP','3 LEFT 0','3 TOP 0','3 WIDTH 2','3 HEIGHT 2',
+              '0 @R2@ INDI','1 NAME Partner /Person/','1 FAMS @F1@',
+              '0 @R3@ INDI','1 NAME Child /Person/','1 FAMC @F1@',
+              '0 @F1@ FAM','1 HUSB @R1@','1 WIFE @R2@','1 CHIL @R3@'];
+            for (let i = 1; i <= 517; i++) {{
+              lines.push('0 @X' + i + '@ INDI', '1 NAME Extra' + i + ' /Branch/');
+              if (i === 500) lines.push('1 BIRT','2 PLAC CanaryTown','1 OBJE @O1@','2 _PROFILE_ONLY Y','2 CROP','3 LEFT 2','3 TOP 2','3 WIDTH 2','3 HEIGHT 2');
+            }}
+            lines.push('0 TRLR');
+            const dt = new DataTransfer();
+            dt.items.add(new File([lines.join('\\n')], 'big.ged', {{type: 'text/plain'}}));
+            dt.items.add(new File([bytes], 'group.png', {{type: 'image/png'}}));
+            const input = get('files');
+            input.files = dt.files;
+            input.onchange();
+            while (get('welcome').hidden === false || get('tree-controls').inert) await pause();
+            for (let i = 0; i < 40 && document.querySelector('#tree image[data-crop-pending]'); i++) await pause();
+            const img = document.querySelector('#tree image');
+            const initial = {{
+              cards: count(),
+              status: get('branch-status').textContent,
+              showFullVisible: !get('clear-branch').hidden,
+              backDisabled: get('tree-back').disabled,
+              cropHydrated: Boolean(img && !img.hasAttribute('data-crop-pending') && /^(blob:|data:)/.test(img.getAttribute('href') || ''))
+            }};
+            const word = get('word-search');
+            word.value = 'CanaryTown';
+            word.oninput();
+            const search = get('word-status').textContent;
+            word.value = '';
+            word.oninput();
+            get('clear-branch').click();
+            while (count() < 520) await pause();
+            send({{initial, search, fullCount: count()}});
+        """)
+        self.assertEqual(result["initial"]["cards"], 3, result)
+        self.assertIn("Root Person", result["initial"]["status"])
+        self.assertTrue(result["initial"]["showFullVisible"])
+        self.assertTrue(result["initial"]["backDisabled"])
+        self.assertTrue(result["initial"]["cropHydrated"], result)
+        self.assertIn("1 person", result["search"])
+        self.assertIn("0 in this view", result["search"])
+        self.assertEqual(result["fullCount"], 520)
+
+    def test_miniracer_deep_recursion_raises_value_error(self):
+        from genealib._runtime import _engine
+        with self.assertRaises(ValueError):
+            with _engine() as engine:
+                engine.eval("function boom(n) { return n ? boom(n + 1) : 0; } boom(1);")
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_out_of_bounds_crop_falls_back_in_profiles_export(self):
+        def png_chunk(kind, data):
+            return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data) & 0xFFFFFFFF)
+        raw = b"".join(b"\x00" + b"\x30\x50\x70\xff" * 4 for _ in range(4))
+        png = (b"\x89PNG\r\n\x1a\n"
+               + png_chunk(b"IHDR", struct.pack(">IIBBBBB", 4, 4, 8, 6, 0, 0, 0))
+               + png_chunk(b"IDAT", zlib.compress(raw))
+               + png_chunk(b"IEND", b""))
+        (self.folder / "tiny.png").write_bytes(png)
+        ged = self.folder / "bad_crop.ged"
+        ged.write_text(
+            "0 HEAD\n1 GEDC\n2 VERS 7.0\n"
+            "0 @P1@ INDI\n1 NAME Ada /Bounds/\n1 NOTE Inline scan\n"
+            "2 OBJE @O1@\n3 CROP\n4 LEFT 0\n4 TOP 0\n4 WIDTH 999\n4 HEIGHT 999\n"
+            "0 @O1@ OBJE\n1 FILE tiny.png\n2 FORM image/png\n0 TRLR\n",
+            encoding="utf-8",
+        )
+        svg = genealib.export_tree(ged, self.folder / "bad_crop.svg", content="profiles", media=self.folder).read_text(encoding="utf-8")
+        self.assertIn("data:image/png;base64,", svg)
+        self.assertNotIn("data-crop-pending", svg)

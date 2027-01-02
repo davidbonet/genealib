@@ -271,3 +271,17 @@ test('all five languages translate Fan mode labels and messages', () => {
     }
   }
 });
+
+test('deep sparse fan generations keep non-degenerate wedge arc coordinates', () => {
+  const people = [];
+  for (let i = 0; i <= 26; i++) {
+    people.push({id: 'person-' + i, name: 'Ancestor ' + i, father: i < 26 ? 'person-' + (i + 1) : undefined});
+  }
+  const svg = api.renderFanChart('person-0', people, [], 'Deep Fan');
+  const outer = svg.querySelectorAll('.fan-cell').at(-1);
+  const wedge = outer.children.find(c => c.tagName === 'path');
+  const d = wedge.getAttribute('d');
+  const match = /^M([^ ]+) ([^ ]+) A[^ ]+ [^ ]+ 0 [01] [01] ([^ ]+) ([^ ]+)/.exec(d);
+  assert.ok(match, d);
+  assert.ok(match[1] !== match[3] || match[2] !== match[4], 'Expected distinct outer arc endpoints: ' + d);
+});

@@ -41,7 +41,7 @@ function photoCaptionText(item, inline = false) {
   } else if (!item.demo && item.refs.length) {
     text += item.refs.join(' – ');
   }
-  if (!item.url) text += ui(' – File unavailable');
+  if (!(item.mediaKey || item.url)) text += ui(' – File unavailable');
   else if (!item.demo && documentFile) {
     if (item.pdf) text += ' – PDF';
     text += ' – ' + ui('Download original') + (item.downloadOnly ? ' (' + item.downloadOnly.toUpperCase() + ')' : '');
@@ -53,11 +53,18 @@ function photoFigure(item, original = false, inline = false) {
   const figure = htmlElement('figure'), caption = htmlElement('figcaption');
   const documentFile = item.pdf || item.downloadOnly;
   const title = photoTitle(item);
-  if (item.url && !documentFile) {
+  if ((item.mediaKey || item.url) && !documentFile) {
     const image = htmlElement('img');
     image.alt = title;
     if (!original) image.loading = 'lazy';
     image.src = !original && item.preview && (inline || !item.crop) ? item.preview : item.url;
+    if (!original && inline && item.crop && !item.preview && !item.cropFailed && typeof ensurePhotoCrops === 'function') {
+      if (item.id) image.dataset.cropPending = item.id;
+      ensurePhotoCrops([item]).then(() => {
+        if (item.preview) image.src = item.preview;
+        image.removeAttribute('data-crop-pending');
+      });
+    }
     if (original) figure.append(image);
     else {
       const link = localLink('',item.id);
@@ -85,7 +92,7 @@ function photoFigure(item, original = false, inline = false) {
     }
     caption.append(credits);
   } else if (!item.demo && item.refs.length) caption.append(htmlElement('p',item.refs.join(' – '),'photo-sources'));
-  if (!item.url) caption.append(htmlElement('small',ui(' – File unavailable')));
+  if (!(item.mediaKey || item.url)) caption.append(htmlElement('small',ui(' – File unavailable')));
   else if (!item.demo && (documentFile || original)) {
     if (item.pdf) {
       const pdf = htmlElement('a','PDF');
@@ -110,7 +117,7 @@ function photoFigure(item, original = false, inline = false) {
 function uniqueFigures() {
   const shown = new Set();
   return item => {
-    const file = item.url || [item.fileIndex,item.path];
+    const file = item.mediaKey || item.url || [item.fileIndex,item.path];
     const key = JSON.stringify([file,item.crop,item.title,item.caption,item.refs]);
     if (shown.has(key)) return false;
     shown.add(key);
@@ -200,6 +207,16 @@ function cardTrades(group) {
   return [...names.values()].filter(s => !/^(?:jubilat|jubilada|jubilado)$/i.test(s));
 }
 
+const yearAgeFormats = new Map();
+function formatAgeYears(years) {
+  let formatter = yearAgeFormats.get(viewerLanguage);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(viewerLanguage,{style:'unit',unit:'year',unitDisplay:'long'});
+    yearAgeFormats.set(viewerLanguage, formatter);
+  }
+  return formatter.format(years);
+}
+
 // Keep the full event, including its citations and media, whenever its
 // description is condensed on the diagram. Work only with localized,
 // privacy-filtered events. Never store these summaries on the GEDCOM model.
@@ -229,7 +246,7 @@ function detailedCardSummary(record, events, indexes, placeIndexes = new Map()) 
     const line = record.facts[indexes.get(event)];
     if (tag === 'DEAT' && event.ages?.length === 1 && /^\d+y$/.test(event.ages[0])) {
       const years = +event.ages[0].slice(0,-1);
-      const age = new Intl.NumberFormat(viewerLanguage,{style:'unit',unit:'year',unitDisplay:'long'}).format(years);
+      const age = formatAgeYears(years);
       const index = indexes.get(event);
       changes.set(index,[line+' ('+age+')']);
       changes.set(index+1,[]);
@@ -522,7 +539,7 @@ function renderGroups(tree, biographies) {
     return body;
   };
   tree.renderFamilyGroup = (familyId, prepare) => {
-    const family = tree.families.find(item => item.id === familyId);
+    const family = tree.familiesById ? tree.familiesById.get(familyId) : tree.families.find(item => item.id === familyId);
     if (!family) return null;
     const group = buildFamilyEntry(family);
     prepare?.(group);
@@ -644,12 +661,12 @@ function pedigreeCard(person, context, font) {
 
 // A shield has its own slot. Attaching arms never displaces a third photograph.
 function cardImages(record, portraits, arms, maximum = 3) {
-  if (!portraits && !arms) return [];
+  if ((!portraits && !arms) || !record.media?.length) return [];
   const include = uniqueFigures();
   for (const note of record.notes || []) for (const item of note.media) if (!item.profileOnly) include(item);
   // Couple cards have no disclosure. Keep direct family event images on the
   // connector, as well as explicit shields and portrait crops on either card.
-  const available = record.media.filter(item => item.url && !item.pdf && !item.downloadOnly &&
+  const available = record.media.filter(item => (item.mediaKey || item.url) && !item.pdf && !item.downloadOnly &&
     item.role !== 'document' &&
     (item.eventIndex === undefined || record.partners || item.role === 'arms' || item.crop || item.profileOnly) &&
     include(item));
@@ -659,8 +676,9 @@ function cardImages(record, portraits, arms, maximum = 3) {
   return photos;
 }
 
+let sharedMeasureContext = null;
 function cardFactory(incoming, font, images, biographies) {
-  const context = document.createElement('canvas').getContext('2d');
+  const context = sharedMeasureContext ??= document.createElement('canvas').getContext('2d');
   const scale = (images?.textSize || 100)/100;
   const factFont = (12*scale)+'px ' + (font || 'Inter, sans-serif');
   function lines(text, name, limit, dateOnly) {
@@ -801,8 +819,12 @@ function cardFactory(incoming, font, images, biographies) {
       const cell = (width-10)/photos.length;
       for (const [index, photo] of photos.entries()) {
         const title = photo.title || (photo.role === 'arms' ? ui('Coat of arms') : record.name || ui('Photograph'));
-        const image = treeSvgElement('image',{href:photo.preview || photo.url,x:-width/2+7+index*cell,
-          y,width:cell-4,height:70,'data-photo':photo.id,role:'button',tabindex:0,'aria-label':title});
+        const pendingCrop = Boolean(photo.crop && !photo.preview && !photo.cropFailed && typeof ensurePhotoCrops === 'function');
+        const attrs = {x:-width/2+7+index*cell, y, width:cell-4, height:70,
+          'data-photo':photo.id, role:'button', tabindex:0, 'aria-label':title};
+        if (pendingCrop) attrs['data-crop-pending'] = photo.id;
+        else attrs.href = photo.preview || photo.url;
+        const image = treeSvgElement('image', attrs);
         if (photo.role === 'arms') image.setAttribute('data-arms','');
         image.append(treeSvgElement('title',{},title));
         content.append(image);
@@ -876,10 +898,11 @@ function viewerModel(tree) {
     for (const person of pickerPeople(tree.people)) {
       const summary = (biographies.get(person.id)?.summary?.facts || person.facts).slice(0,2).join(' – ');
       // Keep the same option objects for the active selection and comparison.
-      const option = byId.get(person.id) || new Option('', person.id);
+      const option = byId.get(person.id) || {value: person.id, textContent: '', dataset: {}};
       option.nameForms = person.nameForms;
       option.searchNames = person.searchNames;
       option.textContent = person.pickerName + (summary ? ' | ' + summary : '');
+      option.dataset = {};
       for (const key of ['name','pickerName','sex','chrY','father','mother']) if (person[key]) option.dataset[key] = person[key];
       if (person.withoutDeath) option.dataset.withoutDeath = '1';
       options.push(option);
@@ -889,11 +912,21 @@ function viewerModel(tree) {
   refreshLanguage();
   const incoming = new Set(tree.families.flatMap(f => f.children.concat(f.challenged || [])));
   for (const [,child,steps] of tree.links) if (steps) incoming.add(child);
+  const peopleById = new Map(tree.people.map(person => [person.id, person]));
+  const familiesById = new Map(tree.families.map(family => [family.id, family]));
   function cards(view, compact, {visible, labelsFor, endpoints = [], showAll = false, font, images} = {}) {
     const makeCard = cardFactory(incoming,font,images,biographies);
     const result = new Map();
+    if (visible) {
+      for (const id of visible) {
+        const person = peopleById.get(id);
+        if (!person) continue;
+        const card = makeCard(person, view, compact, labelsFor?.(id), endpoints.includes(id), showAll);
+        result.set(id, card.node);
+      }
+      return result;
+    }
     for (const person of tree.people) {
-      if (visible && !visible.has(person.id)) continue;
       const card = makeCard(person, view, compact, labelsFor?.(person.id), endpoints.includes(person.id), showAll);
       result.set(person.id, card.node);
     }
@@ -921,5 +954,5 @@ function viewerModel(tree) {
     }
     return result;
   }
-  return Object.assign(tree, {options,cards,refreshLanguage,familyCards,biographies});
+  return Object.assign(tree, {options,cards,refreshLanguage,familyCards,biographies,incoming,peopleById,familiesById});
 }

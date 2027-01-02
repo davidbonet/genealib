@@ -17,7 +17,7 @@ if __name__ == "__main__":
     add_encoding_argument(parser)
     args = parser.parse_args()
     try:
-        tree = read_tree(args.files, strict=True, encoding=args.encoding)
+        tree = read_tree(args.files, strict=True, encoding=args.encoding, counts_only=True)
     except (ValueError, OSError, RuntimeError) as error:
         sys.exit(f"Validation failed. {error}")
-    print(f"Validated {len(tree['people'])} people and {len(tree['families'])} family groups.")
+    print(f"Validated {tree['people']} people and {tree['families']} family groups.")

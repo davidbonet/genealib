@@ -174,20 +174,31 @@ function fanUprightAngle(deg) {
 }
 
 function fanFormat(n) {
+  if (n && Math.abs(n) < 0.05) return Math.round(n * 1e6) / 1e6;
   return Math.round(n * 1000) / 1000;
 }
 
+function fanCoord(n, fine) {
+  return fine ? Math.round(n * 1e5) / 1e5 : Math.round(n * 1000) / 1000;
+}
+
+let sharedFanMeasureContext = null;
 function fanMeasureContext() {
+  if (sharedFanMeasureContext) return sharedFanMeasureContext;
   if (typeof document !== 'undefined' && document.createElement) {
     const canvas = document.createElement('canvas');
-    if (canvas?.getContext) return canvas.getContext('2d');
+    if (canvas?.getContext) {
+      sharedFanMeasureContext = canvas.getContext('2d');
+      return sharedFanMeasureContext;
+    }
   }
   return null;
 }
 
 function fanTextWidth(ctx, text, size, font) {
   if (ctx) {
-    ctx.font = size + 'px ' + font;
+    const spec = size + 'px ' + font;
+    if (ctx.font !== spec) ctx.font = spec;
     return ctx.measureText(text).width;
   }
   return text.length * size * 0.56;
@@ -216,14 +227,14 @@ function fanFitLabel(name, maxWidth, maxHeight, maxFont, minFont, font, ctx, max
   const limit = Math.max(10, limitFor(chosen.length, minFont));
   const widest = Math.max(...chosen.map(line => widthOf(line, base)), 1);
   const scale = Math.min(maxFont / base, limit / widest, maxHeight / (chosen.length * base * 1.16));
-  return {lines: chosen, size: base, leading: base * 1.16, scale: Math.max(0.002, scale), limit};
+  return {lines: chosen, size: base, leading: base * 1.16, scale: Math.max(1e-5, scale), limit};
 }
 
 function renderFanChart(rootId, people, families, title, options = {}) {
   const inverted = Boolean(options.inverted);
   const mirrored = Boolean(options.mirrored);
   const font = options.font || 'Georgia, serif';
-  const result = buildFanSlots(rootId, people, families, options);
+  const result = options.fanData || buildFanSlots(rootId, people, families, options);
   const {slots, maxGen, fullDepth, branchDepths, truncated, budgetCapped, occurrences} = result;
   const radii = fanRadii(maxGen);
   const outerR = radii[maxGen];
@@ -237,15 +248,16 @@ function renderFanChart(rootId, people, families, title, options = {}) {
     return {x: cx + r * Math.sin(rad), y: cy + (inverted ? 1 : -1) * r * Math.cos(rad)};
   };
   const arcPath = (rIn, rOut, deg0, deg1) => {
+    const fine = deg1 - deg0 < 0.25;
     const p0 = point(rOut, deg0), p1 = point(rOut, deg1);
     const p2 = point(rIn, deg1), p3 = point(rIn, deg0);
     const large = deg1 - deg0 > 180 ? 1 : 0;
     const outerSweep = inverted ? 0 : 1;
     const innerSweep = inverted ? 1 : 0;
-    return 'M' + fanFormat(p0.x) + ' ' + fanFormat(p0.y)
-      + ' A' + fanFormat(rOut) + ' ' + fanFormat(rOut) + ' 0 ' + large + ' ' + outerSweep + ' ' + fanFormat(p1.x) + ' ' + fanFormat(p1.y)
-      + ' L' + fanFormat(p2.x) + ' ' + fanFormat(p2.y)
-      + ' A' + fanFormat(rIn) + ' ' + fanFormat(rIn) + ' 0 ' + large + ' ' + innerSweep + ' ' + fanFormat(p3.x) + ' ' + fanFormat(p3.y)
+    return 'M' + fanCoord(p0.x, fine) + ' ' + fanCoord(p0.y, fine)
+      + ' A' + fanFormat(rOut) + ' ' + fanFormat(rOut) + ' 0 ' + large + ' ' + outerSweep + ' ' + fanCoord(p1.x, fine) + ' ' + fanCoord(p1.y, fine)
+      + ' L' + fanCoord(p2.x, fine) + ' ' + fanCoord(p2.y, fine)
+      + ' A' + fanFormat(rIn) + ' ' + fanFormat(rIn) + ' 0 ' + large + ' ' + innerSweep + ' ' + fanCoord(p3.x, fine) + ' ' + fanCoord(p3.y, fine)
       + ' Z';
   };
   const circlePath = r =>
@@ -303,6 +315,7 @@ function renderFanChart(rootId, people, families, title, options = {}) {
 
   const ctx = fanMeasureContext();
   const seenIds = new Set();
+  const fittedCache = new Map();
   const cellsGroup = treeSvgElement('g', {class: 'fan-cells'});
   panel.append(cellsGroup);
   let minRenderedFont = 15;
@@ -362,7 +375,7 @@ function renderFanChart(rootId, people, families, title, options = {}) {
       if (radial) {
         labelAngle = fanUprightAngle(outDeg);
         maxW = (rOut - rIn) - 10;
-        maxH = Math.max(0.04, 2 * (rIn + 6) * Math.sin(spanRad / 2) * 0.82);
+        maxH = Math.max(1e-4, 2 * (rIn + 6) * Math.sin(spanRad / 2) * 0.82);
         widthFn = () => maxW;
       } else {
         labelAngle = fanUprightAngle(outDeg + 90);
@@ -377,36 +390,35 @@ function renderFanChart(rootId, people, families, title, options = {}) {
         maxW = widthFn(1, 12);
       }
     }
-    cell.dataset.cx = String(fanFormat(labelX));
-    cell.dataset.cy = String(fanFormat(labelY));
+    const fineCenter = spanDeg < 0.25;
+    cell.dataset.cx = String(fanCoord(labelX, fineCenter));
+    cell.dataset.cy = String(fanCoord(labelY, fineCenter));
 
-    let lines, textSize, leading, scale = 1, fittedWidth = maxW;
-    if (radial && maxH < 7.2) {
-      // Narrow zoom-to-read ray: render canonical 10px glyphs under an SVG scale
-      // transform so browsers never hit minimum font-size quantization when zoomed in.
-      const base = 10;
-      const w10 = Math.max(1, fanTextWidth(ctx, person.name, base, font));
-      scale = Math.max(0.002, Math.min((maxH * 0.86) / base, maxW / w10));
-      lines = [person.name];
-      textSize = base;
-      leading = base * 1.16;
-    } else {
-      const maxFont = gen === 0 ? 15 : gen === 1 ? 14.5 : gen === 2 ? 13.5 : gen === 3 ? 12.5
-        : gen === 4 ? 12 : gen === 5 ? 11.5 : gen === 6 ? 10.5 : 9.5;
-      const minFont = gen <= 3 ? 7.5 : 5;
-      const maxLines = gen === 0 ? 3 : radial ? (maxH >= 36 ? 3 : maxH >= 20 ? 2 : 1) : 3;
-      const fitted = fanFitLabel(person.name, widthFn, maxH, Math.min(maxFont, maxH * 0.86), minFont, font, ctx, maxLines);
-      lines = fitted.lines;
-      textSize = fitted.size;
-      leading = fitted.leading;
-      scale = fitted.scale;
-      fittedWidth = fitted.limit;
+    const fitKey = id + ':' + gen;
+    let fitted = fittedCache.get(fitKey);
+    if (!fitted) {
+      if (radial && maxH < 7.2) {
+        // Narrow zoom-to-read ray: render canonical 10px glyphs under an SVG scale
+        // transform so browsers never hit minimum font-size quantization when zoomed in.
+        const base = 10;
+        const w10 = Math.max(1, fanTextWidth(ctx, person.name, base, font));
+        const scale = Math.max(1e-5, Math.min((maxH * 0.86) / base, maxW / w10));
+        fitted = {lines: [person.name], size: base, leading: base * 1.16, scale, limit: maxW};
+      } else {
+        const maxFont = gen === 0 ? 15 : gen === 1 ? 14.5 : gen === 2 ? 13.5 : gen === 3 ? 12.5
+          : gen === 4 ? 12 : gen === 5 ? 11.5 : gen === 6 ? 10.5 : 9.5;
+        const minFont = gen <= 3 ? 7.5 : 5;
+        const maxLines = gen === 0 ? 3 : radial ? (maxH >= 36 ? 3 : maxH >= 20 ? 2 : 1) : 3;
+        fitted = fanFitLabel(person.name, widthFn, maxH, Math.min(maxFont, maxH * 0.86), minFont, font, ctx, maxLines);
+      }
+      fittedCache.set(fitKey, fitted);
     }
+    const {lines, size: textSize, leading, scale, limit: fittedWidth} = fitted;
     cell.dataset.fanWidth = String(fanFormat(fittedWidth));
     const effectiveFont = textSize * scale;
     if (effectiveFont < minRenderedFont) minRenderedFont = effectiveFont;
 
-    const transform = 'translate(' + fanFormat(labelX) + ' ' + fanFormat(labelY) + ')'
+    const transform = 'translate(' + fanCoord(labelX, fineCenter) + ' ' + fanCoord(labelY, fineCenter) + ')'
       + (Math.abs(labelAngle) > 0.05 ? ' rotate(' + fanFormat(labelAngle) + ')' : '')
       + (Math.abs(scale - 1) > 0.001 ? ' scale(' + fanFormat(scale) + ')' : '');
     const labelGroup = treeSvgElement('g', {transform});

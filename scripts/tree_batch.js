@@ -2,7 +2,7 @@
 // filtering, exactly as the viewer does when a tree is opened.
 function batchInput(inputs, config, report) {
   viewerLanguage = config.language;
-  const prepared = prepareGedcom(inputs,config);
+  const prepared = prepareGedcom(inputs,{...config,format:false});
   let review, suggestions = [];
   if (config.matches.length || (report && prepared.merge && !config.filtered && !config.anonymize)) {
     if (!prepared.merge) throw new Error('A match requires multiple files.');

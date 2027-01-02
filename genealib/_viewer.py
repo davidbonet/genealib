@@ -2,6 +2,7 @@
 
 from codecs import BOM_UTF8, BOM_UTF16_BE, BOM_UTF16_LE
 from filecmp import cmp
+from functools import lru_cache
 import json
 from pathlib import Path
 import re
@@ -25,7 +26,8 @@ try {
     });
   const tree = readGedcom(files, {filtered:process.argv.includes('filtered'),
     anonymize:process.argv.includes('anonymize'), strict:process.argv.includes('strict')});
-  process.stdout.write(JSON.stringify(tree));
+  process.stdout.write(JSON.stringify(process.argv.includes('counts')
+    ? {people:tree.people.length, families:tree.families.length} : tree));
 } catch (error) {
   const prefix = error.fileIndex === undefined ? '' : 'File ' + (error.fileIndex + 1) + ' – ';
   console.error(prefix + error.message);
@@ -90,7 +92,7 @@ def read_sources(paths, encoding, decode_ansel):
     return inputs
 
 
-def read_tree(path, *, filtered=False, anonymize=False, strict=False, encoding=None):
+def read_tree(path, *, filtered=False, anonymize=False, strict=False, encoding=None, counts_only=False):
     command = ["node", "-e", READER]
     if anonymize:
         command.append("anonymize")
@@ -98,6 +100,8 @@ def read_tree(path, *, filtered=False, anonymize=False, strict=False, encoding=N
         command.append("strict")
     if filtered:
         command.append("filtered")
+    if counts_only:
+        command.append("counts")
     paths = [path] if isinstance(path, (str, Path)) else list(path)
     data = json.dumps(read_sources(paths, encoding, lambda text: {"ansel": text}), ensure_ascii=False)
     try:
@@ -126,8 +130,39 @@ def write_page(path, page, *, public=False):
         Path(temp.name).unlink(missing_ok=True)
 
 
+@lru_cache(maxsize=1)
+def _viewer_template(path_str, mtime_ns, size):
+    page = Path(path_str).read_text(encoding="utf-8")
+    examples = {json.loads(data): key for key, data in re.findall(
+        r'<script id="(sample|spain|britain|romanov|kennedy|mythology)" type="application/json">(.*?)</script>', page)}
+    max_len = max((len(text) for text in examples), default=0)
+    start = '<script id="preload" type="application/json">'
+    empty = start + 'null</script>'
+    if page.count(empty) == 1:
+        head, tail = page.split(empty, 1)
+        prefix, suffix = head + start, '</script>' + tail
+    else:
+        prefix = suffix = None
+    return page, examples, max_len, prefix, suffix
+
+
+def _load_viewer_template():
+    path = BASE / "index.html"
+    stat = path.stat()
+    return _viewer_template(str(path), stat.st_mtime_ns, stat.st_size)
+
+
+def standalone_page_json(tree_json):
+    _, _, _, prefix, suffix = _load_viewer_template()
+    if prefix is None:
+        raise ValueError("Expected a public Genealib viewer with an empty preload.")
+    return prefix + tree_json + suffix
+
+
 def standalone_page(tree):
-    page = (BASE / "index.html").read_text(encoding="utf-8")
+    if not tree.get("selectionOnly"):
+        return standalone_page_json(script_json(tree))
+    page = _load_viewer_template()[0]
     if tree.get("selectionOnly"):
         # A public demo can itself be the source. Omit the bundled originals
         # and retain only the verified images referenced by this selection.
@@ -176,10 +211,8 @@ def source_filenames(paths, private):
 
 def _source_options(paths, inputs, matches, *, private=True, media=False, encoding=None):
     # Never resolve paths from personal GEDCOMs against the demo collection.
-    page = (BASE / "index.html").read_text(encoding="utf-8")
-    examples = {json.loads(data): key for key, data in re.findall(
-        r'<script id="(sample|spain|britain|romanov|kennedy|mythology)" type="application/json">(.*?)</script>', page)}
-    demo = not media and all(text in examples for text in inputs)
+    _, examples, max_len, _, _ = _load_viewer_template()
+    demo = not media and all(len(text) <= max_len and text in examples for text in inputs)
     if demo:
         special = {"sample": "examples/demo.ged", "kennedy": "examples/kennedy/kennedy.ged",
                    "mythology": "examples/mythology/mythology.ged"}

@@ -1,16 +1,25 @@
 // Resolve media only against the user's selection. Never fetch a GEDCOM path.
+function nfcPath(text) {
+  return /[^\x00-\x7f]/.test(text) ? text.normalize('NFC') : text;
+}
+
 function selectedMedia(files, gedcoms) {
   const directories = gedcoms.map(file => (file.webkitRelativePath || '').split('/').slice(0,-1).join('/'));
   const index = new Map();
   for (const file of files) {
-    const path = (file.webkitRelativePath || file.name).normalize('NFC');
+    const path = nfcPath(file.webkitRelativePath || file.name);
     index.set(path, index.has(path) ? null : file);
   }
+  const cache = new Map();
   return (raw,fileIndex = 0) => {
+    const key = fileIndex + '\0' + raw;
+    if (cache.has(key)) return cache.get(key);
     const directory = directories[fileIndex];
     const path = raw.replaceAll('\\','/').replace(/^(\.\/)+/,'');
-    if (/^(?:\/|[a-z][a-z\d+.-]*:)/i.test(path) || path.split('/').includes('..')) return null;
-    return index.get((directory ? directory+'/'+path : path.split('/').at(-1)).normalize('NFC'));
+    const result = (/^(?:\/|[a-z][a-z\d+.-]*:)/i.test(path) || path.split('/').includes('..'))
+      ? null : index.get(nfcPath(directory ? directory+'/'+path : path.split('/').at(-1)));
+    cache.set(key, result);
+    return result;
   };
 }
 
@@ -35,7 +44,7 @@ async function cropPhoto(item, loadedImage = null) {
     const mime = type === 'image/png' || type === 'image/gif' ? 'image/png' : 'image/jpeg';
     const blob = await new Promise(resolve => canvas.toBlob(resolve, mime, 0.86));
     if (blob) {
-      item.preview = URL.createObjectURL(blob);
+      item.preview = createTrackedObjectUrl(blob);
       return;
     }
   }
@@ -58,8 +67,137 @@ function* mediaGroups(tree) {
 }
 
 const attachmentFiles = new WeakMap();
+const cropPreviews = new Map();
+const pendingCropImages = new Map();
+const pendingCrops = new Map();
+let activeObjectUrls = [];
+
+function createTrackedObjectUrl(blob) {
+  const url = URL.createObjectURL(blob);
+  activeObjectUrls.push(url);
+  return url;
+}
+
+function resetMediaCaches() {
+  if (typeof URL !== 'undefined' && typeof URL.revokeObjectURL === 'function') {
+    for (const url of activeObjectUrls) URL.revokeObjectURL(url);
+  }
+  activeObjectUrls = [];
+  cropPreviews.clear();
+  pendingCrops.clear();
+}
+
+// Crop local photographs lazily for only the records currently rendered or
+// exported, instead of decoding hundreds of high-resolution files on open.
+async function ensurePhotoCrops(items, onItem = null, shouldContinue = null) {
+  const grouped = new Map();
+  let updated = false;
+  for (const item of items) {
+    if (!item?.crop || !(item.mediaKey || item.url) || item.pdf || item.downloadOnly || item.cropFailed) continue;
+    if (item.preview) {
+      onItem?.(item);
+      continue;
+    }
+    const url = item.url;
+    if (!url) continue;
+    const key = url + '|' + item.crop.join(',');
+    if (cropPreviews.has(key)) {
+      const cached = cropPreviews.get(key);
+      if (cached) {
+        item.preview = cached;
+        updated = true;
+      } else {
+        item.cropFailed = true;
+      }
+      onItem?.(item);
+      continue;
+    }
+    if (!grouped.has(url)) grouped.set(url, []);
+    grouped.get(url).push(item);
+  }
+  if (!grouped.size) return updated;
+  const entries = [...grouped.entries()];
+  let next = 0;
+  function loadSource(url) {
+    if (!pendingCropImages.has(url)) {
+      const promise = (async () => {
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        return image;
+      })();
+      pendingCropImages.set(url, promise);
+      promise.finally(() => pendingCropImages.delete(url));
+    }
+    return pendingCropImages.get(url);
+  }
+  function runCrop(key, item, image) {
+    if (!pendingCrops.has(key)) {
+      const promise = (async () => {
+        try {
+          await cropPhoto(item, image);
+        } catch { /* Keep the original available. */ }
+        const preview = item.preview || null;
+        cropPreviews.set(key, preview);
+        return preview;
+      })();
+      pendingCrops.set(key, promise);
+      promise.finally(() => pendingCrops.delete(key));
+    }
+    return pendingCrops.get(key);
+  }
+  async function worker() {
+    while (next < entries.length) {
+      if (shouldContinue && !shouldContinue()) return;
+      const [url, group] = entries[next++];
+      let image;
+      try { image = await loadSource(url); } catch {
+        for (const item of group) {
+          const key = url + '|' + item.crop.join(',');
+          cropPreviews.set(key, null);
+          item.cropFailed = true;
+          onItem?.(item);
+        }
+        continue;
+      }
+      for (const item of group) {
+        if (shouldContinue && !shouldContinue()) return;
+        if (item.preview) {
+          updated = true;
+          onItem?.(item);
+          continue;
+        }
+        const key = url + '|' + item.crop.join(',');
+        if (cropPreviews.has(key)) {
+          const cached = cropPreviews.get(key);
+          if (cached) {
+            item.preview = cached;
+            updated = true;
+          } else {
+            item.cropFailed = true;
+          }
+          onItem?.(item);
+          continue;
+        }
+        const preview = await runCrop(key, item, image);
+        if (preview) {
+          item.preview = preview;
+          updated = true;
+        } else {
+          item.cropFailed = true;
+        }
+        onItem?.(item);
+      }
+    }
+  }
+  await Promise.all(Array.from({length:Math.min(4, entries.length)}, worker));
+  return updated;
+}
+
 async function attachMedia(tree, lookup) {
+  resetMediaCaches();
   const urls = new Map();
+  const fileKeys = new Map();
   tree.photos = new Map();
   // Separate folders can contain different photos with the same inline path.
   // Keep one attachment per selected file, or one placeholder if all are missing.
@@ -73,9 +211,8 @@ async function attachMedia(tree, lookup) {
     }
     return copies.size ? [...copies.values()] : [base];
   }
-  const cropsByUrl = new Map();
   for (const group of mediaGroups(tree)) {
-    group.media = group.media.flatMap(inlineCopies);
+    if (group.media.some(item => item.inlineFiles)) group.media = group.media.flatMap(inlineCopies);
     for (const item of group.media) {
       let file = lookup(item.path,item.fileIndex);
       for (const index of item.otherFiles || []) file ||= lookup(item.path,index);
@@ -85,55 +222,35 @@ async function attachMedia(tree, lookup) {
       const download = /\.(docx?|xlsx?|heic|jp2|json|zip)$/i.exec(file.name);
       if (!download && !/^(image\/(jpeg|png|gif|webp)|application\/pdf)$/.test(file.type)) continue;
       if (download) item.downloadOnly = download[1].toLowerCase();
-      if (!urls.has(file)) urls.set(file,URL.createObjectURL(download
-        ? file.slice(0,file.size,'application/octet-stream') : file));
+      if (!fileKeys.has(file)) fileKeys.set(file, 'file-' + fileKeys.size);
       attachmentFiles.set(item,file);
-      item.url = urls.get(file);
+      item.mediaKey = fileKeys.get(file);
+      const slice = Boolean(download);
+      Object.defineProperty(item, 'url', {
+        configurable: true,
+        enumerable: true,
+        get() {
+          let url = urls.get(file);
+          if (!url) {
+            url = createTrackedObjectUrl(slice ? file.slice(0,file.size,'application/octet-stream') : file);
+            urls.set(file, url);
+          }
+          return url;
+        },
+        set(value) { urls.set(file, value); }
+      });
       item.filename = file.name;
       item.pdf = !download && file.type === 'application/pdf';
       if (item.pdf || item.downloadOnly) continue;
       item.id = 'photo-' + tree.photos.size;
       tree.photos.set(item.id, item);
-      if (item.crop) {
-        if (!cropsByUrl.has(item.url)) cropsByUrl.set(item.url, []);
-        cropsByUrl.get(item.url).push(item);
-      }
     }
-  }
-  if (cropsByUrl.size) {
-    const previews = new Map();
-    const entries = [...cropsByUrl.entries()];
-    let next = 0;
-    async function worker() {
-      while (next < entries.length) {
-        const [url, items] = entries[next++];
-        let image;
-        try {
-          image = new Image();
-          image.src = url;
-          await image.decode();
-        } catch {
-          continue;
-        }
-        for (const item of items) {
-          const key = url + '|' + item.crop.join(',');
-          if (previews.has(key)) {
-            item.preview = previews.get(key);
-            continue;
-          }
-          try {
-            await cropPhoto(item, image);
-            if (item.preview) previews.set(key, item.preview);
-          } catch { /* Keep the original available. */ }
-        }
-      }
-    }
-    await Promise.all(Array.from({length:Math.min(4, entries.length)}, worker));
   }
 }
 
 // Only verified, built-in samples use these assets. Imported paths never reach this lookup.
 async function attachDemoMedia(tree, portraits) {
+  resetMediaCaches();
   tree.photos = new Map();
   tree.portraitCredits = new Map();
   tree.documentImages = new Map();
@@ -216,7 +333,7 @@ async function inspectGedcom(file) {
   return {file,options};
 }
 
-async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}, choose = chooseGedcomEncoding) {
+async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}, choose = chooseGedcomEncoding, format = true) {
   filtered = filtered || anonymize;
   const candidates = files.filter(f => /\.(ged|gedcom)$/i.test(f.name));
   source.files = candidates.map(f => f.webkitRelativePath || f.name);
@@ -258,20 +375,20 @@ async function openGedcomFiles(files, filtered, review, anonymize = false, sourc
   try {
     // Never show dates, relatives or excluded people in a names-only import.
     if (review && !filtered && inputs.length > 1) {
-      const prepared = prepareGedcom(inputs);
+      const prepared = prepareGedcom(inputs, {format});
       const pairs = await review(prepared.merge,candidates.map(file => file.webkitRelativePath || file.name));
       if (pairs === null) return null;
       source.matches = pairs.map(pair => pair.map(record =>
         (record.fileIndex+1) + ':' + record.key.replace(/^@\d+:/,'').slice(0,-1)));
       tree = prepared.read(pairs);
-    } else tree = readGedcom(inputs,{filtered,anonymize});
+    } else tree = readGedcom(inputs,{filtered,anonymize,format});
   } catch (error) {
     error.filename = candidates[error.fileIndex]?.name;
     throw error;
   }
   if (!filtered) {
     await attachMedia(tree,selectedMedia(files,candidates));
-    if ([...mediaGroups(tree)].some(group => group.media.some(item => item.url))) {
+    if ([...mediaGroups(tree)].some(group => group.media.some(item => item.mediaKey || item.url))) {
       const directory = source.files[0].split('/').slice(0,-1);
       while (directory.length && !source.files.every(path => path.startsWith(directory.join('/')+'/'))) directory.pop();
       source.media = directory.join('/') || '.';
@@ -339,7 +456,7 @@ function startImporter() {
         }
       }
       if (!tree) {
-        tree = await openGedcomFiles(files,filtered,reviewGedcomMatches,anonymize,source);
+        tree = await openGedcomFiles(files,filtered,reviewGedcomMatches,anonymize,source,chooseGedcomEncoding,false);
         if (!tree) {
           busy = false;
           message.textContent = '';

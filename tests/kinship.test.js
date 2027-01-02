@@ -1165,3 +1165,34 @@ test('prepared comparison pairs reuse shared ancestry across scopes and earlier 
     }
   }
 });
+
+test('Colleau O(N) expected DNA pass matches the recursive additive matrix under heavy endogamy', () => {
+  const spain = fs.readFileSync(path.join(__dirname, '..', 'examples/royals/spain.ged'), 'utf8');
+  const britain = fs.readFileSync(path.join(__dirname, '..', 'examples/royals/britain.ged'), 'utf8');
+  const tree = readGedcom([spain, britain]);
+  const graph = api.treeKinshipGraph(tree);
+  const order = graph.birthOrder;
+  const idx = new Map(order.map((id, i) => [id, i]));
+  const parents = order.map(id => graph.birthParents.get(id).map(p => idx.get(p)));
+  const memo = new Map();
+  function refCoeff(a, b) {
+    if (a === undefined || b === undefined) return 0;
+    if (a < b) return refCoeff(b, a);
+    const key = a * order.length + b;
+    if (!memo.has(key)) {
+      const [l, r] = parents[a];
+      memo.set(key, a === b ? 1 + refCoeff(l, r) / 2 : (refCoeff(l, b) + refCoeff(r, b)) / 2);
+    }
+    return memo.get(key);
+  }
+  const anchors = ['Felipe VI of Spain', 'Queen Victoria', 'Charles III']
+    .map(name => tree.people.find(p => p.name === name || p.nameForms?.some(f => f.name === name)).id);
+  for (const anchor of anchors) {
+    const u = idx.get(anchor);
+    for (const other of order) {
+      const got = graph.expected(anchor, other);
+      const want = refCoeff(u, idx.get(other));
+      assert.ok(Math.abs(got - want) < 1e-12, `${anchor} vs ${other}: ${got} !== ${want}`);
+    }
+  }
+});

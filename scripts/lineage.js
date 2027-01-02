@@ -1057,9 +1057,43 @@ function comparisonDetour(exit, entry, blocked) {
   // A skipped generation may have a clear corridor between its households.
   // Choose the closest free point to the midpoint of the two endpoints.
   const midpoint = (exit + entry) / 2;
-  const candidates = [midpoint, 8, ...blocked.flat()];
-  return candidates.filter(x => x >= 8 && blocked.every(([left, right]) => x <= left || right <= x))
-    .reduce((nearest, x) => Math.abs(x - midpoint) < Math.abs(nearest - midpoint) ? x : nearest, Infinity);
+  if (!blocked.length) return Math.max(8, midpoint);
+  const sorted = blocked.slice().sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  // Merge strictly overlapping open intervals so touching boundaries stay free.
+  const merged = [];
+  for (let i = 0; i < sorted.length; i++) {
+    const [left, right] = sorted[i];
+    if (left >= right) continue;
+    const last = merged[merged.length - 1];
+    if (last && left < last[1]) {
+      if (right > last[1]) last[1] = right;
+    } else {
+      merged.push([left, right]);
+    }
+  }
+  function isFree(x) {
+    if (x < 8) return false;
+    let lo = 0, hi = merged.length - 1;
+    while (lo <= hi) {
+      const mid = (lo + hi) >> 1;
+      const [left, right] = merged[mid];
+      if (x <= left) hi = mid - 1;
+      else if (x >= right) lo = mid + 1;
+      else return false;
+    }
+    return true;
+  }
+  let nearest = Infinity;
+  function consider(x) {
+    if (isFree(x) && Math.abs(x - midpoint) < Math.abs(nearest - midpoint)) nearest = x;
+  }
+  consider(midpoint);
+  consider(8);
+  for (let i = 0; i < merged.length; i++) {
+    consider(merged[i][0]);
+    consider(merged[i][1]);
+  }
+  return nearest;
 }
 
 function placeComparisonCards(edges, cards, rank, partners, {routes}, padding, familyCards = null, compact = false,
@@ -1266,13 +1300,27 @@ function placeUnionRails(rails, position, cards, occupied, ports) {
 }
 
 // Keep the family text above its own line, clear of descending stems and bridges.
-function unionLabelX(rail, wires) {
+function unionLabelX(rail, wires, verticalSorted = false) {
   const {left,right,y,facts,labelEnd} = rail;
   const mid = (left+right)/2;
   const cuts = [left,right];
-  for (const wire of wires) {
-    if (wire.x1 === wire.x2 && left < wire.x1 && wire.x1 < right &&
-        Math.min(wire.y1,wire.y2) < y && Math.max(wire.y1,wire.y2) >= y) cuts.push(wire.x1);
+  if (verticalSorted) {
+    let lo = 0, hi = wires.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (wires[m].x1 <= left) lo = m + 1;
+      else hi = m;
+    }
+    for (let i = lo; i < wires.length; i++) {
+      const wire = wires[i];
+      if (wire.x1 >= right) break;
+      if (Math.min(wire.y1,wire.y2) < y && Math.max(wire.y1,wire.y2) >= y) cuts.push(wire.x1);
+    }
+  } else {
+    for (const wire of wires) {
+      if (wire.x1 === wire.x2 && left < wire.x1 && wire.x1 < right &&
+          Math.min(wire.y1,wire.y2) < y && Math.max(wire.y1,wire.y2) >= y) cuts.push(wire.x1);
+    }
   }
   cuts.sort((a,b) => a-b);
   // Leave a short straight segment between the corner and the nearest arch.
@@ -1391,7 +1439,7 @@ function centerParentJoins(routes, rows, order, position, rank, cards, partners,
 
 function routeComparisonLinks(edges, cards, position, rank, partners, {width, padding, min, max, compact, wildwood, offsets, pedigree, diagonal, tipSpacing, ancestry, spacing:branchSpacing = 1, verticalGap = 0},
   {routes, parentsByChild} = comparisonFamilies(edges, cards, rank), familyCards = null) {
-  const tracks = new Map(), occupied = new Map();
+  const tracks = new Map(), occupied = new Map(), occupiedBuckets = new Map();
   const connectionWidths = new Map(), railPorts = new Map(), cardPorts = new Map();
   const upperFans = new Map(), lowerFans = new Map();
   function allowSpace(id, count, fans) {
@@ -1402,14 +1450,45 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
     // within its column before the first crossing, outside the name.
     if (pedigree) fans.set(id,Math.ceil(width/4));
   }
+  function addBucketPoint(buckets, x, owner) {
+    const b = Math.floor(x / 24);
+    let list = buckets.get(b);
+    if (!list) buckets.set(b, list = []);
+    for (let i = 0; i < list.length; i++) {
+      if (list[i][0] === x) { list[i][1] = owner; return; }
+    }
+    list.push([x, owner]);
+  }
+  function hasNearby(buckets, x, clearance, route) {
+    if (!buckets) return false;
+    const b = Math.floor(x / 24);
+    for (let k = b - 1; k <= b + 1; k++) {
+      const list = buckets.get(k);
+      if (!list) continue;
+      for (let i = 0; i < list.length; i++) {
+        const entry = list[i];
+        if (entry[1] !== route && Math.abs(x - entry[0]) < clearance) return true;
+      }
+    }
+    return false;
+  }
   function reserve(level, x, route) {
-    if (!occupied.has(level)) occupied.set(level, new Map());
+    if (!occupied.has(level)) {
+      occupied.set(level, new Map());
+      occupiedBuckets.set(level, new Map());
+    }
     const uses = occupied.get(level);
-    uses.set(x, uses.has(x) && uses.get(x) !== route ? null : route);
+    const owner = uses.has(x) && uses.get(x) !== route ? null : route;
+    uses.set(x, owner);
+    addBucketPoint(occupiedBuckets.get(level), x, owner);
   }
   function reserveX(level, x, inset, route, preferred = x) {
-    if (!occupied.has(level)) occupied.set(level, new Map());
+    if (!occupied.has(level)) {
+      occupied.set(level, new Map());
+      occupiedBuckets.set(level, new Map());
+    }
     const uses = occupied.get(level);
+    const buckets = occupiedBuckets.get(level);
     // Preserve already aligned stems, but leave room for a bridge between
     // different families that use the same column in consecutive rows.
     preferred = Math.max(x - inset, Math.min(x + inset, preferred));
@@ -1417,8 +1496,9 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
       for (let offset = 0; offset <= inset; offset += 2) {
         for (const candidate of offset ? [preferred - offset, preferred + offset] : [preferred, x]) {
           if (Math.abs(candidate - x) > inset) continue;
-          if ([...uses].some(([other, owner]) => owner !== route && Math.abs(candidate - other) < clearance)) continue;
+          if (hasNearby(buckets, candidate, clearance, route)) continue;
           uses.set(candidate, route);
+          addBucketPoint(buckets, candidate, route);
           return candidate;
         }
       }
@@ -1511,7 +1591,12 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
       sum + (position.get(parent)?.x ?? position.get(id).x), 0)/route.parents.length;
     branches.sort((a,b) => origin(a) - origin(b));
   }
-  const fixed = new Map(Array.from(occupied, ([level, columns]) => [level, [...columns]]));
+  const fixedBuckets = new Map();
+  for (const [level, buckets] of occupiedBuckets) {
+    const copy = new Map();
+    for (const [b, list] of buckets) copy.set(b, list.map(entry => [entry[0], entry[1]]));
+    fixedBuckets.set(level, copy);
+  }
   for (const route of routes) {
     const {level, parents} = route;
     route.targets = route.children.map(id => {
@@ -1522,7 +1607,7 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
         const gap = Math.min(32, Math.max(0,span-16)/(branches.length-1));
         return x + gap * (branches.indexOf(route) - (branches.length - 1)/2);
       }
-      if (!fixed.get(level)?.some(([other,owner]) => owner !== route && Math.abs(x-other) < bridgeRadius+2)) return x;
+      if (!hasNearby(fixedBuckets.get(level), x, bridgeRadius+2, route)) return x;
       const inset = Math.min(12, (cards.get(id)?.width ?? 0)/2 - 8);
       return inset > 0 ? reserveX(level, x, inset, route) : x;
     });
@@ -1637,7 +1722,7 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
       const uses = occupied.get(level);
       if (!entries.has(child) && cards.has(child) && uses.get(centre) === route
           && Math.abs(route.x - position.get(child).x) <= cards.get(child).width / 2 - 8
-          && [...uses].every(([other, owner]) => owner === route || Math.abs(route.x - other) >= 12)) {
+          && !hasNearby(occupiedBuckets.get(level), route.x, 12, route)) {
         route.targets[0] = route.x;
       }
     }
@@ -1701,8 +1786,38 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
     // stem away before another branch enters it. Otherwise two unrelated
     // stems can overlap and look like a parent-child connection.
     const pending = new Set(group.sort((a,b) => (b.right-b.left) - (a.right-a.left)));
-    const before = new Map(group.map(track => [track,group.filter(peer => peer !== track &&
-      peer.sources.some(x => track.targets.some(y => Math.abs(x-y) < 8)))]));
+    const sourceBuckets = new Map();
+    for (const peer of group) {
+      peer.lane = -1;
+      for (const x of peer.sources) {
+        const b = Math.floor(x / 8);
+        let list = sourceBuckets.get(b);
+        if (!list) sourceBuckets.set(b, list = []);
+        list.push(peer);
+      }
+    }
+    const before = new Map();
+    for (const track of group) {
+      const deps = [];
+      const seen = new Set([track]);
+      for (const y of track.targets) {
+        const b = Math.floor(y / 8);
+        for (let k = b - 1; k <= b + 1; k++) {
+          const list = sourceBuckets.get(k);
+          if (!list) continue;
+          for (let i = 0; i < list.length; i++) {
+            const peer = list[i];
+            if (seen.has(peer)) continue;
+            if (peer.sources.some(x => Math.abs(x - y) < 8)) {
+              seen.add(peer);
+              deps.push(peer);
+            }
+          }
+        }
+      }
+      before.set(track, deps);
+    }
+    const placed = [];
     while (pending.size) {
       // If branches exchange columns in a cycle, break the tie by span.
       let track = pending.values().next().value;
@@ -1712,9 +1827,11 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
         break;
       }
       pending.delete(track);
-      const first = lanes.findLastIndex(lane => before.get(track).some(peer => lane.includes(peer)))+1;
+      let first = 0;
+      for (const peer of before.get(track)) if (peer.lane >= first) first = peer.lane + 1;
       let best = {index: -1, insert: true, crossings: Infinity};
-      let crossings = lanes.flat().reduce((sum, peer) => sum + comparisonTrackCrossings(track, peer), 0);
+      let crossings = 0;
+      for (let i = 0; i < placed.length; i++) crossings += comparisonTrackCrossings(track, placed[i]);
       for (let i = 0; i <= lanes.length; i++) {
         const lane = lanes[i] || [];
         const insert = !lane.length || lane.some(peer => {
@@ -1728,8 +1845,15 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
         }
         for (const peer of lane) crossings += comparisonTrackCrossings(peer, track) - comparisonTrackCrossings(track, peer);
       }
-      if (best.insert) lanes.splice(best.index, 0, []);
+      if (best.insert) {
+        lanes.splice(best.index, 0, []);
+        for (let k = best.index + 1; k < lanes.length; k++) {
+          for (const peer of lanes[k]) peer.lane = k;
+        }
+      }
+      track.lane = best.index;
       lanes[best.index].push(track);
+      placed.push(track);
     }
     let offset = -spacing;
     for (const [index,lane] of lanes.entries()) {
@@ -1907,8 +2031,11 @@ function routeComparisonLinks(edges, cards, position, rank, partners, {width, pa
     wire(rail, 'union', left, y, right, y);
     unionEnd(rail,b,right,y);
   }
-  for (const rail of rails) {
-    couples.push([rail.a, rail.b, rail.y, unionLabelX(rail, wires)]);
+  if (rails.length) {
+    const verticalWires = wires.filter(w => w.x1 === w.x2).sort((a, b) => a.x1 - b.x1);
+    for (const rail of rails) {
+      couples.push([rail.a, rail.b, rail.y, unionLabelX(rail, verticalWires, true)]);
+    }
   }
 
   // Only merge routes that actually share an entry point.
@@ -1975,7 +2102,23 @@ function slantComparisonBranches(layout, cards, familyCards, pedigree) {
     if (facts && x !== undefined) protect(x,facts.width,y-4-facts.height,y-4);
   }
 
-  const blocked = new Set(), removed = new Set();
+  const boxStrips = new Map(), wireStrips = new Map(), jointsByY = new Map();
+  function indexStrip(map, y0, y1, value) {
+    const a = Math.floor(Math.min(y0, y1) / 64), b = Math.floor(Math.max(y0, y1) / 64);
+    for (let s = a; s <= b; s++) {
+      let list = map.get(s);
+      if (!list) map.set(s, list = []);
+      list.push(value);
+    }
+  }
+  for (const box of boxes) indexStrip(boxStrips, box.top, box.bottom, box);
+  for (const wire of wires) indexStrip(wireStrips, wire.y1, wire.y2, wire);
+  for (const joint of layout.joints) {
+    let list = jointsByY.get(joint.cy);
+    if (!list) jointsByY.set(joint.cy, list = []);
+    list.push(joint);
+  }
+  const blocked = new Set(), removed = new Set(), removedJoints = new Set();
   // Project each obstacle onto the normal of the proposed diagonal. A
   // circle or diamond leaves the corners of its bounding square empty.
   function touches(line, box) {
@@ -1996,30 +2139,40 @@ function slantComparisonBranches(layout, cards, familyCards, pedigree) {
     // The ends of the arch must clear the bar by at least the combined
     // half-widths of the strokes. A shallow slope needs a larger radius.
     const radius = Math.max(5,3*Math.hypot(line.x2-line.x1,dy)/dy);
-    for (const other of wires) {
-      if (other.route === line.route || removed.has(other)) continue;
-      const low = Math.max(line.y1,Math.min(other.y1,other.y2));
-      const high = Math.min(line.y2,Math.max(other.y1,other.y2));
-      if (high < low) continue;
-      if (other.y1 === other.y2) {
-        if (low === start || low === end) continue;
-        const x = branchX(line,low);
-        const margin = Math.min(x-Math.min(other.x1,other.x2),Math.max(other.x1,other.x2)-x);
-        if (margin < -4) continue;
-        if (low === line.y1 || low === line.y2 || margin < bridgeRadius+2 || other.kind === 'union' ||
-            layout.joints.some(j => j.cy === low && Math.abs(j.cx-x) < bridgeRadius+5)) return false;
-        // Adjacent crossings share the available space. Keep the original
-        // vertical segment through this bar if the arches would run together.
-        if (radius > bridgeRadius || low-line.y1 < 3 || line.y2-low < 3 ||
-            wires.some(w => w.route !== line.route && w.route !== other.route && !removed.has(w) &&
-              w.y1 < low && low < w.y2 && Math.abs(branchX(w,low)-x) < 2*radius)) {
-          if (!crowded) return false;
-          crowded.push(low);
+    const seen = new Set();
+    const firstStrip = Math.floor(line.y1 / 64), lastStrip = Math.floor(line.y2 / 64);
+    for (let s = firstStrip; s <= lastStrip; s++) {
+      const strip = wireStrips.get(s);
+      if (!strip) continue;
+      for (let i = 0; i < strip.length; i++) {
+        const other = strip[i];
+        if (seen.has(other) || other.route === line.route || removed.has(other)) continue;
+        seen.add(other);
+        const low = Math.max(line.y1,Math.min(other.y1,other.y2));
+        const high = Math.min(line.y2,Math.max(other.y1,other.y2));
+        if (high < low) continue;
+        if (other.y1 === other.y2) {
+          if (low === start || low === end) continue;
+          const x = branchX(line,low);
+          const margin = Math.min(x-Math.min(other.x1,other.x2),Math.max(other.x1,other.x2)-x);
+          if (margin < -4) continue;
+          const rowJoints = jointsByY.get(low);
+          if (low === line.y1 || low === line.y2 || margin < bridgeRadius+2 || other.kind === 'union' ||
+              rowJoints?.some(j => !removedJoints.has(j) && Math.abs(j.cx-x) < bridgeRadius+5)) return false;
+          // Adjacent crossings share the available space. Keep the original
+          // vertical segment through this bar if the arches would run together.
+          const crossStrip = wireStrips.get(Math.floor(low / 64));
+          if (radius > bridgeRadius || low-line.y1 < 3 || line.y2-low < 3 ||
+              crossStrip?.some(w => w.route !== line.route && w.route !== other.route && !removed.has(w) &&
+                w.y1 < low && low < w.y2 && Math.abs(branchX(w,low)-x) < 2*radius)) {
+            if (!crowded) return false;
+            crowded.push(low);
+          }
+        } else if (high > low) {
+          const a = branchX(line,low)-branchX(other,low);
+          const b = branchX(line,high)-branchX(other,high);
+          if (a*b <= 0 || Math.min(Math.abs(a),Math.abs(b)) < 4) return false;
         }
-      } else if (high > low) {
-        const a = branchX(line,low)-branchX(other,low);
-        const b = branchX(line,high)-branchX(other,high);
-        if (a*b <= 0 || Math.min(Math.abs(a),Math.abs(b)) < 4) return false;
       }
     }
     return !crowded?.length;
@@ -2039,8 +2192,20 @@ function slantComparisonBranches(layout, cards, familyCards, pedigree) {
     // Try a single segment first. Its last few pixels are covered by the
     // child's symbol in a pedigree. The child's name is still protected.
     const line = {route,kind:'descent',x1,y1:stem.y1,x2,y2:end};
-    const nearby = boxes.filter(b => b.left < Math.max(x1,x2) && b.right > Math.min(x1,x2)
-      && b.bottom > stem.y1 && b.top < end && !(pedigree && single && b.id && b.id === route.children?.[0]));
+    const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+    const nearby = [], seenBoxes = new Set();
+    const firstBoxStrip = Math.floor(stem.y1 / 64), lastBoxStrip = Math.floor(end / 64);
+    for (let s = firstBoxStrip; s <= lastBoxStrip; s++) {
+      const strip = boxStrips.get(s);
+      if (!strip) continue;
+      for (let i = 0; i < strip.length; i++) {
+        const b = strip[i];
+        if (seenBoxes.has(b)) continue;
+        seenBoxes.add(b);
+        if (b.left < maxX && b.right > minX && b.bottom > stem.y1 && b.top < end
+            && !(pedigree && single && b.id && b.id === route.children?.[0])) nearby.push(b);
+      }
+    }
     const crowded = [];
     const direct = !nearby.some(box => touches(line,box)) && clear(line,stem.y1,end,crowded);
     if (!direct) {
@@ -2073,22 +2238,35 @@ function slantComparisonBranches(layout, cards, familyCards, pedigree) {
       bar.x1 = left;
       bar.x2 = right;
       route.x = x2;
-      layout.joints = layout.joints.filter(j => j.route !== route || (left < j.cx && j.cx < right));
-      if (!drops.some(w => w.x1 === x2)) layout.joints.push({route,cx:x2,cy:y});
+      for (const j of jointsByY.get(y) || []) {
+        if (j.route === route && !(left < j.cx && j.cx < right)) removedJoints.add(j);
+      }
+      if (!drops.some(w => w.x1 === x2)) {
+        const added = {route,cx:x2,cy:y};
+        layout.joints.push(added);
+        let list = jointsByY.get(y);
+        if (!list) jointsByY.set(y, list = []);
+        list.push(added);
+      }
     }
     wires.push(line);
+    indexStrip(wireStrips, line.y1, line.y2, line);
   }
+  if (removedJoints.size) layout.joints = layout.joints.filter(j => !removedJoints.has(j));
   layout.wires = wires.filter(w => !removed.has(w));
 }
 
 function comparisonCrossings(wires) {
   const stems = [];
+  let maxSpan = 0;
   for (let i = 0; i < wires.length; i++) {
     const stem = wires[i];
     if (stem.y1 === stem.y2) continue;
+    const minX = Math.min(stem.x1, stem.x2), maxX = Math.max(stem.x1, stem.x2);
+    if (maxX - minX > maxSpan) maxSpan = maxX - minX;
     stems.push({
       stem, index:stems.length,
-      minX:Math.min(stem.x1, stem.x2), maxX:Math.max(stem.x1, stem.x2),
+      minX, maxX,
       minY:Math.min(stem.y1, stem.y2), maxY:Math.max(stem.y1, stem.y2)
     });
   }
@@ -2098,8 +2276,15 @@ function comparisonCrossings(wires) {
     if (rail.y1 !== rail.y2) continue;
     const y = rail.y1;
     const left = Math.min(rail.x1, rail.x2), right = Math.max(rail.x1, rail.x2);
+    const minStart = left - maxSpan;
+    let lo = 0, hi = stems.length;
+    while (lo < hi) {
+      const m = (lo + hi) >> 1;
+      if (stems[m].minX <= minStart) lo = m + 1;
+      else hi = m;
+    }
     let hits = null;
-    for (let i = 0; i < stems.length; i++) {
+    for (let i = lo; i < stems.length; i++) {
       const entry = stems[i];
       if (entry.minX >= right) break;
       if (entry.maxX <= left || entry.minY >= y || y >= entry.maxY) continue;
@@ -2383,6 +2568,12 @@ function drawComparisonWires(panel, wires, joints, rounded, inverted = false, {d
       panel.append(treeConnection(treeSvgElement('path', {class:'link union rounded', d}),route));
     } else line(trimmed.get(wire) || wire);
   }
+  const jointsByY = new Map();
+  for (const joint of joints) {
+    let list = jointsByY.get(joint.cy);
+    if (!list) jointsByY.set(joint.cy, list = []);
+    list.push(joint);
+  }
   for (const wire of wires) {
     const segment = trimmed.get(wire) || wire;
     const {kind, x1, y1, x2} = segment;
@@ -2395,7 +2586,7 @@ function drawComparisonWires(panel, wires, joints, rounded, inverted = false, {d
     }
     const stems = new Map(crossings.get(wire).map(stem => [branchX(stem,y1),stem]));
     const cuts = [...stems.keys()].sort((a,b) => a-b);
-    const junctions = joints.filter(j => j.cy === y1 && left < j.cx && j.cx < right);
+    const junctions = (jointsByY.get(y1) || []).filter(j => left < j.cx && j.cx < right);
     let path = '';
     for (const [i, x] of cuts.entries()) {
       // Only neighboring arches share space. A bend has already been
