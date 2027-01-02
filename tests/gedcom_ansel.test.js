@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const decodeAnsel = require('../scripts/gedcom_ansel.js');
+const {decodeAnsel,declaresAnsel} = require('../scripts/gedcom_ansel.js');
 
 const file = (label, name) => ['0 HEAD',label && '1 CHAR '+label,'0 @I1@ INDI','1 NAME '+name,'0 TRLR'].filter(Boolean).join('\r\n');
 const name = bytes => decodeAnsel(file('ANSEL',bytes)).split('1 NAME ')[1].replace('\r\n0 TRLR','');
@@ -22,4 +22,14 @@ test('files that are not ANSEL are refused, even when ANSEL appears outside the 
     refused(label,'Jos\xe2e');
     refused(label,'Jos\xe2e\r\n1 CHAR ANSEL');
   }
+});
+
+test('leading blank lines preserve the header and underlined digits survive CONC', () => {
+  const text = '\r\n  \n\t'+file('ANSEL','Jos\xe2e');
+  assert.ok(declaresAnsel(text));
+  assert.match(decodeAnsel(text),/1 NAME José/);
+  assert.equal(name('189\xf65'),'1895\u0332');
+  assert.equal(name('189\xf6\r\n2 conc 5'),'1895\u0332\r\n2 conc ');
+  refused('ANSEL','\xe21');
+  refused('ANSEL','\xe2\n2 CONT A');
 });

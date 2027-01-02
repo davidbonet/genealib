@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const {readGedcom,formatGedcomFacts} = require('../scripts/gedcom.js');
-const decodeAnsel = require('../scripts/gedcom_ansel.js');
+const {decodeAnsel,declaresAnsel} = require('../scripts/gedcom_ansel.js');
 
 const ged = records => '0 HEAD\n1 GEDC\n2 VERS 7.0\n' + records + '\n0 TRLR\n';
 const file = (name, origin, extra = '') => ged(`0 @I1@ INDI
@@ -195,7 +195,7 @@ test('privacy is decided across every copy before exporting translations or rela
 
 function importer() {
   const source = fs.readFileSync(path.join(__dirname,'../scripts/open.js'),'utf8');
-  const context = vm.createContext({readGedcom, decodeAnsel, TextDecoder, URL:{createObjectURL:f=>'blob:'+f.webkitRelativePath}});
+  const context = vm.createContext({readGedcom, decodeAnsel, declaresAnsel, TextDecoder, URL:{createObjectURL:f=>'blob:'+f.webkitRelativePath}});
   vm.runInContext(source.slice(0,source.lastIndexOf('startImporter();')),context);
   return context;
 }
@@ -234,9 +234,57 @@ test('selected ANSEL and UTF-16 files open', async () => {
     little:wide, big:Buffer.from(wide).swap16()
   };
   for (const [name,data] of Object.entries(files)) {
-    const result = await api.openGedcomFiles([input(name+'.ged',data)],false);
+    const result = await api.openGedcomFiles([input(name+'.ged',data)],false,null,false,{},() => {
+      assert.equal(name,'ansel');
+      return 'ansel';
+    });
     assert.equal(result.people[0].name,'Zoë Müller',name);
   }
+});
+
+test('review ambiguous spellings per file before matching, and suppress private previews', async () => {
+  const api = importer();
+  const data = person('Anna /Muñoz/').replace('0 HEAD','\r\n  0 HEAD\n1 CHAR ANSEL');
+  assert.equal(api.encodingExamples(data.replace('1 NAME Anna /Muñoz/', '1 NAME Anna /Muñoz/\n2 _GENEALIB_SEARCH_ONLY Y')),'');
+  const windows = input('old.ged',Buffer.from(data,'latin1'));
+  const files = [input('new.ged',person('Jo')),windows];
+  const source = {};
+  const result = await api.openGedcomFiles(files,false,null,false,source,(filename,choices) => {
+    assert.equal(filename,'old.ged');
+    assert.deepEqual(Array.from(choices,c => [c.encoding,c.example]),
+      [['ansel','Anna Muǫz'],['windows-1252','Anna Muñoz']]);
+    return 'windows-1252';
+  });
+  assert.equal(result.people[1].name,'Anna Muñoz');
+  assert.deepEqual([...source.encoding],['auto','windows-1252']);
+  for (const [filtered,anonymize] of [[false,false],[true,false],[false,true]]) {
+    assert.equal(await api.openGedcomFiles(files,filtered,assert.fail,anonymize,{},(_,choices) => {
+      if (filtered || anonymize) assert.ok(choices.every(c => !c.example));
+      return null;
+    }),null);
+  }
+});
+
+test('encoding choices exclude invalid readings and respect ASCII and Unicode signatures', async () => {
+  const api = importer();
+  const file = (name,encoding) => input('tree.ged',Buffer.from(
+    person(name).replace('0 HEAD','0 HEAD\n1 CHAR ANSEL'),encoding));
+  const load = (file,choose) => api.openGedcomFiles([file],false,null,false,{},choose);
+  const auto = [file('Jo'),input('utf8.ged',Buffer.concat([Buffer.from('\ufeff'),await file('Muñoz').arrayBuffer()]))];
+  for (const entry of auto) assert.equal((await load(entry,assert.fail)).people.length,1);
+  const windows = await load(file('José','latin1'),(_,choices) => {
+    assert.deepEqual(Array.from(choices,c => c.encoding),['windows-1252']);
+    return 'windows-1252';
+  });
+  assert.equal(windows.people[0].name,'José');
+  const unicode = await load(file('Muñoz'),(_,choices) => {
+    assert.ok(choices.some(c => c.encoding === 'utf-8' && c.example === 'Muñoz'));
+    return 'utf-8';
+  });
+  assert.equal(unicode.people[0].name,'Muñoz');
+  await assert.rejects(load(file('Jo\x81','latin1'),assert.fail),/UTF-8/);
+  const damaged = Buffer.concat([Buffer.from('\ufeff'),await file('José','latin1').arrayBuffer()]);
+  await assert.rejects(load(input('damaged.ged',damaged),assert.fail),/UTF-8/);
 });
 
 test('matching events keep each nested note’s citations in either file order', () => {

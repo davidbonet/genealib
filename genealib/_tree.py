@@ -21,8 +21,12 @@ FONTS = {"default": "", "Arial": "Arial, sans-serif", "Georgia": "Georgia, serif
          "Times New Roman": "Times New Roman, serif", "Verdana": "Verdana, sans-serif"}
 
 
-def validate(source):
+def validate(source, *, encoding=None):
     """Parse one GEDCOM path or an ordered sequence in strict mode.
+
+    UTF-8 and BOM-marked UTF-16 open automatically. For non-ASCII files
+    labeled ANSEL, confirm ``encoding="ansel"``, ``"windows-1252"`` or ``"utf-8"``.
+    For several files supply a sequence in order, using ``"auto"`` for the others.
 
     Returns a dictionary with integer ``people`` and ``families`` counts after
     automatic identifier matching. Checks structure and links. Historical
@@ -33,7 +37,7 @@ def validate(source):
         OSError: An input file cannot be read.
         RuntimeError: Node.js is unavailable. Validation needs Node.js 18+.
     """
-    tree = read_tree(_paths(source), strict=True)
+    tree = read_tree(_paths(source), strict=True, encoding=encoding)
     return {"people": len(tree["people"]), "families": len(tree["families"])}
 
 
@@ -53,13 +57,14 @@ def _navigation(collapse, highlight):
     return dict(collapse=list(collapse), highlight=highlight)
 
 
-def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=False,
+def tree_data(source, *, encoding=None, language="en", matches=(), filtered=False, anonymize=False,
               focus=None, scope=None, compare=None, through=None, compare_descendants=None, compare_ancestors=False,
               partners=None, recent=False, exclude_in_laws=False,
               generations=None, expand=(), collapse=(), highlight=None, find="", search="", search_scope="all", hide_addresses=False):
     """Return the selection, relationships, events, biographies and match suggestions.
 
-    Pass a path or an ordered sequence of paths. Set ``language`` to ``en``,
+    Pass a path or an ordered sequence of paths. Confirm legacy file
+    encodings with ``encoding`` as in ``validate``. Set ``language`` to ``en``,
     ``es``, ``ca``, ``ru`` or ``el`` for localized labels, kinship and available
     GEDCOM translations. Recognized English dates such as ``May 14, 1839``
     are formatted and compared like GEDCOM dates. Search names with ``find``
@@ -95,7 +100,7 @@ def tree_data(source, *, language="en", matches=(), filtered=False, anonymize=Fa
                          exclude_in_laws=exclude_in_laws)
     options.update(_navigation(collapse, highlight), **_search_options(search, search_scope))
     with _engine() as engine:
-        return engine.call("batchTree", _inputs(_paths(source)), dict(options, find=find), True)
+        return engine.call("batchTree", _inputs(_paths(source), encoding, engine), dict(options, find=find), True)
 
 
 def _renderer():
@@ -207,14 +212,15 @@ def _media(tree, folder, sources, destination=None):
     return files
 
 
-def _prepare_tree(paths, options, media, destination=None):
+def _prepare_tree(paths, options, media, destination=None, encoding=None):
     """Resolve the same people, matching policy and attachments for both editors."""
-    inputs = _inputs(paths)
     with _engine() as engine:
+        inputs = _inputs(paths, encoding, engine)
         data = engine.call("batchTree", inputs, options, False)
     tree = data["tree"]
     preset = tree["preset"] = data["preset"]
-    source_info = _source_options(paths, inputs, options["matches"], private=tree["privateEdition"], media=media)
+    source_info = _source_options(paths, inputs, options["matches"], private=tree["privateEdition"],
+                                  media=media, encoding=encoding)
     if tree["privateEdition"]:
         if media:
             preset["files"] = _media(tree, media, paths, destination)
@@ -227,7 +233,7 @@ def _prepare_tree(paths, options, media, destination=None):
     return tree, source_info
 
 
-def export_tree(source, output, *, focus=None, compare=None, through=None, scope=None,
+def export_tree(source, output, *, encoding=None, focus=None, compare=None, through=None, scope=None,
                 compare_descendants=None, compare_ancestors=False,
                 partners=None, recent=False, exclude_in_laws=False, filtered=False, anonymize=False, matches=(),
                 language="en", layout="standard", view="detailed", width=100, font="default",
@@ -241,7 +247,8 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                 card_width=0, horizontal_gap=0, vertical_gap=0, text_size=100, max_photos=3):
     """Save a standalone .html, a vector .svg or a .pdf of a selected tree.
 
-    Pass one path or an ordered sequence as ``source``. The output extension
+    Pass one path or an ordered sequence as ``source``. Use the same
+    ``encoding`` as in ``tree_data`` for legacy files. The output extension
     selects the format. Returns the destination as a ``pathlib.Path`` after
     writing it. Existing exports can be replaced. Set ``width`` to a
     percentage from 60 to 500 in steps of 5 to adjust branch spacing.
@@ -320,7 +327,7 @@ def export_tree(source, output, *, focus=None, compare=None, through=None, scope
                          exclude_in_laws=exclude_in_laws)
     options.update(_navigation(collapse, highlight), selection_only=selection_only)
     search_options = _search_options("" if selection_only else search, search_scope)
-    tree, source_info = _prepare_tree(paths, options, media, destination=output)
+    tree, source_info = _prepare_tree(paths, options, media, destination=output, encoding=encoding)
     preset = tree["preset"]
     preset.update(layout=layout, view=view, width=width, font=FONTS[font], compact=compact,
                   rounded=rounded, diagonal=diagonal, junction_dots=junction_dots, align_tips=align_tips,

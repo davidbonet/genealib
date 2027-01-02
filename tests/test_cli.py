@@ -119,6 +119,19 @@ class CommandTests(unittest.TestCase):
         self.assertIn("42 Raven Street", report.read_text())
         self.assertIn("AddressCanary", report.read_text())
 
+    @unittest.skipUnless(find_spec("py_mini_racer"), "requires the JS engine")
+    def test_confirm_encoding_in_file_order(self):
+        old = self.folder / "older.ged"
+        old.write_bytes(b"0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR ANSEL\n0 @I@ INDI\n1 NAME Anna /Mu\xf1oz/\n0 TRLR\n")
+        for command in ("validate", "tree"):
+            error = self.run_cli(command, self.source, old, code=1)
+            self.assertIn("File 2", error)
+            self.assertIn("--encoding", error)
+            self.assertNotIn("Anna", error)
+        args = (self.source, old, "--encoding", "auto", "--encoding", "windows-1252")
+        self.assertIn("3 people", self.run_cli("validate", *args))
+        self.assertEqual(json.loads(self.run_cli("tree", *args))["people"][-1]["name"], "Anna Muñoz")
+
     def test_validate_combined_and_failure(self):
         self.assertIn("1074 people and 571 family groups", self.run_cli("validate", SPAIN, SPAIN.with_name("britain.ged")))
         self.source.write_text("0 HEAD\n1 GEDC\n2 VERS 7.0\n0 @A@ INDI\n1 FAMC @missing@\n0 TRLR\n")

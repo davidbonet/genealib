@@ -231,6 +231,9 @@ const greekText = {
   'Possible':'Πιθανή',
   'Opening tree…':'Άνοιγμα δέντρου…',
   'Choose at least one .ged or .gedcom file.':'Επιλέξτε τουλάχιστον ένα αρχείο .ged ή .gedcom.',
+  'Check the text encoding':'Έλεγχος κωδικοποίησης κειμένου',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'Το αρχείο δηλώνει ANSEL. Επιλέξτε την κωδικοποίηση που εμφανίζει σωστά το κείμενο. Αν έχετε αμφιβολίες, ακυρώστε την εισαγωγή.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':'Το αρχείο δεν ανοίγει. Δοκιμάστε να το εξαγάγετε σε GEDCOM με κωδικοποίηση UTF-8.',
   'Could not open this file.':'Το άνοιγμα του αρχείου απέτυχε.',
   'Invalid GEDCOM line.':'Μη έγκυρη γραμμή GEDCOM.',

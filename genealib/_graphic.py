@@ -39,7 +39,7 @@ def _rows(rows, kind):
             raise ValueError(f"Unknown field in {kind}. Use {', '.join(sorted(allowed))}.")
 
 
-def export_graphic(source, output, *, config=None, layout=None, focus=None, compare=None, through=None,
+def export_graphic(source, output, *, encoding=None, config=None, layout=None, focus=None, compare=None, through=None,
                    compare_descendants=None, compare_ancestors=False, scope=None, generations=None, expand=(),
                    recent=False, partners=None, exclude_in_laws=False, third=None,
                    route=None, me=None, mask=None, include_me=False, width=None, photos=None,
@@ -49,6 +49,7 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
 
     Pass a GEDCOM path or ordered sequence and a destination ending in .png
     (350 dpi), .svg, .pdf or .json. Return the resulting pathlib.Path.
+    Confirm legacy file encodings with ``encoding`` as in ``validate``.
     With a comparison the default layout is "generations". Passing
     ``compare_ancestors=True`` or ``compare_descendants`` as in ``tree_data``
     selects the "tree" layout.
@@ -146,7 +147,7 @@ def export_graphic(source, output, *, config=None, layout=None, focus=None, comp
                          filtered, anonymize, generations, expand, hide_addresses, compare_descendants, compare_ancestors,
                          exclude_in_laws=exclude_in_laws)
     options["graphic"] = settings
-    tree, _ = _prepare_tree(paths, options, media, destination=output)
+    tree, _ = _prepare_tree(paths, options, media, destination=output, encoding=encoding)
     tree["preset"].update(render=fmt, layout="standard", view="detailed", font="", width=100,
                           content="tree", compact=True, kinship_colors=True)
     data = _render_page(standalone_page(tree), fmt)

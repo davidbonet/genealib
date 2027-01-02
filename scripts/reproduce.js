@@ -87,6 +87,7 @@ function exportCode(kind, source, settings, format) {
     flags.selection_only = true;
     delete flags.search;
   }
+  if (source.encoding) flags.encoding = source.encoding;
   if (source.matches?.length) flags.matches = source.matches;
   if (kind === 'tree' && source.media) flags.media = source.media;
   for (const [key,value] of Object.entries(flags)) {

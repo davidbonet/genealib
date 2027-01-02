@@ -3,7 +3,7 @@
 from contextlib import contextmanager
 from pathlib import Path
 
-from ._viewer import BASE, read_source
+from ._viewer import BASE, read_sources
 
 SCRIPTS = BASE / "scripts"
 VENDOR = SCRIPTS / "vendor"
@@ -52,13 +52,8 @@ def _engine():
             raise ValueError(message) from None
 
 
-def _decode_ansel(text):
-    with _engine() as engine:
-        return engine.call("decodeAnsel", text)
-
-
-def _inputs(paths):
-    return [read_source(path, _decode_ansel) for path in paths]
+def _inputs(paths, encoding, engine):
+    return read_sources(paths, encoding, lambda text: engine.call("decodeAnsel", text))
 
 
 LANGUAGES = ("en", "es", "ca", "ru", "el")

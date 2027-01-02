@@ -617,6 +617,14 @@ display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 }
 .tool-panel button:hover{background:#edf3ea;border-color:#67816f}
 .tool-panel :is(button[aria-pressed=true],#print-go){background:#315b46;color:white;border-color:#315b46}
+.encoding-panel{width:min(32rem,94vw);padding:1.25rem;overflow-wrap:anywhere}
+.encoding-panel h2{font:normal 1.5rem/1.25 Georgia,serif;margin:0 0 .6rem}
+.encoding-panel>strong{color:#526659;font-size:.9rem}
+.encoding-panel button{display:block;border-radius:5px;margin-top:.6rem;padding:.65rem .9rem}
+.encoding-panel button:has(b){width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.encoding-panel button:hover{background:#edf4e7;border-color:#427259}
+.encoding-panel button span{display:block;margin-top:.15rem;font:1.15rem/1.35 Georgia,serif}
+.encoding-panel button:last-child{margin-left:auto}
 #match-panel[open]{display:flex;flex-direction:column;width:min(54rem,96vw);overflow:hidden}
 #match-panel .panel-body{overflow:auto;overscroll-behavior:contain;border-block:1px solid #d2dbcd}
 #match-panel p{margin:0 0 .5rem}
@@ -3733,6 +3741,9 @@ const spanishText = {
   'Possible':'Posible',
   'Opening tree…':'Abriendo el árbol…',
   'Choose at least one .ged or .gedcom file.':'Elige al menos un archivo .ged o .gedcom.',
+  'Check the text encoding':'Comprueba la codificación del texto',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'El archivo indica ANSEL. Elige la codificación que muestre el texto correctamente. Si tienes dudas, cancela la importación.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':
     'No se ha podido abrir el archivo. Prueba a exportar el GEDCOM en UTF-8.',
   'Could not open this file.':'No se ha podido abrir el archivo.',
@@ -4398,6 +4409,9 @@ const catalanText = {
   'Possible':'Possible',
   'Opening tree…':'S’està obrint l’arbre…',
   'Choose at least one .ged or .gedcom file.':'Tria almenys un fitxer .ged o .gedcom.',
+  'Check the text encoding':'Comprova la codificació del text',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'El fitxer indica ANSEL. Tria la codificació que mostri el text correctament. Si tens dubtes, cancel·la la importació.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':
     'No s’ha pogut obrir el fitxer. Prova d’exportar el GEDCOM en UTF-8.',
   'Could not open this file.':'No s’ha pogut obrir el fitxer.',
@@ -5059,6 +5073,9 @@ const russianText = {
   'Possible':'Возможное совпадение',
   'Opening tree…':'Открываем древо…',
   'Choose at least one .ged or .gedcom file.':'Выберите хотя бы один файл .ged или .gedcom.',
+  'Check the text encoding':'Проверьте кодировку текста',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'В файле указана кодировка ANSEL. Выберите кодировку, в которой текст отображается правильно. Если сомневаетесь, отмените импорт.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':'Не удалось открыть файл. Экспортируйте GEDCOM в кодировке UTF-8.',
   'Could not open this file.':'Не удалось открыть файл.',
   'Invalid GEDCOM line.':'Недопустимая строка GEDCOM.',
@@ -5547,6 +5564,9 @@ const greekText = {
   'Possible':'Πιθανή',
   'Opening tree…':'Άνοιγμα δέντρου…',
   'Choose at least one .ged or .gedcom file.':'Επιλέξτε τουλάχιστον ένα αρχείο .ged ή .gedcom.',
+  'Check the text encoding':'Έλεγχος κωδικοποίησης κειμένου',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'Το αρχείο δηλώνει ANSEL. Επιλέξτε την κωδικοποίηση που εμφανίζει σωστά το κείμενο. Αν έχετε αμφιβολίες, ακυρώστε την εισαγωγή.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':'Το αρχείο δεν ανοίγει. Δοκιμάστε να το εξαγάγετε σε GEDCOM με κωδικοποίηση UTF-8.',
   'Could not open this file.':'Το άνοιγμα του αρχείου απέτυχε.',
   'Invalid GEDCOM line.':'Μη έγκυρη γραμμή GEDCOM.',
@@ -6209,25 +6229,31 @@ const anselTable = '33ŁØĐÞÆŒʹ·♭®±ƠƯʼ1ʻłøđþæœʺı£ð1ơư�
   + '\u0309\u0300\u0301\u0302\u0303\u0304\u0306\u0307\u0308\u030c\u030a\ufe20\ufe21\u0315\u030b\u0310'
   + '\u0327\u0328\u0323\u0324\u0325\u0333\u0332\u0326\u031c\u032e\ufe22\ufe23\ufffd\ufffd\u0313\ufffd';
 
-// Takes one character per byte. Refuses files that aren't marked ANSEL or use
-// other bytes, because reading them with the wrong table would alter names.
+function declaresAnsel(text) {
+  // Skip empty lines before HEAD. Stop at the first record after the header.
+  const header = text.trimStart().split(/[\r\n][ \t]*0[ \t]/,1)[0];
+  const label = /[\r\n][ \t]*1[ \t]+CHAR[ \t]+(\S+)/i.exec(header);
+  return label?.[1].toUpperCase() === 'ANSEL';
+}
+
+// Takes one character per byte after the user has confirmed the encoding.
 function decodeAnsel(bytes) {
-  const header = bytes.split(/[\r\n]\s*0\s/,1)[0];
-  const label = /[\r\n]\s*1\s+CHAR\s+(\S*)/i.exec(header);
-  let text = '\ufffd';
-  if (label?.[1].toUpperCase() === 'ANSEL') {
-    text = bytes.replace(/[\x80-\xff]/g, char => anselTable[char.charCodeAt(0)-128]);
-    // Accents come before their letter here, the top one first. Unicode puts
-    // them after it, the nearest first. If a long line breaks in between, the
-    // letter moves up to its accents.
-    text = text.replace(/(\p{M}(?:\p{M}|\s+\d+ CONC )*)(\p{L}?)/gu, (_,accents,letter) =>
-      (letter || '\ufffd') + accents.match(/\p{M}/gu).reverse().join('') + accents.replace(/\p{M}/gu,'')).normalize('NFC');
-  }
-  if (text.includes('\ufffd')) throw new Error('Unable to open this file. Try a UTF-8 GEDCOM export.');
+  const error = 'Unable to open this file. Try a UTF-8 GEDCOM export.';
+  if (!declaresAnsel(bytes)) throw new Error(error);
+  let text = bytes.replace(/[\x80-\xff]/g, char => anselTable[char.charCodeAt(0)-128]);
+  // ANSEL puts accents before the base, outermost first. A CONC break can
+  // separate them. Low lines also occur under digits, e.g. in a year.
+  text = text.replace(/(\p{M}(?:\p{M}|[\r\n]\s*\d+[ \t]+CONC[ \t])*)([\p{L}\d]?)/giu,
+    (_,accents,base) => {
+      const marks = accents.match(/\p{M}/gu).reverse().join('');
+      if (!base || (/\d/.test(base) && /[^\u0332\u0333]/.test(marks))) throw new Error(error);
+      return base + marks + accents.replace(/\p{M}/gu,'');
+    }).normalize('NFC');
+  if (text.includes('\ufffd')) throw new Error(error);
   return text;
 }
 
-if (typeof module !== 'undefined') module.exports = decodeAnsel;
+if (typeof module !== 'undefined') module.exports = {decodeAnsel,declaresAnsel};
 
 // Cross-references such as @I1@ are local to one file. Only persistent IDs
 // can establish a match automatically. Review uses the original records
@@ -17503,6 +17529,7 @@ function exportCode(kind, source, settings, format) {
     flags.selection_only = true;
     delete flags.search;
   }
+  if (source.encoding) flags.encoding = source.encoding;
   if (source.matches?.length) flags.matches = source.matches;
   if (kind === 'tree' && source.media) flags.media = source.media;
   for (const [key,value] of Object.entries(flags)) {
@@ -23517,34 +23544,95 @@ async function attachDemoMedia(tree, portraits) {
   }
 }
 
-async function gedcomText(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const decode = encoding => new TextDecoder(encoding,{fatal:true}).decode(bytes);
-  try {
-    return decode('utf-8');
-  } catch { /* Try UTF-16 and ANSEL. */ }
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return decode('utf-16le');
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return decode('utf-16be');
-  let text = '';
-  for (let i=0; i<bytes.length; i+=8192) text += String.fromCharCode(...bytes.subarray(i,i+8192));
-  return decodeAnsel(text);
+function encodingExamples(text) {
+  // Until records are matched, a private alias may also appear unmarked.
+  if (/_GENEALIB_SEARCH_ONLY/i.test(text)) return '';
+  const examples = new Set();
+  for (const line of text.matchAll(/^[ \t]*\d+[ \t]+(?:NAME|PLAC)[ \t]+([^\r\n]+)/gim)) {
+    const value = line[1].replaceAll('/','').trim();
+    if (/[^\x00-\x7f]/.test(value)) examples.add(value.slice(0,100));
+    if (examples.size === 3) break;
+  }
+  return [...examples].join(' / ');
 }
 
-async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}) {
+function chooseGedcomEncoding(filename, choices) {
+  const dialog = htmlElement('dialog','','encoding-panel');
+  const heading = htmlElement('h2',ui('Check the text encoding'));
+  heading.id = 'encoding-title';
+  heading.tabIndex = -1;
+  heading.autofocus = true;
+  dialog.setAttribute('aria-labelledby',heading.id);
+  dialog.append(heading,htmlElement('strong',filename),
+    htmlElement('p',ui('This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.')));
+  for (const {encoding,example} of choices) {
+    const button = htmlElement('button');
+    button.append(htmlElement('b',encoding === 'windows-1252' ? 'Windows-1252' : encoding.toUpperCase()));
+    if (example) button.append(htmlElement('span',example));
+    button.onclick = () => dialog.close(encoding);
+    dialog.append(button);
+  }
+  const cancel = htmlElement('button',ui('Cancel'));
+  cancel.onclick = () => dialog.close();
+  dialog.append(cancel);
+  document.body.append(dialog);
+  return new Promise(resolve => {
+    dialog.onclose = () => {
+      dialog.remove();
+      resolve(dialog.returnValue || null);
+    };
+    dialog.showModal();
+  });
+}
+
+async function gedcomText(file, filtered, choose) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const decode = encoding => new TextDecoder(encoding,{fatal:true}).decode(bytes);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return {text:decode('utf-16le')};
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return {text:decode('utf-16be')};
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return {text:decode('utf-8')};
+  let utf8;
+  try { utf8 = decode('utf-8'); } catch { /* Check for a legacy export below. */ }
+  if (utf8 !== undefined && (!/[^\x00-\x7f]/.test(utf8) || !declaresAnsel(utf8))) return {text:utf8};
+
+  // A Windows export can claim ANSEL and pass every ANSEL byte check.
+  // Never choose between different spellings on the user's behalf.
+  let raw = '';
+  for (let i=0; i<bytes.length; i+=8192) raw += String.fromCharCode(...bytes.subarray(i,i+8192));
+  if (!declaresAnsel(raw)) throw new Error();
+  const options = new Map();
+  if (utf8 !== undefined) options.set('utf-8',utf8);
+  try { options.set('ansel',decodeAnsel(raw)); } catch { /* Invalid ANSEL. */ }
+  // TextDecoder accepts undefined Windows bytes as controls. Match strict Python decoding.
+  if (!/[\x81\x8d\x8f\x90\x9d]/.test(raw)) options.set('windows-1252',decode('windows-1252'));
+  if (!options.size) throw new Error();
+  const choices = Array.from(options, ([encoding,text]) =>
+    ({encoding,example:filtered ? '' : encodingExamples(text)}));
+  const encoding = await choose(file.webkitRelativePath || file.name,choices);
+  if (!encoding) return null;
+  if (!options.has(encoding)) throw new Error();
+  return {text:options.get(encoding),encoding};
+}
+
+async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}, choose = chooseGedcomEncoding) {
   filtered = filtered || anonymize;
   const candidates = files.filter(f => /\.(ged|gedcom)$/i.test(f.name));
   source.files = candidates.map(f => f.webkitRelativePath || f.name);
   if (!candidates.length) throw new Error('Choose at least one .ged or .gedcom file.');
-  const inputs = [];
+  const inputs = [], encodings = [];
   for (const file of candidates) {
     try {
-      inputs.push(await gedcomText(file));
+      const input = await gedcomText(file,filtered,choose);
+      if (!input) return null;
+      inputs.push(input.text);
+      encodings.push(input.encoding || 'auto');
     } catch {
       const error = new Error('Unable to open this file. Try a UTF-8 GEDCOM export.');
       error.filename = file.name;
       throw error;
     }
   }
+  if (encodings.some(value => value !== 'auto')) source.encoding = encodings;
   let tree;
   try {
     // Never show dates, relatives or excluded people in a names-only import.

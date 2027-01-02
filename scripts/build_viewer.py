@@ -10,7 +10,7 @@ from shutil import copyfile
 import sys
 
 from validate import DEMO, ROOT, read_tree
-from genealib._viewer import script_json, source_filenames, write_page
+from genealib._viewer import add_encoding_argument, script_json, source_filenames, write_page
 
 SOURCE = ROOT / "scripts"
 VENDOR = SOURCE / "vendor"
@@ -194,14 +194,19 @@ def main():
     privacy = parser.add_mutually_exclusive_group()
     privacy.add_argument("--filtered", action="store_true", help="Embed only eligible names and links.")
     privacy.add_argument("--anonymize", action="store_true", help="Keep family links with private placeholders for living people.")
+    add_encoding_argument(parser)
     args = parser.parse_args()
+    if args.encoding and not args.input:
+        parser.error("--encoding requires --input")
     if (args.filtered or args.anonymize) and not args.input:
         parser.error("Privacy options require --input")
     if args.site:
         build_site(args.site)
     elif args.input:
-        tree = read_tree(args.input, filtered=args.filtered, anonymize=args.anonymize)
+        tree = read_tree(args.input, encoding=args.encoding, filtered=args.filtered, anonymize=args.anonymize)
         tree["source"] = {"files": source_filenames(args.input, tree["privateEdition"])}
+        if args.encoding:
+            tree["source"]["encoding"] = args.encoding
         name = "anonymized.html" if args.anonymize else "filtered.html" if args.filtered else "index.html"
         write_page(ROOT / "local" / name, build(tree))
         print(f"Built local/{name}. This file contains personal data. Review it before sharing.")

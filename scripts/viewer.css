@@ -516,6 +516,14 @@ display:flex;align-items:center;flex-wrap:wrap;gap:8px}
 }
 .tool-panel button:hover{background:#edf3ea;border-color:#67816f}
 .tool-panel :is(button[aria-pressed=true],#print-go){background:#315b46;color:white;border-color:#315b46}
+.encoding-panel{width:min(32rem,94vw);padding:1.25rem;overflow-wrap:anywhere}
+.encoding-panel h2{font:normal 1.5rem/1.25 Georgia,serif;margin:0 0 .6rem}
+.encoding-panel>strong{color:#526659;font-size:.9rem}
+.encoding-panel button{display:block;border-radius:5px;margin-top:.6rem;padding:.65rem .9rem}
+.encoding-panel button:has(b){width:100%;text-align:start;white-space:normal;overflow-wrap:anywhere}
+.encoding-panel button:hover{background:#edf4e7;border-color:#427259}
+.encoding-panel button span{display:block;margin-top:.15rem;font:1.15rem/1.35 Georgia,serif}
+.encoding-panel button:last-child{margin-left:auto}
 #match-panel[open]{display:flex;flex-direction:column;width:min(54rem,96vw);overflow:hidden}
 #match-panel .panel-body{overflow:auto;overscroll-behavior:contain;border-block:1px solid #d2dbcd}
 #match-panel p{margin:0 0 .5rem}

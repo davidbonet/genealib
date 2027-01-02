@@ -66,10 +66,10 @@ def map_coordinate_prompt(*, language="en", gedcom=False):
                            language, gedcom)
 
 
-def map_data(source, *, coordinates=None, **filters):
+def map_data(source, *, encoding=None, coordinates=None, **filters):
     """Return filtered events, people, pins, bounds, decades and unlocated places.
 
-    Accepts one GEDCOM path or a sequence and the filters of ``export_map``.
+    Accepts one GEDCOM path or a sequence, ``encoding`` and the filters of ``export_map``.
     Event dates use the selected language, including recognized English dates
     such as ``May 14, 1839``. Set ``hide_addresses=True`` to omit event
     addresses and their citations while keeping places and coordinates.
@@ -83,7 +83,7 @@ def map_data(source, *, coordinates=None, **filters):
         OSError: An input file cannot be read.
     """
     with _engine() as engine:
-        return _query(engine, _inputs(_paths(source)), coordinates, _options(**filters), True)
+        return _query(engine, _inputs(_paths(source), encoding, engine), coordinates, _options(**filters), True)
 
 
 def _render(engine, pins, options, fmt):
@@ -106,7 +106,7 @@ def _render(engine, pins, options, fmt):
     return result.encode("utf-8") if fmt == "svg" else bytes(result)
 
 
-def export_map(source, output, *, title=None, bounds=None, century=None, decade=None,
+def export_map(source, output, *, encoding=None, title=None, bounds=None, century=None, decade=None,
                event=None, person=None, reference=None, generation=None, place=None,
                search="", language="en", coordinates=None, matches=(), detailed=True,
                focus=None, compare=None, through=None, compare_descendants=None, compare_ancestors=False,
@@ -116,6 +116,7 @@ def export_map(source, output, *, title=None, bounds=None, century=None, decade=
 
     Returns the output as a ``pathlib.Path``. The extension selects the
     format. HTML embeds the entire tree and presets the initial map.
+    Confirm legacy file encodings with ``encoding`` as in ``validate``.
     Vector maps use the packaged renderer without launching a browser.
 
     Pass ``bounds=((south, west), (north, east))`` or the viewer's copied
@@ -148,8 +149,8 @@ def export_map(source, output, *, title=None, bounds=None, century=None, decade=
                        generations=generations, expand=expand, hide_addresses=hide_addresses,
                        compare_descendants=compare_descendants, compare_ancestors=compare_ancestors,
                        exclude_in_laws=exclude_in_laws)
-    inputs = _inputs(paths)
     with _engine() as engine:
+        inputs = _inputs(paths, encoding, engine)
         if title is None:
             title = engine.call("(lang => { viewerLanguage = lang; return ui('Family events'); })", language)
         title = " ".join(title.split())
@@ -158,7 +159,7 @@ def export_map(source, output, *, title=None, bounds=None, century=None, decade=
         options["title"] = title
         if fmt == "html":
             tree = _query(engine, inputs, coordinates, options, "html")
-            tree["source"] = _source_options(paths, inputs, options["matches"])
+            tree["source"] = _source_options(paths, inputs, options["matches"], encoding=encoding)
             tree["initialMap"]["demo"] = tree["source"]["demo"]
             write_page(output, standalone_page(tree))
             return output

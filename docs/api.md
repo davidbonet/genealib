@@ -17,6 +17,7 @@ The signatures below come from the installed package. See [report fields](report
 | --- | --- |
 | `source`, `output`, `media` | Use paths. Only `source` can take a sequence. `media` names a directory. The suffix of `output` selects the format. |
 | `focus`, `compare`, `compare_ancestors`, `compare_descendants`, `through`, `expand`, `partners`, `exclude_in_laws`, `scope`, `generations` | [Selection options](options.md#selection). Person selectors are strings. Pass a pair for `compare`. Use `compare_ancestors=True` to extend the shared lines back as far as the tree goes. In the same order, set `compare_descendants` to two values chosen from `"none"`, `"children"` and `"all"`. Use an ordered sequence for multiple expansions. Leave `partners=None` for the scope default. |
+| `encoding` | [Confirm a legacy encoding](options.md#legacy-files) with a string such as `"ansel"` or `"windows-1252"`. For multiple inputs pass a list in file order. |
 | `matches` | A [matching policy](options.md#multiple-files) or a list of pairs of file-qualified GEDCOM keys. |
 | `find`, `search`, `search_scope`, `filtered`, `anonymize`, `selection_only` | [Tree query and privacy settings](options.md#tree-search-and-privacy). Text filters take strings. Use Python booleans for switches. |
 | `collapse`, `highlight` | Fold one or more cards or trace one target with [tree functions](user_guide/trees.md#read-a-large-branch). |

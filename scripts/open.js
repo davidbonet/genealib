@@ -151,34 +151,95 @@ async function attachDemoMedia(tree, portraits) {
   }
 }
 
-async function gedcomText(file) {
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const decode = encoding => new TextDecoder(encoding,{fatal:true}).decode(bytes);
-  try {
-    return decode('utf-8');
-  } catch { /* Try UTF-16 and ANSEL. */ }
-  if (bytes[0] === 0xff && bytes[1] === 0xfe) return decode('utf-16le');
-  if (bytes[0] === 0xfe && bytes[1] === 0xff) return decode('utf-16be');
-  let text = '';
-  for (let i=0; i<bytes.length; i+=8192) text += String.fromCharCode(...bytes.subarray(i,i+8192));
-  return decodeAnsel(text);
+function encodingExamples(text) {
+  // Until records are matched, a private alias may also appear unmarked.
+  if (/_GENEALIB_SEARCH_ONLY/i.test(text)) return '';
+  const examples = new Set();
+  for (const line of text.matchAll(/^[ \t]*\d+[ \t]+(?:NAME|PLAC)[ \t]+([^\r\n]+)/gim)) {
+    const value = line[1].replaceAll('/','').trim();
+    if (/[^\x00-\x7f]/.test(value)) examples.add(value.slice(0,100));
+    if (examples.size === 3) break;
+  }
+  return [...examples].join(' / ');
 }
 
-async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}) {
+function chooseGedcomEncoding(filename, choices) {
+  const dialog = htmlElement('dialog','','encoding-panel');
+  const heading = htmlElement('h2',ui('Check the text encoding'));
+  heading.id = 'encoding-title';
+  heading.tabIndex = -1;
+  heading.autofocus = true;
+  dialog.setAttribute('aria-labelledby',heading.id);
+  dialog.append(heading,htmlElement('strong',filename),
+    htmlElement('p',ui('This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.')));
+  for (const {encoding,example} of choices) {
+    const button = htmlElement('button');
+    button.append(htmlElement('b',encoding === 'windows-1252' ? 'Windows-1252' : encoding.toUpperCase()));
+    if (example) button.append(htmlElement('span',example));
+    button.onclick = () => dialog.close(encoding);
+    dialog.append(button);
+  }
+  const cancel = htmlElement('button',ui('Cancel'));
+  cancel.onclick = () => dialog.close();
+  dialog.append(cancel);
+  document.body.append(dialog);
+  return new Promise(resolve => {
+    dialog.onclose = () => {
+      dialog.remove();
+      resolve(dialog.returnValue || null);
+    };
+    dialog.showModal();
+  });
+}
+
+async function gedcomText(file, filtered, choose) {
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const decode = encoding => new TextDecoder(encoding,{fatal:true}).decode(bytes);
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return {text:decode('utf-16le')};
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return {text:decode('utf-16be')};
+  if (bytes[0] === 0xef && bytes[1] === 0xbb && bytes[2] === 0xbf) return {text:decode('utf-8')};
+  let utf8;
+  try { utf8 = decode('utf-8'); } catch { /* Check for a legacy export below. */ }
+  if (utf8 !== undefined && (!/[^\x00-\x7f]/.test(utf8) || !declaresAnsel(utf8))) return {text:utf8};
+
+  // A Windows export can claim ANSEL and pass every ANSEL byte check.
+  // Never choose between different spellings on the user's behalf.
+  let raw = '';
+  for (let i=0; i<bytes.length; i+=8192) raw += String.fromCharCode(...bytes.subarray(i,i+8192));
+  if (!declaresAnsel(raw)) throw new Error();
+  const options = new Map();
+  if (utf8 !== undefined) options.set('utf-8',utf8);
+  try { options.set('ansel',decodeAnsel(raw)); } catch { /* Invalid ANSEL. */ }
+  // TextDecoder accepts undefined Windows bytes as controls. Match strict Python decoding.
+  if (!/[\x81\x8d\x8f\x90\x9d]/.test(raw)) options.set('windows-1252',decode('windows-1252'));
+  if (!options.size) throw new Error();
+  const choices = Array.from(options, ([encoding,text]) =>
+    ({encoding,example:filtered ? '' : encodingExamples(text)}));
+  const encoding = await choose(file.webkitRelativePath || file.name,choices);
+  if (!encoding) return null;
+  if (!options.has(encoding)) throw new Error();
+  return {text:options.get(encoding),encoding};
+}
+
+async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}, choose = chooseGedcomEncoding) {
   filtered = filtered || anonymize;
   const candidates = files.filter(f => /\.(ged|gedcom)$/i.test(f.name));
   source.files = candidates.map(f => f.webkitRelativePath || f.name);
   if (!candidates.length) throw new Error('Choose at least one .ged or .gedcom file.');
-  const inputs = [];
+  const inputs = [], encodings = [];
   for (const file of candidates) {
     try {
-      inputs.push(await gedcomText(file));
+      const input = await gedcomText(file,filtered,choose);
+      if (!input) return null;
+      inputs.push(input.text);
+      encodings.push(input.encoding || 'auto');
     } catch {
       const error = new Error('Unable to open this file. Try a UTF-8 GEDCOM export.');
       error.filename = file.name;
       throw error;
     }
   }
+  if (encodings.some(value => value !== 'auto')) source.encoding = encodings;
   let tree;
   try {
     // Never show dates, relatives or excluded people in a names-only import.
