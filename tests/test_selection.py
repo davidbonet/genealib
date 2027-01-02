@@ -1728,14 +1728,37 @@ class SelectionTests(unittest.TestCase):
             while (get('welcome').hidden === false || get('tree-controls').inert) await pause();
             const openBtn = get('open-album');
             const report = {buttonVisible: !openBtn.hidden && openBtn.getClientRects().length > 0};
+            const mainFs = get('toggle-fullscreen');
+            report.mainFsVisible = Boolean(mainFs && mainFs.getClientRects().length > 0);
+            get('demo-controls').click();
+            await pause();
+            report.mainFsVisibleCollapsed = Boolean(mainFs && mainFs.getClientRects().length > 0);
+            get('demo-controls').click();
+            await pause();
+
             openBtn.click();
             await pause();
             const panel = get('album-panel');
             report.modal = panel.matches(':modal');
-            report.leaves = panel.querySelectorAll('.album-leaf').length;
-            const mounts = [...panel.querySelectorAll('.album-mount')];
+            report.leaves = get('album-spread').querySelectorAll(':scope > .album-leaf').length;
+            const mounts = [...get('album-spread').querySelectorAll(':scope > .album-leaf .album-mount')];
             report.mountCount = mounts.length;
             report.textFree = mounts.every(m => !m.textContent.trim());
+            const frames = [...get('album-spread').querySelectorAll(':scope > .album-leaf .album-frame')];
+            report.noCorners = frames.every(f => getComputedStyle(f, '::after').content === 'none');
+            report.noSeals = panel.querySelectorAll('.album-folio-seal').length === 0;
+
+            const albumFs = get('album-fullscreen');
+            report.albumFsVisible = Boolean(albumFs && albumFs.getClientRects().length > 0);
+            albumFs.click();
+            await pause(120);
+            const fsBox = panel.getBoundingClientRect();
+            report.albumFsPressed = albumFs.getAttribute('aria-pressed') === 'true';
+            report.albumFsFullViewport = Math.abs(fsBox.width - window.innerWidth) <= 2 &&
+              Math.abs(fsBox.height - window.innerHeight) <= 2;
+            albumFs.click();
+            await pause(120);
+            report.albumFsRestored = albumFs.getAttribute('aria-pressed') === 'false';
 
             function checkDropdown(select) {
               const label = select.closest('label');
@@ -1764,9 +1787,13 @@ class SelectionTests(unittest.TestCase):
             report.firstLabel = get('album-page-label').value;
             report.sliderMax = Number(get('album-page-slider').max);
             get('album-next').click();
+            report.flipActiveOnArrow = Boolean(get('album-spread').querySelector('.album-flip-stage'));
             await pause();
             report.secondLabel = get('album-page-label').value;
-            panel.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+            const slider = get('album-page-slider');
+            slider.value = '2';
+            slider.oninput();
+            report.flipSkippedOnSlider = !get('album-spread').querySelector('.album-flip-stage');
             await pause();
             report.thirdLabel = get('album-page-label').value;
             panel.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft', bubbles: true}));
@@ -1778,9 +1805,9 @@ class SelectionTests(unittest.TestCase):
             filter.onchange();
             await pause();
             report.docSummary = get('album-summary').textContent;
-            report.docCount = panel.querySelectorAll('.album-mount[data-kind="document"]').length;
+            report.docCount = get('album-spread').querySelectorAll(':scope > .album-leaf .album-mount[data-kind="document"]').length;
 
-            const firstMount = panel.querySelector('.album-mount');
+            const firstMount = get('album-spread').querySelector(':scope > .album-leaf .album-mount');
             const mBox = firstMount.getBoundingClientRect();
             firstMount.dispatchEvent(new PointerEvent('pointermove', {
               bubbles: true, pointerType: 'mouse',
@@ -1818,15 +1845,25 @@ class SelectionTests(unittest.TestCase):
             send(report);
         """)
         self.assertTrue(result["buttonVisible"], result)
+        self.assertTrue(result["mainFsVisible"], result)
+        self.assertTrue(result["mainFsVisibleCollapsed"], result)
         self.assertTrue(result["modal"], result)
         self.assertEqual(result["leaves"], 2, result)
         self.assertGreaterEqual(result["mountCount"], 2, result)
         self.assertTrue(result["textFree"], result)
+        self.assertTrue(result["noCorners"], result)
+        self.assertTrue(result["noSeals"], result)
+        self.assertTrue(result["albumFsVisible"], result)
+        self.assertTrue(result["albumFsPressed"], result)
+        self.assertTrue(result["albumFsFullViewport"], result)
+        self.assertTrue(result["albumFsRestored"], result)
         for key in ("scopeDropdown", "filterDropdown"):
             self.assertGreaterEqual(result[key]["padEnd"], 30, result)
             self.assertAlmostEqual(result[key]["insetRight"], 13, delta=1, msg=result)
             self.assertLessEqual(result[key]["centerDiff"], 3, result)
         self.assertGreater(result["sliderMax"], 20, result)
+        self.assertTrue(result["flipActiveOnArrow"], result)
+        self.assertTrue(result["flipSkippedOnSlider"], result)
         self.assertNotEqual(result["firstLabel"], result["secondLabel"], result)
         self.assertNotEqual(result["secondLabel"], result["thirdLabel"], result)
         self.assertEqual(result["backLabel"], result["secondLabel"], result)
@@ -1838,6 +1875,90 @@ class SelectionTests(unittest.TestCase):
         self.assertTrue(result["spreadClearedOnClose"], result)
         self.assertTrue(result["personDialogButton"], result)
         self.assertTrue(result["openedFromPerson"], result)
+
+        # Verify offline PDF Page 1 rendering in Album Mode under strict CSP.
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            objs = [
+                b"<< /Type /Catalog /Pages 2 0 R >>",
+                b"<< /Type /Pages /Kids [3 0 R 6 0 R] /Count 2 >>",
+                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 560] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+                b"<< /Length 48 >>\nstream\nBT /F1 24 Tf 40 480 Td (Charter Page One) Tj ET\nendstream",
+                b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+                b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 560] /Contents 7 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+                b"<< /Length 48 >>\nstream\nBT /F1 24 Tf 40 480 Td (Charter Page Two) Tj ET\nendstream",
+            ]
+            buf = bytearray(b"%PDF-1.4\n")
+            offsets = [0]
+            for idx, body in enumerate(objs, 1):
+                offsets.append(len(buf))
+                buf.extend(f"{idx} 0 obj\n".encode("ascii"))
+                buf.extend(body)
+                buf.extend(b"\nendobj\n")
+            xref_pos = len(buf)
+            buf.extend(f"xref\n0 {len(offsets)}\n0000000000 65535 f \n".encode("ascii"))
+            for off in offsets[1:]:
+                buf.extend(f"{off:010d} 00000 n \n".encode("ascii"))
+            buf.extend(f"trailer\n<< /Size {len(offsets)} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode("ascii"))
+            (root / "docs").mkdir()
+            (root / "docs" / "charter.pdf").write_bytes(bytes(buf))
+            ged = root / "tree.ged"
+            ged.write_text(
+                "0 HEAD\n1 GEDC\n2 VERS 7.0\n"
+                "0 @P1@ INDI\n1 NAME Clara /Bell/\n1 OBJE @M1@\n"
+                "0 @M1@ OBJE\n1 FILE docs/charter.pdf\n2 FORM application/pdf\n1 TITL Charter 1890\n"
+                "0 TRLR\n",
+                encoding="utf-8",
+            )
+            pdf_html = genealib.export_tree(ged, root / "album-pdf.html", media=root).read_text(encoding="utf-8")
+            pdf_report = run_viewer(pdf_html, """
+                const cspErrors = [];
+                document.addEventListener('securitypolicyviolation', e => cspErrors.push(e.violatedDirective));
+                while (get('tree-controls').inert) await pause();
+                get('open-album').click();
+                const deadline = Date.now() + 8000;
+                let leafImg = null;
+                while (Date.now() < deadline) {
+                  leafImg = get('album-spread').querySelector('.album-mount img');
+                  if (leafImg && leafImg.complete && leafImg.naturalWidth > 0) break;
+                  await pause(60);
+                }
+                const grid = get('album-spread').querySelector('.album-page-grid');
+                const mount = get('album-spread').querySelector('.album-mount');
+                const report = {
+                  cspErrors,
+                  layout: grid?.dataset.layout,
+                  hasImage: Boolean(leafImg && leafImg.naturalWidth > 0 && leafImg.naturalHeight > 0),
+                  noSeals: get('album-panel').querySelectorAll('.album-folio-seal').length === 0,
+                  textFree: !mount?.textContent.trim()
+                };
+                mount.click();
+                const modalDeadline = Date.now() + 8000;
+                let modalImg = null;
+                while (Date.now() < modalDeadline) {
+                  modalImg = get('photo-viewer').querySelector('img');
+                  if (modalImg && modalImg.complete && modalImg.naturalWidth > 0) break;
+                  await pause(60);
+                }
+                const nav = get('photo-viewer').querySelector('.album-pdf-nav');
+                report.modalRendered = Boolean(modalImg && modalImg.naturalWidth > 0);
+                report.modalPageLabel = nav?.querySelector('output')?.value || '';
+                const nextBtn = nav?.querySelectorAll('button')[1];
+                if (nextBtn) {
+                  nextBtn.click();
+                  await pause(250);
+                  report.modalPageTwoLabel = nav?.querySelector('output')?.value || '';
+                }
+                send(report);
+            """)
+            self.assertEqual(pdf_report["cspErrors"], [], pdf_report)
+            self.assertEqual(pdf_report["layout"], "single", pdf_report)
+            self.assertTrue(pdf_report["hasImage"], pdf_report)
+            self.assertTrue(pdf_report["noSeals"], pdf_report)
+            self.assertTrue(pdf_report["textFree"], pdf_report)
+            self.assertTrue(pdf_report["modalRendered"], pdf_report)
+            self.assertIn("1", pdf_report["modalPageLabel"], pdf_report)
+            self.assertIn("2", pdf_report["modalPageTwoLabel"], pdf_report)
 
         tour_dropdown = run_viewer(page, """
             get('start-tour').click();

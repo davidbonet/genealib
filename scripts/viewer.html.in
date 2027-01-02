@@ -296,6 +296,12 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
       </svg>
       <span>Map</span>
     </button>
+    <button type="button" id="toggle-fullscreen" aria-pressed="false" aria-label="Full screen" title="Full screen">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <g class="icon-enter-fs"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g>
+        <g class="icon-exit-fs"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g>
+      </svg>
+    </button>
   </div>
 </div>
 <div class="search-row" id="tree-search">
@@ -931,44 +937,53 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
   </div>
 </dialog>
 <dialog id="album-panel" class="tool-panel" aria-labelledby="album-heading">
-  <form method="dialog" class="album-header">
+  <div class="album-topbar">
     <div class="album-title-group">
       <h2 id="album-heading">Family album</h2>
       <p id="album-summary" role="status"></p>
     </div>
-    <button id="album-close">Close</button>
-  </form>
-  <div class="album-toolbar">
-    <div class="person-search" id="album-person-group">
-      <label for="album-person">Person</label>
-      <div class="person-search-field">
-        <input id="album-person" role="combobox" aria-autocomplete="list" aria-controls="album-person-results"
-               aria-expanded="false" autocomplete="off" spellcheck="false">
-        <button type="button" id="album-person-dropdown" aria-label="Toggle people list"
-                aria-controls="album-person-results" aria-expanded="false" tabindex="-1"></button>
+    <div class="album-controls">
+      <div class="person-search" id="album-person-group">
+        <label for="album-person">Person</label>
+        <div class="person-search-field">
+          <input id="album-person" role="combobox" aria-autocomplete="list" aria-controls="album-person-results"
+                 aria-expanded="false" autocomplete="off" spellcheck="false">
+          <button type="button" id="album-person-dropdown" aria-label="Toggle people list"
+                  aria-controls="album-person-results" aria-expanded="false" tabindex="-1"></button>
+        </div>
+        <div class="person-suggestions" hidden>
+          <p id="album-person-status" role="status"></p>
+          <ul id="album-person-results" role="listbox" aria-label="People"></ul>
+        </div>
       </div>
-      <div class="person-suggestions" hidden>
-        <p id="album-person-status" role="status"></p>
-        <ul id="album-person-results" role="listbox" aria-label="People"></ul>
-      </div>
+      <label>Scope
+        <select id="album-scope">
+          <option value="person">Selected person</option>
+          <option value="family">Immediate family</option>
+          <option value="direct">Direct line</option>
+          <option value="branch">Extended branch</option>
+          <option value="view">Current tree view</option>
+          <option value="all">Entire archive</option>
+        </select>
+      </label>
+      <label>Album contents
+        <select id="album-filter">
+          <option value="all">All memories</option>
+          <option value="photos">Photographs</option>
+          <option value="documents">Documents</option>
+          <option value="stories">Stories</option>
+        </select>
+      </label>
     </div>
-    <label>Scope
-      <select id="album-scope">
-        <option value="person">Selected person</option>
-        <option value="family">Immediate family</option>
-        <option value="direct">Direct line</option>
-        <option value="branch">Extended branch</option>
-        <option value="view">Current tree view</option>
-        <option value="all">Entire archive</option>
-      </select>
-    </label>
-    <label>Album contents
-      <select id="album-filter">
-        <option value="all">All memories</option>
-        <option value="photos">Photographs</option>
-        <option value="documents">Documents</option>
-      </select>
-    </label>
+    <div class="album-top-actions">
+      <button type="button" id="album-fullscreen" aria-pressed="false" aria-label="Full screen" title="Full screen">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <g class="icon-enter-fs"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></g>
+          <g class="icon-exit-fs"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></g>
+        </svg>
+      </button>
+      <form method="dialog"><button id="album-close" autofocus>Close</button></form>
+    </div>
   </div>
   <div class="album-stage">
     <button type="button" id="album-prev" class="album-turn album-turn-prev" aria-label="Previous page">‹</button>

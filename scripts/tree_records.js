@@ -9,7 +9,7 @@ function treeRecordIndex(tree) {
   }
   function collect(record, familyIndex) {
     for (const item of record.media) {
-      if (!item.id || !(item.mediaKey || item.url) || item.pdf || item.downloadOnly || item.crop ||
+      if (!item.id || !(item.mediaKey || item.url) || item.pdf || item.downloadOnly || item.story || item.role === 'story' || item.crop ||
           item.profileOnly || item.role === 'arms') continue;
       const event = item.branchLabel ? undefined : events.get(record.id)?.[item.eventIndex];
       let slot;

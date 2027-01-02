@@ -135,7 +135,8 @@ def viewer_assets(tree=None):
         "fonts": script_json(fonts),
         "notices": script_json({name: (VENDOR / name).read_text(encoding="utf-8") for name in (
             "inter/Inter.LICENSE",
-            "dejavu-fonts-ttf-2.37.3.LICENSE", "jspdf-4.2.1.LICENSE", "svg2pdf.js-2.8.1.LICENSE", "map.LICENSE",
+            "dejavu-fonts-ttf-2.37.3.LICENSE", "jspdf-4.2.1.LICENSE", "svg2pdf.js-2.8.1.LICENSE",
+            "pdfjs-3.11.174.LICENSE", "map.LICENSE",
         )}),
         **{"map_" + layer: b64encode((VENDOR / f"map-{layer}.gz").read_bytes()).decode("ascii")
            for layer in ("shapes", "names", "towns")},
@@ -143,7 +144,8 @@ def viewer_assets(tree=None):
         "sample": script_json(sample),
         "preload": script_json(tree),
         "vendor": "\n".join((VENDOR / name).read_text(encoding="utf-8")
-                            for name in ("jspdf.umd.min.js", "svg2pdf.umd.min.js")),
+                            for name in ("jspdf.umd.min.js", "svg2pdf.umd.min.js",
+                                         "pdf.worker.min.js", "pdf.min.js")),
         "tour": "\n".join((SOURCE / name).read_text(encoding="utf-8") for name in ("tour_lessons.js", "tour.js")),
         "scripts": "\n".join((SOURCE / f"{name}.js").read_text(encoding="utf-8") for name in MODULES),
     }

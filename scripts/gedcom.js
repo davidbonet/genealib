@@ -652,11 +652,16 @@ function gedcomTree(records, filtered, language, multiple, anonymize, format = t
         const title = first(link,'TITL') || first(file,'TITL') || first(object,'TITL');
         const note = first(link,'NOTE') || first(link,'SNOTE') || first(object,'NOTE') || first(object,'SNOTE');
         const caption = note && resolve(note);
+        const form = valueOfTag(file,'FORM')?.trim().toLowerCase();
+        const isStory = role === 'STORY' || form === 'text/markdown' || /\.md$/i.test(file.value || '');
         const item = {path:file.value, title:title?.value || '', caption:caption?.value || '', refs:citations(object),
           crop:crop && ['LEFT','TOP','WIDTH','HEIGHT'].map(tag => Number(valueOfTag(crop,tag)))};
         if (eventIndex !== undefined) item.eventIndex = eventIndex;
         if (eventIndex !== undefined && !direct.has(link)) item.cited = true;
-        if (role === 'ARMS') item.role = 'arms';
+        if (isStory) {
+          item.role = 'story';
+          item.story = true;
+        } else if (role === 'ARMS') item.role = 'arms';
         else if (!crop && (role === 'DOCUMENT' || !direct.has(link))) item.role = 'document';
         if (valueOfTag(link,'_PROFILE_ONLY') === 'Y') item.profileOnly = true;
         // Parentage evidence belongs to this particular link. A citation or

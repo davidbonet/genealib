@@ -104,14 +104,30 @@ async function mountViewer(model, edition, source, template, guided = false) {
     familyViewer.querySelector('h2').textContent = details.querySelector('summary').textContent;
     const content = details.querySelector(':scope > div').cloneNode(true);
     const family = model.familiesById?.get(trigger.dataset.family);
-    if (model.privateEdition && family && album?.hasCoupleMedia(family)) {
-      const openAlbumButton = htmlElement('button', ui('View album'), 'album-entry-action');
-      openAlbumButton.type = 'button';
-      openAlbumButton.onclick = () => {
-        familyViewer.close();
-        album.open({personId: family.partners[0] || family.children[0] || '', scope: 'family', trigger});
-      };
-      familyBody.replaceChildren(openAlbumButton, content);
+    const hasAlbum = Boolean(model.privateEdition && family && album?.hasCoupleMedia(family));
+    const hasStory = Boolean(model.privateEdition && family && album?.hasCoupleStory?.(family));
+    if (hasAlbum || hasStory) {
+      const actions = htmlElement('div', '', 'album-entry-actions');
+      const coupleAnchor = family.partners[0] || family.children[0] || '';
+      if (hasAlbum) {
+        const openAlbumButton = htmlElement('button', ui('View album'), 'album-entry-action');
+        openAlbumButton.type = 'button';
+        openAlbumButton.onclick = () => {
+          familyViewer.close();
+          album.open({personId: coupleAnchor, scope: 'family', trigger});
+        };
+        actions.append(openAlbumButton);
+      }
+      if (hasStory) {
+        const openStoryButton = htmlElement('button', ui('Read story'), 'album-entry-action album-story-action');
+        openStoryButton.type = 'button';
+        openStoryButton.onclick = () => {
+          familyViewer.close();
+          album.open({personId: coupleAnchor, scope: 'family', filter: 'stories', trigger});
+        };
+        actions.append(openStoryButton);
+      }
+      familyBody.replaceChildren(actions, content);
     } else {
       familyBody.replaceChildren(content);
     }
@@ -130,14 +146,29 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (!person) return;
     familyViewer.querySelector('h2').textContent = person.name;
     familyBody.replaceChildren();
-    if (model.privateEdition && album && (album.hasPersonMedia(id) || album.hasFamilyMedia(id))) {
-      const openAlbumButton = htmlElement('button', ui('View album'), 'album-entry-action');
-      openAlbumButton.type = 'button';
-      openAlbumButton.onclick = () => {
-        familyViewer.close();
-        album.open({personId: id, scope: album.hasPersonMedia(id) ? 'person' : 'family', trigger});
-      };
-      familyBody.append(openAlbumButton);
+    const hasAlbum = Boolean(model.privateEdition && album && (album.hasPersonMedia(id) || album.hasFamilyMedia(id)));
+    const hasStory = Boolean(model.privateEdition && album?.hasPersonStory && (album.hasPersonStory(id) || album.hasFamilyStory?.(id)));
+    if (hasAlbum || hasStory) {
+      const actions = htmlElement('div', '', 'album-entry-actions');
+      if (hasAlbum) {
+        const openAlbumButton = htmlElement('button', ui('View album'), 'album-entry-action');
+        openAlbumButton.type = 'button';
+        openAlbumButton.onclick = () => {
+          familyViewer.close();
+          album.open({personId: id, scope: album.hasPersonMedia(id) ? 'person' : 'family', trigger});
+        };
+        actions.append(openAlbumButton);
+      }
+      if (hasStory) {
+        const openStoryButton = htmlElement('button', ui('Read story'), 'album-entry-action album-story-action');
+        openStoryButton.type = 'button';
+        openStoryButton.onclick = () => {
+          familyViewer.close();
+          album.open({personId: id, scope: album.hasPersonStory(id) ? 'person' : 'family', filter: 'stories', trigger});
+        };
+        actions.append(openStoryButton);
+      }
+      familyBody.append(actions);
     }
     if (trigger.classList.contains('fan-cell') && id !== branchOption?.value) {
       const recenter = htmlElement('button',ui('Center fan here'));
@@ -499,7 +530,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const imageTypes = new Set();
   for (const record of [...model.people,...model.families]) {
     for (const item of record.media) {
-      if ((item.mediaKey || item.url) && !item.pdf && !item.downloadOnly && item.role !== 'document') {
+      if ((item.mediaKey || item.url) && !item.pdf && !item.downloadOnly && !item.story && item.role !== 'story' && item.role !== 'document') {
         imageTypes.add(item.role === 'arms' ? 'arms' : 'portraits');
       }
     }
@@ -2613,13 +2644,90 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const currentPeople = () => visiblePeople || allPersonIds;
   wireSelection(model,template,currentPeople,currentSettings,() => exportFilename('html','tree',false));
   const copyMap = wireExportCode(model,source,currentSettings);
+  const fullscreenButton = document.getElementById('toggle-fullscreen');
+  const albumFullscreenButton = document.getElementById('album-fullscreen');
+  let fallbackFullscreen = false;
+  function isNativeFullscreen() {
+    return Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function isViewerFullscreen() {
+    return isNativeFullscreen() || fallbackFullscreen;
+  }
+  function syncFullscreenState() {
+    const active = isViewerFullscreen();
+    document.documentElement.classList.toggle('viewer-fullscreen', active);
+    const label = ui(active ? 'Exit full screen' : 'Full screen');
+    if (fullscreenButton) {
+      fullscreenButton.setAttribute('aria-pressed', String(active));
+      fullscreenButton.setAttribute('aria-label', label);
+      fullscreenButton.title = label;
+    }
+    if (albumFullscreenButton) {
+      const albumActive = active || Boolean(albumPanel?.classList.contains('album-maximized'));
+      const albumLabel = ui(albumActive ? 'Exit full screen' : 'Full screen');
+      albumFullscreenButton.setAttribute('aria-pressed', String(albumActive));
+      albumFullscreenButton.setAttribute('aria-label', albumLabel);
+      albumFullscreenButton.title = albumLabel;
+    }
+    if (overview && svg) requestAnimationFrame(() => { if (overview && svg) fit(); });
+  }
+  async function toggleViewerFullscreen({albumMode = false} = {}) {
+    const docEl = document.documentElement;
+    const req = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (isNativeFullscreen()) {
+      fallbackFullscreen = false;
+      albumPanel?.classList.remove('album-maximized');
+      try { await exit?.call(document); } catch { /* ignore */ }
+      syncFullscreenState();
+      return;
+    }
+    if (albumMode && albumPanel?.classList.contains('album-maximized')) {
+      albumPanel.classList.remove('album-maximized');
+      fallbackFullscreen = false;
+      syncFullscreenState();
+      return;
+    }
+    if (!albumMode && fallbackFullscreen) {
+      fallbackFullscreen = false;
+      syncFullscreenState();
+      return;
+    }
+    if (req) {
+      try {
+        await req.call(docEl);
+        if (isNativeFullscreen()) {
+          if (albumMode) albumPanel?.classList.remove('album-maximized');
+          syncFullscreenState();
+          return;
+        }
+      } catch { /* Fall back to full-viewport mode when Fullscreen API is blocked. */ }
+    }
+    if (albumMode && albumPanel) albumPanel.classList.add('album-maximized');
+    else fallbackFullscreen = true;
+    syncFullscreenState();
+  }
+  if (fullscreenButton) fullscreenButton.onclick = () => toggleViewerFullscreen();
+  const onFullscreenChange = () => {
+    if (!isNativeFullscreen()) {
+      fallbackFullscreen = false;
+      albumPanel?.classList.remove('album-maximized');
+    }
+    syncFullscreenState();
+  };
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
+  syncFullscreenState();
+
   album = typeof wireAlbum === 'function' ? wireAlbum({
     model, fullGraph, getDiagramView: () => diagramView, getSelected: () => selected,
     getBranchOption: () => branchOption, getScope: () => scope,
     isComparison: () => Boolean(comparison), isLineage: () => Boolean(lineage),
     currentPeople, allPersonIds, getExcludeInLaws: () => strictFilter.checked,
     peopleOptions, peopleById, personName, birthYears, wirePersonPicker,
-    photoViewer, photoBody, enableScanZoom, linkPlaces
+    photoViewer, photoBody, enableScanZoom, linkPlaces,
+    toggleFullscreen: () => toggleViewerFullscreen({albumMode: true}),
+    syncFullscreenState
   }) : null;
   const openMap = archive && wireArchive(archive, personName, wordSearch.select, currentPeople,
     () => branchOption?.value || selected, () => diagramView.graph, () => options, copyMap, setHideAddresses);
@@ -2841,6 +2949,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     restoreFrame(frame);
     if (center) restoreCardOffset(center, offset);
     if (activeCollection) document.getElementById(activeCollection)?.classList.add('branch-collection');
+    syncFullscreenState();
     album?.refreshLanguage();
     await tour?.translate();
   }

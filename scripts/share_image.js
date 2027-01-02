@@ -99,7 +99,7 @@ function wireShareImages(model, graph, options, wirePersonPicker, current) {
     const seen = new Map();
     for (const record of [...model.people,...model.families,...model.collections || []]) {
       const items = [...record.media || [],...(record.notes || []).flatMap(n => n.media || [])]
-        .filter(item => (item.mediaKey || item.url) && !item.pdf && !item.downloadOnly);
+        .filter(item => (item.mediaKey || item.url) && !item.pdf && !item.downloadOnly && !item.story && item.role !== 'story');
       for (const item of items) {
         const key = mediaKey(item);
         // A scan can occur both in a gallery and on a citation. Keep one

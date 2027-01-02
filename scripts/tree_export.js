@@ -84,7 +84,7 @@ function treeProfiles(selected, includeImages) {
       const figures = [];
       if (includeImages) for (const item of note.media) {
         if (!item.url) continue;
-        const url = item.pdf || item.downloadOnly ? null : item.preview || item.url;
+        const url = item.pdf || item.downloadOnly || item.story || item.role === 'story' ? null : item.preview || item.url;
         const caption = [photoTitle(item),item.caption,!item.demo && item.refs.join(' – ')].filter(Boolean).join('\n');
         const jpeg = url === item.url && attachmentFiles.get(item)?.type === 'image/jpeg';
         figures.push({url,caption,jpeg});

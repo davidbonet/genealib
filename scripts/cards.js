@@ -25,7 +25,8 @@ function demoCredit(ref) {
 }
 
 function photoTitle(item) {
-  return item.title || ui(item.pdf || item.downloadOnly || item.role === 'document' ? 'Document'
+  return item.title || ui(item.story || item.role === 'story' ? 'Stories'
+    : item.pdf || item.downloadOnly || item.role === 'document' ? 'Document'
     : item.role === 'arms' ? 'Coat of arms' : 'Photograph');
 }
 
@@ -126,7 +127,7 @@ function uniqueFigures() {
 }
 
 function hasBiography(record) {
-  return record.notes.length || record.media.some(item => !item.profileOnly);
+  return record.notes.length || record.media.some(item => !item.profileOnly && !item.story && item.role !== 'story');
 }
 
 // A change of house number isn't evidence of a change of street. Keep named
@@ -337,7 +338,7 @@ function detailedCardSummary(record, events, indexes, placeIndexes = new Map()) 
 // Build them after localization and address filtering, never in the saved data.
 function biography(record, events = [], summary = null) {
   const include = uniqueFigures();
-  const visible = item => !item.profileOnly && include(item);
+  const visible = item => !item.profileOnly && !item.story && item.role !== 'story' && include(item);
   const notes = record.notes.map(note => ({...note,media:note.media.filter(visible)}));
   // Keep independent stories in the main text. Repetitive transcription
   // series can be expanded together with the dated facts they document.
@@ -667,7 +668,7 @@ function cardImages(record, portraits, arms, maximum = 3) {
   // Couple cards have no disclosure. Keep direct family event images on the
   // connector, as well as explicit shields and portrait crops on either card.
   const available = record.media.filter(item => (item.mediaKey || item.url) && !item.pdf && !item.downloadOnly &&
-    item.role !== 'document' &&
+    !item.story && item.role !== 'story' && item.role !== 'document' &&
     (item.eventIndex === undefined || record.partners || item.role === 'arms' || item.crop || item.profileOnly) &&
     include(item));
   const photos = portraits ? available.filter(item => item.role !== 'arms').slice(0,maximum) : [];

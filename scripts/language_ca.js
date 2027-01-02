@@ -684,11 +684,18 @@ const catalanText = {
   'Album contents':'Contingut',
   'All memories':'Tots els records',
   'Documents':'Documents',
+  'Stories':'Històries',
+  'Read story':'Llegir la història',
+  'Note':'Nota',
+  'Notes':'Notes',
   'Previous page':'Pàgina anterior',
   'Next page':'Pàgina següent',
   'Album pages':'Pàgines de l’àlbum',
   'Page {0} of {1}':'Pàgina {0} de {1}',
   'Pages {0}–{1} of {2}':'Pàgines {0}–{1} de {2}',
   'No photos or documents match this selection.':'No hi ha fotos ni documents per a aquesta selecció.',
-  'Select a person to view their album, or switch to Entire archive.':'Selecciona una persona per veure’n l’àlbum o canvia a Tot l’arxiu.'
+  'No stories match this selection.':'No hi ha històries per a aquesta selecció.',
+  'Select a person to view their album, or switch to Entire archive.':'Selecciona una persona per veure’n l’àlbum o canvia a Tot l’arxiu.',
+  'Full screen':'Pantalla completa',
+  'Exit full screen':'Surt de la pantalla completa'
 };

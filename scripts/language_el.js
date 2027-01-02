@@ -652,13 +652,20 @@ const greekText = {
   'Album contents':'Περιεχόμενο',
   'All memories':'Όλες οι αναμνήσεις',
   'Documents':'Έγγραφα',
+  'Stories':'Ιστορίες',
+  'Read story':'Ανάγνωση ιστορίας',
+  'Note':'Σημείωση',
+  'Notes':'Σημειώσεις',
   'Previous page':'Προηγούμενη σελίδα',
   'Next page':'Επόμενη σελίδα',
   'Album pages':'Σελίδες άλμπουμ',
   'Page {0} of {1}':'Σελίδα {0} από {1}',
   'Pages {0}–{1} of {2}':'Σελίδες {0}–{1} από {2}',
   'No photos or documents match this selection.':'Δεν υπάρχουν φωτογραφίες ή έγγραφα για αυτή την επιλογή.',
-  'Select a person to view their album, or switch to Entire archive.':'Επιλέξτε ένα πρόσωπο για να δείτε το άλμπουμ του ή επιλέξτε «Ολόκληρο το αρχείο».'
+  'No stories match this selection.':'Δεν υπάρχουν ιστορίες για αυτή την επιλογή.',
+  'Select a person to view their album, or switch to Entire archive.':'Επιλέξτε ένα πρόσωπο για να δείτε το άλμπουμ του ή επιλέξτε «Ολόκληρο το αρχείο».',
+  'Full screen':'Πλήρης οθόνη',
+  'Exit full screen':'Έξοδος από πλήρη οθόνη'
 };
 
 // Calendar headings use the nominative. A numbered day takes the genitive,

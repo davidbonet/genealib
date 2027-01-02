@@ -93,7 +93,7 @@ async function ensurePhotoCrops(items, onItem = null, shouldContinue = null) {
   const grouped = new Map();
   let updated = false;
   for (const item of items) {
-    if (!item?.crop || !(item.mediaKey || item.url) || item.pdf || item.downloadOnly || item.cropFailed) continue;
+    if (!item?.crop || !(item.mediaKey || item.url) || item.pdf || item.downloadOnly || item.story || item.role === 'story' || item.cropFailed) continue;
     if (item.preview) {
       onItem?.(item);
       continue;
@@ -199,6 +199,7 @@ async function attachMedia(tree, lookup) {
   const urls = new Map();
   const fileKeys = new Map();
   tree.photos = new Map();
+  tree.mediaLookup = lookup;
   // Separate folders can contain different photos with the same inline path.
   // Keep one attachment per selected file, or one placeholder if all are missing.
   function inlineCopies(item) {
@@ -217,11 +218,16 @@ async function attachMedia(tree, lookup) {
       let file = lookup(item.path,item.fileIndex);
       for (const index of item.otherFiles || []) file ||= lookup(item.path,index);
       if (!file) continue;
+      const story = /\.md$/i.test(file.name) || item.story || item.role === 'story' || file.type === 'text/markdown';
       // These originals can accompany a display copy. Never interpret their contents
       // as a web page or offer an active URL with a user-supplied content type.
-      const download = /\.(docx?|xlsx?|heic|jp2|json|zip)$/i.exec(file.name);
-      if (!download && !/^(image\/(jpeg|png|gif|webp)|application\/pdf)$/.test(file.type)) continue;
+      const download = !story && /\.(docx?|xlsx?|heic|jp2|json|zip)$/i.exec(file.name);
+      if (!download && !story && !/^(image\/(jpeg|png|gif|webp)|application\/pdf)$/.test(file.type)) continue;
       if (download) item.downloadOnly = download[1].toLowerCase();
+      if (story) {
+        item.story = true;
+        item.role = 'story';
+      }
       if (!fileKeys.has(file)) fileKeys.set(file, 'file-' + fileKeys.size);
       attachmentFiles.set(item,file);
       item.mediaKey = fileKeys.get(file);
@@ -240,8 +246,8 @@ async function attachMedia(tree, lookup) {
         set(value) { urls.set(file, value); }
       });
       item.filename = file.name;
-      item.pdf = !download && file.type === 'application/pdf';
-      if (item.pdf || item.downloadOnly) continue;
+      item.pdf = !download && !story && file.type === 'application/pdf';
+      if (item.pdf || item.downloadOnly || item.story) continue;
       item.id = 'photo-' + tree.photos.size;
       tree.photos.set(item.id, item);
     }
@@ -466,9 +472,17 @@ function startImporter() {
       if (embedded?.privateEdition) {
         if (embedded.preset?.demo || embedded.initialMap?.demo) await attachDemoMedia(tree,portraits);
         else if (embedded.preset?.files) {
-          const files = new Map(Object.entries(embedded.preset.files).map(([path,[type,bytes]]) =>
-            [path,new File([Uint8Array.from(atob(bytes),c => c.charCodeAt(0))],path.split('/').at(-1),{type})]));
-          await attachMedia(tree,path => files.get(path));
+          const files = new Map();
+          for (const [path,[type,bytes]] of Object.entries(embedded.preset.files)) {
+            const file = new File([Uint8Array.from(atob(bytes),c => c.charCodeAt(0))],path.split('/').at(-1),{type});
+            files.set(path, file);
+            files.set(nfcPath(path.replaceAll('\\','/').replace(/^(\.\/)+/,'')), file);
+          }
+          await attachMedia(tree, path => {
+            if (!path) return undefined;
+            const norm = nfcPath(path.replaceAll('\\','/').replace(/^(\.\/)+/,''));
+            return files.get(path) || files.get(norm);
+          });
         }
       }
       const full = tree.privateEdition;

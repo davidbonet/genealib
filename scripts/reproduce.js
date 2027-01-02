@@ -23,7 +23,7 @@ async function selectionPage(template, model, ids, settings) {
     } else {
       const file = attachmentFiles.get(item);
       if (!file) return null;
-      if (!files.has(file)) files.set(file,'media/'+files.size+'.'+(item.downloadOnly || file.type.split('/')[1]));
+      if (!files.has(file)) files.set(file,'media/'+files.size+'.'+(item.downloadOnly || (item.story ? 'md' : file.type.split('/')[1])));
       copy.path = files.get(file);
     }
     return copy;

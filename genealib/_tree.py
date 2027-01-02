@@ -167,10 +167,30 @@ def _media(tree, folder, sources, destination=None):
     if not root.is_dir():
         raise ValueError("Choose a media directory.")
     types = {".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".png": "image/png", ".gif": "image/gif",
-             ".webp": "image/webp", ".pdf": "application/pdf"}
+             ".webp": "image/webp", ".pdf": "application/pdf", ".md": "text/markdown"}
     files, keys = {}, {}
     directories = [p.resolve().parent for p in sources]
     shared = tree.get("selectionOnly")
+
+    def bundle_story_images(text, base):
+        for match in re.finditer(r'!\[[^\]]*\]\((?:<([^>]+)>|([^)"]+?))(?:\s+"[^"]*")?\)', text):
+            raw_img = (match.group(1) or match.group(2) or "").strip()
+            norm = raw_img.replace("\\", "/")
+            if norm.startswith("./"):
+                norm = norm[2:]
+            img_path = Path(norm)
+            img_mime = types.get(img_path.suffix.lower())
+            if not img_mime or not img_mime.startswith("image/"):
+                continue
+            if img_path.is_absolute() or ".." in img_path.parts or ":" in norm:
+                continue
+            resolved = (base / img_path).resolve()
+            if not resolved.is_relative_to(root) or not resolved.is_file():
+                continue
+            if destination and destination.exists() and destination.samefile(resolved):
+                continue
+            if norm not in files:
+                files[norm] = [img_mime, b64encode(resolved.read_bytes()).decode("ascii")]
 
     def attachments(item):
         raw = item["path"]
@@ -195,7 +215,10 @@ def _media(tree, folder, sources, destination=None):
                 if file not in keys:
                     key = f"media/{len(files)}{suffix}" if shared or len(sources) > 1 else raw
                     keys[file] = key
-                    files[key] = [mime, b64encode(file.read_bytes()).decode("ascii")]
+                    raw_bytes = file.read_bytes()
+                    files[key] = [mime, b64encode(raw_bytes).decode("ascii")]
+                    if suffix == ".md":
+                        bundle_story_images(raw_bytes.decode("utf-8", "replace"), base)
                 found.add(file)
                 copy = dict(item, path=keys[file])
                 for key in ("fileIndex", "inlineFiles", "otherFiles"):

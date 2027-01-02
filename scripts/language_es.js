@@ -686,11 +686,18 @@ const spanishText = {
   'Album contents':'Contenido',
   'All memories':'Todos los recuerdos',
   'Documents':'Documentos',
+  'Stories':'Historias',
+  'Read story':'Leer historia',
+  'Note':'Nota',
+  'Notes':'Notas',
   'Previous page':'Página anterior',
   'Next page':'Página siguiente',
   'Album pages':'Páginas del álbum',
   'Page {0} of {1}':'Página {0} de {1}',
   'Pages {0}–{1} of {2}':'Páginas {0}–{1} de {2}',
   'No photos or documents match this selection.':'No hay fotos ni documentos para esta selección.',
-  'Select a person to view their album, or switch to Entire archive.':'Selecciona una persona para ver su álbum o cambia a Todo el archivo.'
+  'No stories match this selection.':'No hay historias para esta selección.',
+  'Select a person to view their album, or switch to Entire archive.':'Selecciona una persona para ver su álbum o cambia a Todo el archivo.',
+  'Full screen':'Pantalla completa',
+  'Exit full screen':'Salir de pantalla completa'
 };

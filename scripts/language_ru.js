@@ -505,13 +505,20 @@ const russianText = {
   'Album contents':'Содержимое',
   'All memories':'Все воспоминания',
   'Documents':'Документы',
+  'Stories':'Истории',
+  'Read story':'Читать историю',
+  'Note':'Примечание',
+  'Notes':'Примечания',
   'Previous page':'Предыдущая страница',
   'Next page':'Следующая страница',
   'Album pages':'Страницы альбома',
   'Page {0} of {1}':'Страница {0} из {1}',
   'Pages {0}–{1} of {2}':'Страницы {0}–{1} из {2}',
   'No photos or documents match this selection.':'Для выбранного охвата нет фотографий или документов.',
-  'Select a person to view their album, or switch to Entire archive.':'Выберите человека для просмотра его альбома или переключитесь на «Весь архив».'
+  'No stories match this selection.':'Для выбранного охвата нет историй.',
+  'Select a person to view their album, or switch to Entire archive.':'Выберите человека для просмотра его альбома или переключитесь на «Весь архив».',
+  'Full screen':'На весь экран',
+  'Exit full screen':'Выйти из полноэкранного режима'
 };
 const genitiveMonths = {
   JAN:'января', FEB:'февраля', MAR:'марта', APR:'апреля', MAY:'мая', JUN:'июня',
