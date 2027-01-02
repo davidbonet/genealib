@@ -263,6 +263,13 @@ test('review ambiguous spellings per file before matching, and suppress private 
       return null;
     }),null);
   }
+  const hidden = input('current.ged',person('Jordan /Vale/','1 NAME Anna /Muñoz/\n2 _GENEALIB_SEARCH_ONLY Y'));
+  for (const order of [[hidden,windows],[windows,hidden]]) {
+    assert.equal(await api.openGedcomFiles(order,false,assert.fail,false,{},(_,choices) => {
+      assert.ok(choices.every(c => !c.example));
+      return null;
+    }),null);
+  }
 });
 
 test('encoding choices exclude invalid readings and respect ASCII and Unicode signatures', async () => {

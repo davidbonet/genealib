@@ -192,7 +192,7 @@ function chooseGedcomEncoding(filename, choices) {
   });
 }
 
-async function gedcomText(file, filtered, choose) {
+async function inspectGedcom(file) {
   const bytes = new Uint8Array(await file.arrayBuffer());
   const decode = encoding => new TextDecoder(encoding,{fatal:true}).decode(bytes);
   if (bytes[0] === 0xff && bytes[1] === 0xfe) return {text:decode('utf-16le')};
@@ -213,12 +213,7 @@ async function gedcomText(file, filtered, choose) {
   // TextDecoder accepts undefined Windows bytes as controls. Match strict Python decoding.
   if (!/[\x81\x8d\x8f\x90\x9d]/.test(raw)) options.set('windows-1252',decode('windows-1252'));
   if (!options.size) throw new Error();
-  const choices = Array.from(options, ([encoding,text]) =>
-    ({encoding,example:filtered ? '' : encodingExamples(text)}));
-  const encoding = await choose(file.webkitRelativePath || file.name,choices);
-  if (!encoding) return null;
-  if (!options.has(encoding)) throw new Error();
-  return {text:options.get(encoding),encoding};
+  return {file,options};
 }
 
 async function openGedcomFiles(files, filtered, review, anonymize = false, source = {}, choose = chooseGedcomEncoding) {
@@ -226,18 +221,37 @@ async function openGedcomFiles(files, filtered, review, anonymize = false, sourc
   const candidates = files.filter(f => /\.(ged|gedcom)$/i.test(f.name));
   source.files = candidates.map(f => f.webkitRelativePath || f.name);
   if (!candidates.length) throw new Error('Choose at least one .ged or .gedcom file.');
-  const inputs = [], encodings = [];
+  const prepared = [];
   for (const file of candidates) {
     try {
-      const input = await gedcomText(file,filtered,choose);
-      if (!input) return null;
-      inputs.push(input.text);
-      encodings.push(input.encoding || 'auto');
+      prepared.push(await inspectGedcom(file));
     } catch {
       const error = new Error('Unable to open this file. Try a UTF-8 GEDCOM export.');
       error.filename = file.name;
       throw error;
     }
+  }
+  const hidePreviews = filtered || prepared.some(item => item.text !== undefined
+    ? /_GENEALIB_SEARCH_ONLY/i.test(item.text)
+    : [...item.options.values()].some(text => /_GENEALIB_SEARCH_ONLY/i.test(text)));
+  const inputs = [], encodings = [];
+  for (const item of prepared) {
+    if (item.text !== undefined) {
+      inputs.push(item.text);
+      encodings.push('auto');
+      continue;
+    }
+    const choices = Array.from(item.options, ([encoding,text]) =>
+      ({encoding,example:hidePreviews ? '' : encodingExamples(text)}));
+    const encoding = await choose(item.file.webkitRelativePath || item.file.name,choices);
+    if (!encoding) return null;
+    if (!item.options.has(encoding)) {
+      const error = new Error('Unable to open this file. Try a UTF-8 GEDCOM export.');
+      error.filename = item.file.name;
+      throw error;
+    }
+    inputs.push(item.options.get(encoding));
+    encodings.push(encoding);
   }
   if (encodings.some(value => value !== 'auto')) source.encoding = encodings;
   let tree;

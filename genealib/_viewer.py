@@ -37,6 +37,13 @@ try {
 ENCODINGS = ("auto", "utf-8", "ansel", "windows-1252")
 
 
+def explicit_encoding(encoding):
+    if not encoding:
+        return None
+    values = [encoding] if isinstance(encoding, str) else list(encoding)
+    return encoding if any(value != "auto" for value in values) else None
+
+
 def add_encoding_argument(parser):
     parser.add_argument("--encoding", action="append", choices=ENCODINGS,
                         help="Confirm a GEDCOM encoding. For multiple files repeat in order, using auto for the others.")
@@ -180,6 +187,6 @@ def _source_options(paths, inputs, matches, *, private=True, media=False, encodi
     else:
         files = source_filenames(paths, private)
     source = dict(files=files, demo=demo, matches=matches, media="." if media else None)
-    if encoding and not demo:
+    if not demo and explicit_encoding(encoding):
         source["encoding"] = encoding
     return source

@@ -10,7 +10,7 @@ from shutil import copyfile
 import sys
 
 from validate import DEMO, ROOT, read_tree
-from genealib._viewer import add_encoding_argument, script_json, source_filenames, write_page
+from genealib._viewer import add_encoding_argument, explicit_encoding, script_json, source_filenames, write_page
 
 SOURCE = ROOT / "scripts"
 VENDOR = SOURCE / "vendor"
@@ -205,7 +205,7 @@ def main():
     elif args.input:
         tree = read_tree(args.input, encoding=args.encoding, filtered=args.filtered, anonymize=args.anonymize)
         tree["source"] = {"files": source_filenames(args.input, tree["privateEdition"])}
-        if args.encoding:
+        if explicit_encoding(args.encoding):
             tree["source"]["encoding"] = args.encoding
         name = "anonymized.html" if args.anonymize else "filtered.html" if args.filtered else "index.html"
         write_page(ROOT / "local" / name, build(tree))

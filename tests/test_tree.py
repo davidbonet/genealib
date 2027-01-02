@@ -160,6 +160,13 @@ class TreeTests(unittest.TestCase):
             self.assertEqual(genealib.tree_data(file)["people"][0]["name"], "Anna Muñoz")
         file.write_bytes(text.replace("Muñoz", "Munoz").encode("ascii"))
         self.assertEqual(genealib.validate(file)["people"], 1)
+        page = genealib.export_tree(file, self.folder / "auto.html", encoding="auto").read_text(encoding="utf-8")
+        preload = json.loads(re.search(r'<script id="preload" type="application/json">([^<]*)</script>', page)[1])
+        self.assertNotIn("encoding", preload["source"])
+        file.write_bytes(text.replace("Muñoz", "José").encode("cp1252"))
+        for read in (genealib.validate, genealib.tree_data, genealib.map_data):
+            with self.assertRaisesRegex(ValueError, "File 2 .*Try a UTF-8 GEDCOM export"):
+                read([DEMO, file], encoding=["auto", "ansel"])
 
     @unittest.skipUnless(Path("/dev/stdin").exists(), "Requires a path for piped input")
     def test_legacy_files_from_a_pipe_are_read_once(self):

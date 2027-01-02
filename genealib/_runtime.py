@@ -37,6 +37,11 @@ def _paths(source):
     return paths
 
 
+def _js_error(exc):
+    # Never echo V8 source excerpts, which can contain personal records.
+    return ValueError(str(exc).splitlines()[0].split("Error: ")[-1])
+
+
 @contextmanager
 def _engine():
     from py_mini_racer import MiniRacer, JSEvalException
@@ -47,13 +52,19 @@ def _engine():
                 engine.eval((SCRIPTS / (module + ".js")).read_text(encoding="utf-8"))
             yield engine
         except JSEvalException as exc:
-            # Never echo V8 source excerpts, which can contain personal records.
-            message = str(exc).splitlines()[0].split("Error: ")[-1]
-            raise ValueError(message) from None
+            raise _js_error(exc) from None
 
 
 def _inputs(paths, encoding, engine):
-    return read_sources(paths, encoding, lambda text: engine.call("decodeAnsel", text))
+    from py_mini_racer import JSEvalException
+
+    def decode_ansel(text):
+        try:
+            return engine.call("decodeAnsel", text)
+        except JSEvalException as exc:
+            raise _js_error(exc) from None
+
+    return read_sources(paths, encoding, decode_ansel)
 
 
 LANGUAGES = ("en", "es", "ca", "ru", "el")
