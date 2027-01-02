@@ -384,7 +384,7 @@ function renderFanChart(rootId, people, families, title, options = {}) {
           const halfH = (lineCount * size * 1.18) / 2;
           const arcBound = 2 * Math.sqrt(Math.max(16, (rOut - 6) ** 2 - (rMid + halfH) ** 2));
           if (gen === 1) return arcBound;
-          const wallBound = 2 * Math.max(8, rMid - halfH) * Math.tan(spanRad / 2) - 12;
+          const wallBound = 2 * Math.max(8, rMid - halfH) * Math.tan(spanRad / 2) - 24;
           return Math.min(arcBound, wallBound);
         };
         maxW = widthFn(1, 12);

@@ -296,6 +296,7 @@ function wirePrintPanel(snapshot, content, save) {
   }
   for (const control of [layout,paper,choice,years]) control.onchange=update;
   dialog.onclose=()=>{
+    if (dialog.open) return;
     revision++;
     preview.replaceChildren();
     sheet=context=null;
