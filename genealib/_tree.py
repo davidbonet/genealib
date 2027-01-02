@@ -239,7 +239,7 @@ def export_tree(source, output, *, encoding=None, focus=None, compare=None, thro
                 language="en", layout="standard", view="detailed", width=100, font="default",
                 compact=True, rounded=False, diagonal=False, junction_dots=False, align_tips=False,
                 oldest_at_bottom=False, mirror=False, white_background=False, kinship_colors=True,
-                all_relationships=False, content=None, portraits=None, arms=True, record_links="off", appendix=False,
+                all_relationships=False, content=None, portraits=None, arms=True, record_links="thumbnails", appendix=False,
                 appendix_images=True, media=None, print_mode=None,
                 paper="a4", years=False, search="", search_scope="all",
                 generations=None, expand=(), selection_only=False, hide_addresses=False,
@@ -278,8 +278,9 @@ def export_tree(source, output, *, encoding=None, focus=None, compare=None, thro
     Set ``appendix=True`` to add biographies below a detailed diagram.
     Set ``appendix_images=False`` for a text-only appendix. Card portraits
     and coats of arms follow the diagram settings independently.
-    Use ``record_links="thumbnails"`` or ``"icons"`` to mark linked records
-    in Detailed view and As shown exports. The default is ``"off"``.
+    Linked records appear as thumbnails on family branches and death events
+    in Detailed view and As shown exports by default (``record_links="thumbnails"``).
+    Use ``record_links="icons"`` for small icons or ``"off"`` to hide them.
     Pass a name, ID or list in ``collapse`` to hide exclusive branches.
     ``highlight`` traces a person back to the focus or first comparison person.
     Use ``layout="generations"`` for aligned rows with optional generation

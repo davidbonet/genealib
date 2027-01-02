@@ -265,67 +265,19 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
       </div>
     </div>
   </div>
-  <div role="group" aria-label="Tools">
+  <div class="tool-actions" role="group" aria-label="Tools">
     <button type="button" id="demo-controls" aria-expanded="true"
-            aria-controls="tree-search compare-controls tree-options view-actions export-actions demo-paths open-print open-share word-results">Tree controls</button>
+            aria-controls="tree-summary tree-search compare-controls tree-options view-actions export-actions demo-paths open-print open-share open-map word-results">Tree controls</button>
+    <div class="tree-summary" id="tree-summary">
+      <span class="viewer-edition">Genealib</span>
+      <span id="tree-count"></span>
+      <span id="matched-count"></span>
+    </div>
     <button type="button" id="demo-paths" aria-controls="compare-controls tree" hidden>Five paths from Queen Victoria</button>
     <button type="button" id="open-print" aria-haspopup="dialog">Print PDF</button>
     <button type="button" id="open-share" aria-haspopup="dialog">Create graphic</button>
-  </div>
-</div>
-<div class="search-row" id="tree-search">
-  <div class="person-search">
-    <label for="person-search">Find a person</label>
-    <div class="person-search-field">
-      <input id="person-search" role="combobox" aria-autocomplete="list" aria-controls="person-results"
-             aria-expanded="false" autocomplete="off" spellcheck="false">
-      <button type="button" id="person-dropdown" aria-label="Toggle people list"
-              aria-controls="person-results" aria-expanded="false" tabindex="-1"></button>
-    </div>
-    <div class="person-suggestions" hidden>
-      <p id="person-search-status" role="status"></p>
-      <ul id="person-results" role="listbox" aria-label="People"></ul>
-    </div>
-  </div>
-  <button type="button" id="compare-toggle" aria-controls="compare-controls" aria-expanded="false">Compare two people</button>
-  <label for="filter-direct">Line scope
-    <span class="direct-select">
-      <select id="filter-direct" class="direct-choice" aria-label="Direct line scope" aria-controls="tree"
-              title="Include up to five more degrees of kinship" disabled>
-        <option value="" disabled selected>Direct line…</option>
-        <option value="0">Direct line</option>
-        <option value="1">Direct line + 1</option>
-        <option value="2">Direct line + 2</option>
-        <option value="3">Direct line + 3</option>
-        <option value="4">Direct line + 4</option>
-        <option value="5">Direct line + 5</option>
-      </select>
-    </span>
-  </label>
-  <div class="word-search" role="search" aria-label="Search by keyword">
-    <label for="word-search">Search by keyword
-      <input id="word-search" type="search" placeholder="Name, place, occupation, note…" autocomplete="off" spellcheck="false"
-             aria-controls="tree word-results" aria-describedby="word-status">
-    </label>
-    <div class="word-actions" hidden>
-      <div id="word-examples" hidden>
-        <span>Try searching for</span>
-        <button type="button" aria-controls="word-search tree word-results">Mercer</button>
-        <button type="button" aria-controls="word-search tree word-results">military</button>
-      </div>
-      <span id="word-status" role="status"></span>
-      <label hidden><input id="word-visible" type="checkbox" autocomplete="off" aria-controls="word-results"> Current view only</label>
-      <button type="button" id="word-jump" aria-controls="word-results">See results ↓</button>
-      <button type="button" id="word-all" aria-controls="tree" hidden
-              title="Show matches outside the current view.">Show all matches</button>
-    </div>
-  </div>
-  <div class="tree-summary">
-    <span class="viewer-edition">Genealib</span>
-    <span id="tree-count"></span>
-    <span id="matched-count"></span>
     <button type="button" id="open-map" aria-haspopup="dialog" aria-controls="archive-panel" data-full>
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <circle cx="12" cy="12" r="10.25" fill="none" stroke="currentColor" stroke-width="1.6"/>
         <path d="M2 9 3.5 6.4 6.6 3.5 9 5.1 8.6 7 6 8.7 5.2 10.6 3.4 10.2 5.5 12.8 4 12.4 1.8 10.3Z
                  M5.5 12.2 8.2 12.8 11 15 9.3 17.7 8 18.1 7.5 21 6.4 19.7 6 16.7 4.6 15.1Z
@@ -335,6 +287,56 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
       </svg>
       <span>Map</span>
     </button>
+  </div>
+</div>
+<div class="search-row" id="tree-search">
+  <div class="search-fields">
+    <div class="person-search">
+      <label for="person-search">Find a person</label>
+      <div class="person-search-field">
+        <input id="person-search" role="combobox" aria-autocomplete="list" aria-controls="person-results"
+               aria-expanded="false" autocomplete="off" spellcheck="false">
+        <button type="button" id="person-dropdown" aria-label="Toggle people list"
+                aria-controls="person-results" aria-expanded="false" tabindex="-1"></button>
+      </div>
+      <div class="person-suggestions" hidden>
+        <p id="person-search-status" role="status"></p>
+        <ul id="person-results" role="listbox" aria-label="People"></ul>
+      </div>
+    </div>
+    <button type="button" id="compare-toggle" aria-controls="compare-controls" aria-expanded="false">Compare two people</button>
+    <label class="inline-field" for="filter-direct"><span>Line scope</span>
+      <span class="direct-select">
+        <select id="filter-direct" class="direct-choice" aria-label="Direct line scope" aria-controls="tree"
+                title="Include up to five more degrees of kinship" disabled>
+          <option value="" disabled selected>Direct line…</option>
+          <option value="0">Direct line</option>
+          <option value="1">Direct line + 1</option>
+          <option value="2">Direct line + 2</option>
+          <option value="3">Direct line + 3</option>
+          <option value="4">Direct line + 4</option>
+          <option value="5">Direct line + 5</option>
+        </select>
+      </span>
+    </label>
+    <div class="word-search" role="search" aria-label="Search by keyword">
+      <label class="inline-field" for="word-search"><span>Search by keyword</span>
+        <input id="word-search" type="search" placeholder="Name, place, occupation, note…" autocomplete="off" spellcheck="false"
+               aria-controls="tree word-results" aria-describedby="word-status">
+      </label>
+      <div class="word-actions" hidden>
+        <div id="word-examples" hidden>
+          <span>Try searching for</span>
+          <button type="button" aria-controls="word-search tree word-results">Mercer</button>
+          <button type="button" aria-controls="word-search tree word-results">military</button>
+        </div>
+        <span id="word-status" role="status"></span>
+        <label hidden><input id="word-visible" type="checkbox" autocomplete="off" aria-controls="word-results"> Current view only</label>
+        <button type="button" id="word-jump" aria-controls="word-results">See results ↓</button>
+        <button type="button" id="word-all" aria-controls="tree" hidden
+                title="Show matches outside the current view.">Show all matches</button>
+      </div>
+    </div>
   </div>
   <div class="branch-actions" role="group" aria-label="Branches and lineages">
     <div class="branch-filters">
@@ -445,7 +447,7 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
     <label><input type="checkbox" id="show-partners" aria-controls="tree" checked> Show partners</label>
     <label hidden><input type="checkbox" id="show-portraits" aria-controls="tree" checked> Show portraits</label>
     <label hidden><input type="checkbox" id="show-arms" aria-controls="tree" checked> Show coats of arms</label>
-    <label hidden><input type="checkbox" id="show-records" aria-controls="tree"> Show record links</label>
+    <label hidden><input type="checkbox" id="show-records" aria-controls="tree" checked> Show record links</label>
     <label hidden><input type="checkbox" id="record-thumbnails" aria-controls="tree" checked> Show record thumbnails</label>
     <label hidden title="Hide event addresses and their citations. Places, coordinates, notes and images can still reveal locations."><input type="checkbox" id="hide-addresses" aria-controls="tree archive-panel"> Hide addresses</label>
     <label><input type="checkbox" id="kinship-colors" aria-controls="tree" checked> Kinship colors</label>

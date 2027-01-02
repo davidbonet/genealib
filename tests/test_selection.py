@@ -187,7 +187,9 @@ class SelectionTests(unittest.TestCase):
     def test_record_links_preset(self):
         source = self.record_tree()
         path = self.folder / "bell.html"
-        for mode in ("icons", "thumbnails"):
+        genealib.export_tree(source, path, media=self.folder, selection_only=True)
+        self.assertEqual(payload(path.read_text(encoding="utf-8"))["preset"]["record_links"], "thumbnails")
+        for mode in ("off", "icons", "thumbnails"):
             genealib.export_tree(source, path, media=self.folder, record_links=mode, selection_only=True)
             self.assertEqual(payload(path.read_text(encoding="utf-8"))["preset"]["record_links"], mode)
         with self.assertRaisesRegex(ValueError, "record_links"):
@@ -196,8 +198,7 @@ class SelectionTests(unittest.TestCase):
     @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
     def test_record_links_on_the_diagram(self):
         source = self.record_tree()
-        page = genealib.export_tree(source, self.folder / "bell.html", media=self.folder,
-                                    record_links="thumbnails").read_text(encoding="utf-8")
+        page = genealib.export_tree(source, self.folder / "bell.html", media=self.folder).read_text(encoding="utf-8")
         result = run_viewer(page, """
             const tree = get('tree'), report = {};
             const all = selector => [...tree.querySelectorAll(selector)];

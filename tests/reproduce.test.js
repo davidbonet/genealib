@@ -101,3 +101,10 @@ test('copy code emits concise Fan flags and omits rectangular defaults', () => {
   assert.match(cli, /--focus 'Felipe VI of Spain' --generations 6 --layout fan --mirror --white-background/);
   assert.match(python, /layout="fan"/);
 });
+
+test('copy code omits default thumbnails record links and emits icons or off', () => {
+  const base = {language:'en', scope:'full', record_links:'thumbnails'};
+  assert.equal(api.treeFlags({privateEdition:true}, base).record_links, undefined);
+  assert.equal(api.treeFlags({privateEdition:true}, {...base, record_links:'icons'}).record_links, 'icons');
+  assert.equal(api.treeFlags({privateEdition:true}, {...base, record_links:'off'}).record_links, 'off');
+});

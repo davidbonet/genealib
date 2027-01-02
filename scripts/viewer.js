@@ -450,8 +450,9 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const recordIndex = treeRecordIndex(model);
   const recordMode = () => !showRecords.checked ? 'off' : recordThumbnails.checked ? 'thumbnails' : 'icons';
   function setRecordMode(mode) {
-    showRecords.checked = mode === 'icons' || mode === 'thumbnails';
-    recordThumbnails.checked = mode !== 'icons';
+    const value = mode ?? 'thumbnails';
+    showRecords.checked = value === 'icons' || value === 'thumbnails';
+    recordThumbnails.checked = value !== 'icons';
   }
   const hideAddresses = document.getElementById('hide-addresses');
   const mapHideAddresses = document.getElementById('map-hide-addresses');

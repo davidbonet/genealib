@@ -182,8 +182,8 @@ def _display(command):
                        help="Show portrait images on cards. By default only Detailed shows portraits.")
     group.add_argument("--arms", action=argparse.BooleanOptionalAction, default=True,
                        help="Show tagged coats of arms on cards and in the default PDF and SVG exports.")
-    group.add_argument("--record-links", choices=RECORD_LINKS, default="off",
-                       help="Mark linked records on family branches and death events in Detailed view.")
+    group.add_argument("--record-links", choices=RECORD_LINKS, default="thumbnails",
+                       help="Mark linked records on family branches and death events in Detailed view (default thumbnails, or choose icons or off).")
     group.add_argument("--appendix", action="store_true", help="Append biographies to a detailed tree export.")
     group.add_argument("--appendix-images", action=argparse.BooleanOptionalAction, default=True,
                        help="Include linked illustrations in the biography appendix (default).")

@@ -524,7 +524,7 @@ This short example uses the files from the [British demo](examples/royals/britai
 
 ### Show documents on family branches
 
-Open the GEDCOM and its images with **Open folder**. In **Detailed** view, enable **Show record links**. Select a thumbnail to open the scan. A **+1** means there is one more image on that link. Turn off **Show record thumbnails** for small icons instead.
+Open the GEDCOM and its images with **Open folder**. In **Detailed** view, **Show record links** is on by default when Genealib finds eligible images. Select a thumbnail to open the scan. A **+1** means there is one more image on that link. Turn off **Show record thumbnails** for small icons instead, or uncheck **Show record links** to hide them.
 
 Link the image to the event it documents. A baptism naming a brother as a witness belongs on the baptized child's branch. A family register goes on the shared line below the couple. A death certificate listing surviving children stays beside the deceased person's death date. See [GEDCOM examples and export settings](docs/user_guide/trees.md#documents-on-family-branches).
 

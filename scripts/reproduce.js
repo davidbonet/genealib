@@ -158,7 +158,7 @@ function treeFlags(model, preset, name, print) {
   for (const [key,value] of Object.entries(defaults)) if (preset[key] !== value) flags[key] = preset[key];
   if (preset.collapse?.length) flags.collapse = preset.collapse.map(name);
   if (preset.highlight) flags.highlight = name(preset.highlight);
-  const display = {card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3,record_links:'off',
+  const display = {card_width:0,horizontal_gap:0,vertical_gap:0,text_size:100,max_photos:3,record_links:'thumbnails',
     generation_labels:true,auto_detail:false,minimap:true};
   for (const [key,value] of Object.entries(display)) {
     if (preset[key] != null && preset[key] !== value) flags[key] = preset[key];

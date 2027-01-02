@@ -192,7 +192,7 @@ For multiple inputs under a common media root, Genealib looks relative to each G
 
 ## Documents on family branches
 
-Use **Open folder** to load the GEDCOM and its images. In **Detailed** view, turn on **Show record links** in **Tree options**. This option appears when Genealib has an eligible image. Select the marker to open the original. A count such as **+2** opens a gallery with the first image and two more. Clear **Show record thumbnails** to use icons.
+Use **Open folder** to load the GEDCOM and its images. In **Detailed** view, **Show record links** is on by default in **Tree options** when Genealib has an eligible image. Select the marker to open the original. A count such as **+2** opens a gallery with the first image and two more. Clear **Show record thumbnails** to use icons, or clear **Show record links** to hide them.
 
 Choose the placement by linking an image to its subject. Genealib uses the GEDCOM links and never guesses from names in a scan.
 
@@ -237,7 +237,7 @@ Genealib shows a child's birth or baptism first, then the supporting documents i
 
 Event citations can supply images too. A scan used in several places gets one marker in the diagram. A direct image link takes priority over a citation. For equally direct links, a shared register or death certificate takes priority over a child's branch. Other citations stay in the biographies. If parentage is ambiguous or challenged, open the child's biography to inspect the document. An image never changes the relationships.
 
-Use `--record-links thumbnails` or `record_links="icons"` with your media directory. The default is `off`. **As shown** keeps the visible markers in diagram exports. Static markers cannot open the original. **Tree only** omits markers and images. PDF attachments and download-only files remain in the details. Review scans before sharing, since a page can name people outside the selection.
+With your media directory, `--record-links` defaults to `thumbnails` (`record_links="thumbnails"`). Use `icons` for small icons or `off` to hide the markers. **As shown** keeps the visible markers in diagram exports. Static markers cannot open the original. **Tree only** omits markers and images. PDF attachments and download-only files remain in the details. Review scans before sharing, since a page can name people outside the selection.
 
 ## Coats of arms
 

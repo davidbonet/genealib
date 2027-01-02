@@ -54,7 +54,7 @@ genealib tree examples/kennedy/kennedy.ged \
 
 Choose `.html` for an interactive tree and `.svg` or `.pdf` for a drawing. PDF and SVG tree rendering need Chrome or Chromium. Add `--print-mode` only for PDF. [Tree exports](user_guide/trees.md) covers media, paper and layout combinations.
 
-To show [linked records](user_guide/trees.md#documents-on-family-branches) in a detailed diagram, use `--record-links thumbnails` or `--record-links icons` with `--media DIR`. Both settings also work with `view`.
+In a detailed diagram with `--media DIR`, [linked records](user_guide/trees.md#documents-on-family-branches) appear as thumbnails by default (`--record-links thumbnails`). Use `--record-links icons` for small icons or `--record-links off` to hide them. These settings also work with `view`.
 
 For a [large branch](user_guide/trees.md#read-a-large-branch), try aligned generations in HTML and paginated branches on paper.
 

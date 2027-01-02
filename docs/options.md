@@ -118,7 +118,7 @@ Use these with `tree -o`, `view`, `export_tree` and `view()`. They do not change
 | `--content` | `content` | Defaults to `shown` for ordinary exports, preserving the view and visible card images. `tree` omits images from the diagram and is the default for privacy editions, pedigree diagrams, fan charts and grouped sheets. `portraits` uses detailed cards with ordinary images. `profiles` includes both image types and biographies. |
 | `--portraits`, `--no-portraits` | `portraits` | Default `None` shows ordinary card images in Detailed only. Override in any card view. |
 | `--arms`, `--no-arms` | `arms` | `True` by default. Show [tagged coats of arms](user_guide/trees.md#coats-of-arms) on person and partner cards. |
-| `--record-links` | `record_links` | `off` by default. Use `icons` or `thumbnails` for [documents on family branches](user_guide/trees.md#documents-on-family-branches) and death events in Detailed view and As shown exports. |
+| `--record-links` | `record_links` | `thumbnails` by default. Show [documents on family branches](user_guide/trees.md#documents-on-family-branches) and death events in Detailed view and As shown exports. Use `icons` for small icons or `off` to hide them. |
 | `--appendix` | `appendix` | False. Append biographies to a detailed diagram with `shown` or `tree` outside Pedigree, Fan and print mode. |
 | `--appendix-images`, `--no-appendix-images` | `appendix_images` | True. Include illustrations and document captions in the appendix. Use `False` for text only. Independent of portraits and shields on the diagram. |
 

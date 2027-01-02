@@ -106,6 +106,7 @@ test('the bundled page has no preload or remote dependencies', () => {
   assert.match(page, /default-src 'none'/);
   assert.doesNotMatch(page, /id="parentage"|Adoptive ancestry only|Biological ancestry only/);
   assert.match(page, /id="compact-layout"[^>]* checked/);
+  assert.match(page, /<input type="checkbox" id="show-records" aria-controls="tree" checked> Show record links/);
   assert.match(page, /id="rounded-branches" aria-controls="tree"> Rounded branches/);
   assert.match(page, /id="diagonal-branches" aria-controls="tree"> Diagonal branches/);
   assert.match(page, /<input type="checkbox" id="junction-dots" aria-controls="tree"> Junction dots/);
