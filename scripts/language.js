@@ -61,23 +61,23 @@ const countForms = {
   en: {pin:['pin','pins'], person:['person','people'], family:['family','families'], match:['match','matches'], path:['path','paths'],
     'connecting ancestor':['connecting ancestor','connecting ancestors'], record:['record','records'],
     event:['event','events'], page:['page','pages'], sheet:['sheet','sheets'],
-    position:['position','positions'], time:['time','times']},
+    position:['position','positions'], time:['time','times'], memory:['memory','memories']},
   es: {pin:['marca','marcas'], person:['persona','personas'], family:['familia','familias'], match:['coincidencia','coincidencias'], path:['vía','vías'],
     'connecting ancestor':['antepasado de enlace','antepasados de enlace'], record:['registro','registros'],
     event:['evento','eventos'], page:['página','páginas'], sheet:['hoja','hojas'],
-    position:['posición','posiciones'], time:['vez','veces']},
+    position:['posición','posiciones'], time:['vez','veces'], memory:['recuerdo','recuerdos']},
   ca: {pin:['marca','marques'], person:['persona','persones'], family:['família','famílies'], match:['coincidència','coincidències'], path:['camí','camins'],
     'connecting ancestor':['avantpassat d’enllaç','avantpassats d’enllaç'], record:['registre','registres'],
     event:['esdeveniment','esdeveniments'], page:['pàgina','pàgines'], sheet:['full','fulls'],
-    position:['posició','posicions'], time:['vegada','vegades']},
+    position:['posició','posicions'], time:['vegada','vegades'], memory:['record','records']},
   el: {pin:['πινέζα','πινέζες'], person:['πρόσωπο','πρόσωπα'], family:['οικογένεια','οικογένειες'], match:['αποτέλεσμα','αποτελέσματα'], path:['διαδρομή','διαδρομές'],
     'connecting ancestor':['συνδετικός πρόγονος','συνδετικοί πρόγονοι'], record:['εγγραφή','εγγραφές'],
     event:['γεγονός','γεγονότα'], page:['σελίδα','σελίδες'], sheet:['φύλλο','φύλλα'],
-    position:['θέση','θέσεις'], time:['φορά','φορές']},
+    position:['θέση','θέσεις'], time:['φορά','φορές'], memory:['ανάμνηση','αναμνήσεις']},
   ru: {pin:['метка','метки','меток'], person:['человек','человека','человек'], family:['семья','семьи','семей'], match:['совпадение','совпадения','совпадений'], path:['путь','пути','путей'],
     'connecting ancestor':['связующий предок','связующих предка','связующих предков'], record:['запись','записи','записей'],
     event:['событие','события','событий'], page:['страница','страницы','страниц'], sheet:['лист','листа','листов'],
-    position:['позиция','позиции','позиций'], time:['раз','раза','раз']}
+    position:['позиция','позиции','позиций'], time:['раз','раза','раз'], memory:['воспоминание','воспоминания','воспоминаний']}
 };
 function countLabel(n, unit) {
   const forms = countForms[viewerLanguage][unit];

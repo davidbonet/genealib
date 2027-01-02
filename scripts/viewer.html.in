@@ -267,7 +267,7 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
   </div>
   <div class="tool-actions" role="group" aria-label="Tools">
     <button type="button" id="demo-controls" aria-expanded="true"
-            aria-controls="tree-summary tree-search compare-controls tree-options view-actions export-actions demo-paths open-print open-share open-map word-results">Tree controls</button>
+            aria-controls="tree-summary tree-search compare-controls tree-options view-actions export-actions demo-paths open-print open-share open-album open-map word-results">Tree controls</button>
     <div class="tree-summary" id="tree-summary">
       <span class="viewer-edition">Genealib</span>
       <span id="tree-count"></span>
@@ -276,6 +276,15 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
     <button type="button" id="demo-paths" aria-controls="compare-controls tree" hidden>Five paths from Queen Victoria</button>
     <button type="button" id="open-print" aria-haspopup="dialog">Print PDF</button>
     <button type="button" id="open-share" aria-haspopup="dialog">Create graphic</button>
+    <button type="button" id="open-album" aria-haspopup="dialog" aria-controls="album-panel" data-full hidden>
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 5.5C9.8 4.2 6.4 4 3 4.6v14.2c3.4-.6 6.8-.4 9 1 2.2-1.4 5.6-1.6 9-1V4.6c-3.4-.6-6.8-.4-9 1Z"/>
+        <path d="M12 5.5v14.3"/>
+        <rect x="5.3" y="7.5" width="4.2" height="5.1" rx=".4" stroke-width="1.4"/>
+        <rect x="14.5" y="8.2" width="4.2" height="5.1" rx=".4" stroke-width="1.4"/>
+      </svg>
+      <span>View album</span>
+    </button>
     <button type="button" id="open-map" aria-haspopup="dialog" aria-controls="archive-panel" data-full>
       <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
         <circle cx="12" cy="12" r="10.25" fill="none" stroke="currentColor" stroke-width="1.6"/>
@@ -920,6 +929,61 @@ svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
     </div>
     <div id="print-preview" hidden></div>
   </div>
+</dialog>
+<dialog id="album-panel" class="tool-panel" aria-labelledby="album-heading">
+  <form method="dialog" class="album-header">
+    <div class="album-title-group">
+      <h2 id="album-heading">Family album</h2>
+      <p id="album-summary" role="status"></p>
+    </div>
+    <button id="album-close">Close</button>
+  </form>
+  <div class="album-toolbar">
+    <div class="person-search" id="album-person-group">
+      <label for="album-person">Person</label>
+      <div class="person-search-field">
+        <input id="album-person" role="combobox" aria-autocomplete="list" aria-controls="album-person-results"
+               aria-expanded="false" autocomplete="off" spellcheck="false">
+        <button type="button" id="album-person-dropdown" aria-label="Toggle people list"
+                aria-controls="album-person-results" aria-expanded="false" tabindex="-1"></button>
+      </div>
+      <div class="person-suggestions" hidden>
+        <p id="album-person-status" role="status"></p>
+        <ul id="album-person-results" role="listbox" aria-label="People"></ul>
+      </div>
+    </div>
+    <label>Scope
+      <select id="album-scope">
+        <option value="person">Selected person</option>
+        <option value="family">Immediate family</option>
+        <option value="direct">Direct line</option>
+        <option value="branch">Extended branch</option>
+        <option value="view">Current tree view</option>
+        <option value="all">Entire archive</option>
+      </select>
+    </label>
+    <label>Album contents
+      <select id="album-filter">
+        <option value="all">All memories</option>
+        <option value="photos">Photographs</option>
+        <option value="documents">Documents</option>
+      </select>
+    </label>
+  </div>
+  <div class="album-stage">
+    <button type="button" id="album-prev" class="album-turn album-turn-prev" aria-label="Previous page">‹</button>
+    <div id="album-book" class="album-book">
+      <div id="album-spread" class="album-spread"></div>
+    </div>
+    <button type="button" id="album-next" class="album-turn album-turn-next" aria-label="Next page">›</button>
+  </div>
+  <div class="album-footer">
+    <button type="button" id="album-prev-foot">Previous page</button>
+    <input type="range" id="album-page-slider" min="0" max="0" value="0" aria-label="Album pages">
+    <output id="album-page-label" for="album-page-slider"></output>
+    <button type="button" id="album-next-foot">Next page</button>
+  </div>
+  <div id="album-tooltip" class="relationship-tooltip album-tooltip" hidden></div>
 </dialog>
 <dialog id="family-viewer" aria-labelledby="family-heading">
 <form method="dialog"><button autofocus>Close</button></form>

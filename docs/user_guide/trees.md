@@ -190,6 +190,10 @@ genealib.export_tree("examples/royals/spain.ged", "local/photos.html",
 
 For multiple inputs under a common media root, Genealib looks relative to each GEDCOM's folder inside that root. Use relative paths without `..`. Supported attachments include JPEG, PNG, GIF, WebP and PDF. Check the page for missing files and inspect original pictures and scans before [sharing](sharing.md).
 
+### Family album
+
+When a tree includes attached photographs, document scans or PDF documents, choose **View album** in the top toolbar or inside a person or family details dialog to browse them as a page-turning physical album. Switch **Scope** between the **Selected person**, their **Immediate family** (parents, partners and children), **Direct line**, **Extended branch**, **Current tree view** or the **Entire archive**, and filter by **All memories**, **Photographs** or **Documents**. Pages stay free of text beneath the mounted images, while hovering over or focusing a print reveals its title, event, linked people, notes and sources, and clicking opens the full zoomable inspection view on top of the album.
+
 ## Documents on family branches
 
 Use **Open folder** to load the GEDCOM and its images. In **Detailed** view, **Show record links** is on by default in **Tree options** when Genealib has an eligible image. Select the marker to open the original. A count such as **+2** opens a gallery with the first image and two more. Clear **Show record thumbnails** to use icons, or clear **Show record links** to hide them.

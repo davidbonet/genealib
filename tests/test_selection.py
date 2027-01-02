@@ -1713,3 +1713,146 @@ class SelectionTests(unittest.TestCase):
         svg = genealib.export_tree(ged, self.folder / "bad_crop.svg", content="profiles", media=self.folder).read_text(encoding="utf-8")
         self.assertIn("data:image/png;base64,", svg)
         self.assertNotIn("data-crop-pending", svg)
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Requires Chrome or Chromium")
+    def test_album_mode_pages_scopes_hover_zoom_and_dropdowns(self):
+        plain = genealib.export_tree(DEMO, self.folder / "plain.html").read_text(encoding="utf-8")
+        plain_report = run_viewer(plain, """
+            send({albumHidden: get('open-album').hidden});
+        """)
+        self.assertTrue(plain_report["albumHidden"])
+
+        page = (ROOT / "index.html").read_text(encoding="utf-8")
+        result = run_viewer(page, """
+            get('demo-spain').click();
+            while (get('welcome').hidden === false || get('tree-controls').inert) await pause();
+            const openBtn = get('open-album');
+            const report = {buttonVisible: !openBtn.hidden && openBtn.getClientRects().length > 0};
+            openBtn.click();
+            await pause();
+            const panel = get('album-panel');
+            report.modal = panel.matches(':modal');
+            report.leaves = panel.querySelectorAll('.album-leaf').length;
+            const mounts = [...panel.querySelectorAll('.album-mount')];
+            report.mountCount = mounts.length;
+            report.textFree = mounts.every(m => !m.textContent.trim());
+
+            function checkDropdown(select) {
+              const label = select.closest('label');
+              const sRect = select.getBoundingClientRect();
+              const lRect = label.getBoundingClientRect();
+              const after = getComputedStyle(label, '::after');
+              const padEnd = parseFloat(getComputedStyle(select).paddingInlineEnd);
+              const insetRight = parseFloat(after.right);
+              const arrowTop = parseFloat(after.top);
+              const arrowCenterY = lRect.top + arrowTop;
+              const selectCenterY = sRect.top + sRect.height / 2;
+              return {
+                padEnd,
+                insetRight,
+                centerDiff: Math.abs(arrowCenterY - selectCenterY)
+              };
+            }
+            report.scopeDropdown = checkDropdown(get('album-scope'));
+            report.filterDropdown = checkDropdown(get('album-filter'));
+
+            const scope = get('album-scope');
+            scope.value = 'all';
+            scope.onchange();
+            await pause();
+            report.allSummary = get('album-summary').textContent;
+            report.firstLabel = get('album-page-label').value;
+            report.sliderMax = Number(get('album-page-slider').max);
+            get('album-next').click();
+            await pause();
+            report.secondLabel = get('album-page-label').value;
+            panel.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowRight', bubbles: true}));
+            await pause();
+            report.thirdLabel = get('album-page-label').value;
+            panel.dispatchEvent(new KeyboardEvent('keydown', {key: 'ArrowLeft', bubbles: true}));
+            await pause();
+            report.backLabel = get('album-page-label').value;
+
+            const filter = get('album-filter');
+            filter.value = 'documents';
+            filter.onchange();
+            await pause();
+            report.docSummary = get('album-summary').textContent;
+            report.docCount = panel.querySelectorAll('.album-mount[data-kind="document"]').length;
+
+            const firstMount = panel.querySelector('.album-mount');
+            const mBox = firstMount.getBoundingClientRect();
+            firstMount.dispatchEvent(new PointerEvent('pointermove', {
+              bubbles: true, pointerType: 'mouse',
+              clientX: mBox.left + mBox.width / 2, clientY: mBox.top + mBox.height / 2
+            }));
+            const tip = get('album-tooltip');
+            report.tooltipShown = !tip.hidden && tip.textContent.trim().length > 0 && panel.contains(tip);
+            get('album-book').dispatchEvent(new PointerEvent('pointerleave', {bubbles: false, pointerType: 'mouse'}));
+            report.tooltipHiddenAfterLeave = tip.hidden;
+
+            firstMount.click();
+            await pause();
+            const photoViewer = get('photo-viewer');
+            report.photoStacked = photoViewer.matches(':modal') && panel.open;
+            photoViewer.close();
+            await pause();
+            report.albumStillOpen = panel.open && !photoViewer.open;
+            const closed = new Promise(done => panel.addEventListener('close', done, {once: true}));
+            panel.close();
+            await closed;
+            report.spreadClearedOnClose = get('album-spread').children.length === 0;
+
+            get('tree-layout').value = 'pedigree';
+            await get('tree-layout').onchange();
+            await pause();
+            const felipe = document.querySelector('#tree .person.selected');
+            felipe.dispatchEvent(new MouseEvent('click', {bubbles: true}));
+            await pause();
+            const personAlbumBtn = get('family-viewer').querySelector('.album-entry-action');
+            report.personDialogButton = Boolean(personAlbumBtn);
+            personAlbumBtn.click();
+            await pause();
+            report.openedFromPerson = panel.matches(':modal') && !get('family-viewer').open;
+            panel.close();
+            send(report);
+        """)
+        self.assertTrue(result["buttonVisible"], result)
+        self.assertTrue(result["modal"], result)
+        self.assertEqual(result["leaves"], 2, result)
+        self.assertGreaterEqual(result["mountCount"], 2, result)
+        self.assertTrue(result["textFree"], result)
+        for key in ("scopeDropdown", "filterDropdown"):
+            self.assertGreaterEqual(result[key]["padEnd"], 30, result)
+            self.assertAlmostEqual(result[key]["insetRight"], 13, delta=1, msg=result)
+            self.assertLessEqual(result[key]["centerDiff"], 3, result)
+        self.assertGreater(result["sliderMax"], 20, result)
+        self.assertNotEqual(result["firstLabel"], result["secondLabel"], result)
+        self.assertNotEqual(result["secondLabel"], result["thirdLabel"], result)
+        self.assertEqual(result["backLabel"], result["secondLabel"], result)
+        self.assertGreaterEqual(result["docCount"], 2, result)
+        self.assertTrue(result["tooltipShown"], result)
+        self.assertTrue(result["tooltipHiddenAfterLeave"], result)
+        self.assertTrue(result["photoStacked"], result)
+        self.assertTrue(result["albumStillOpen"], result)
+        self.assertTrue(result["spreadClearedOnClose"], result)
+        self.assertTrue(result["personDialogButton"], result)
+        self.assertTrue(result["openedFromPerson"], result)
+
+        tour_dropdown = run_viewer(page, """
+            get('start-tour').click();
+            while (get('tour-guide').hidden || get('tree-controls').inert) await pause();
+            const select = get('tour-jump');
+            const wrapper = select.parentElement;
+            const sRect = select.getBoundingClientRect();
+            const wRect = wrapper.getBoundingClientRect();
+            const after = getComputedStyle(wrapper, '::after');
+            send({
+              padEnd: parseFloat(getComputedStyle(select).paddingInlineEnd),
+              insetRight: parseFloat(after.right),
+              centerDiff: Math.abs((wRect.top + parseFloat(after.top)) - (sRect.top + sRect.height / 2))
+            });
+        """)
+        self.assertGreaterEqual(tour_dropdown["padEnd"], 30, tour_dropdown)
+        self.assertAlmostEqual(tour_dropdown["insetRight"], 13, delta=1, msg=tour_dropdown)
+        self.assertLessEqual(tour_dropdown["centerDiff"], 3, tour_dropdown)

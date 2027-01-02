@@ -495,7 +495,23 @@ const russianText = {
   'Center fan here':'Построить веер отсюда',
   'Max':'Макс.',
   'Appears {0} in this fan':'Встречается {0} на этом веере',
-  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Показано {0} из {1} записанных поколений ({2}), чтобы схема при наложении ветвей оставалась читаемой. Выберите предка на внешнем кольце и нажмите «Построить веер отсюда», чтобы продолжить дальше вглубь.'
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Показано {0} из {1} записанных поколений ({2}), чтобы схема при наложении ветвей оставалась читаемой. Выберите предка на внешнем кольце и нажмите «Построить веер отсюда», чтобы продолжить дальше вглубь.',
+  'View album':'Открыть альбом',
+  'Family album':'Семейный альбом',
+  'Immediate family':'Ближайшая семья',
+  'Extended branch':'Вся ветвь',
+  'Current tree view':'Текущий вид древа',
+  'Entire archive':'Весь архив',
+  'Album contents':'Содержимое',
+  'All memories':'Все воспоминания',
+  'Documents':'Документы',
+  'Previous page':'Предыдущая страница',
+  'Next page':'Следующая страница',
+  'Album pages':'Страницы альбома',
+  'Page {0} of {1}':'Страница {0} из {1}',
+  'Pages {0}–{1} of {2}':'Страницы {0}–{1} из {2}',
+  'No photos or documents match this selection.':'Для выбранного охвата нет фотографий или документов.',
+  'Select a person to view their album, or switch to Entire archive.':'Выберите человека для просмотра его альбома или переключитесь на «Весь архив».'
 };
 const genitiveMonths = {
   JAN:'января', FEB:'февраля', MAR:'марта', APR:'апреля', MAY:'мая', JUN:'июня',

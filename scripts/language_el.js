@@ -642,7 +642,23 @@ const greekText = {
   'Center fan here':'Κεντράρισμα βεντάλιας εδώ',
   'Max':'Μέγ.',
   'Appears {0} in this fan':'Εμφανίζεται {0} σε αυτή τη βεντάλια',
-  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Εμφανίζονται {0} από {1} καταγεγραμμένες γενιές ({2}) ώστε το διάγραμμα να παραμένει ευανάγνωστο παρά τη σύγκλιση γενεαλογικών γραμμών. Επιλέξτε έναν εξωτερικό πρόγονο και πατήστε «Κεντράρισμα βεντάλιας εδώ» για να συνεχίσετε πιο πίσω.'
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Εμφανίζονται {0} από {1} καταγεγραμμένες γενιές ({2}) ώστε το διάγραμμα να παραμένει ευανάγνωστο παρά τη σύγκλιση γενεαλογικών γραμμών. Επιλέξτε έναν εξωτερικό πρόγονο και πατήστε «Κεντράρισμα βεντάλιας εδώ» για να συνεχίσετε πιο πίσω.',
+  'View album':'Προβολή άλμπουμ',
+  'Family album':'Οικογενειακό άλμπουμ',
+  'Immediate family':'Άμεση οικογένεια',
+  'Extended branch':'Εκτεταμένος κλάδος',
+  'Current tree view':'Τρέχουσα προβολή δέντρου',
+  'Entire archive':'Ολόκληρο το αρχείο',
+  'Album contents':'Περιεχόμενο',
+  'All memories':'Όλες οι αναμνήσεις',
+  'Documents':'Έγγραφα',
+  'Previous page':'Προηγούμενη σελίδα',
+  'Next page':'Επόμενη σελίδα',
+  'Album pages':'Σελίδες άλμπουμ',
+  'Page {0} of {1}':'Σελίδα {0} από {1}',
+  'Pages {0}–{1} of {2}':'Σελίδες {0}–{1} από {2}',
+  'No photos or documents match this selection.':'Δεν υπάρχουν φωτογραφίες ή έγγραφα για αυτή την επιλογή.',
+  'Select a person to view their album, or switch to Entire archive.':'Επιλέξτε ένα πρόσωπο για να δείτε το άλμπουμ του ή επιλέξτε «Ολόκληρο το αρχείο».'
 };
 
 // Calendar headings use the nominative. A numbered day takes the genitive,

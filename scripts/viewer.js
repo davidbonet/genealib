@@ -41,6 +41,8 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const familyBody = familyViewer.querySelector('.family-body');
   const kinshipViewer = document.getElementById('kinship-viewer');
   const kinshipList = kinshipViewer.querySelector('ol');
+  const albumPanel = document.getElementById('album-panel');
+  let album = null;
   let galleries = [];
   function indexGalleries() {
     galleries = Array.from(document.querySelectorAll('.collection[data-place]'), section => ({
@@ -100,7 +102,19 @@ async function mountViewer(model, edition, source, template, guided = false) {
       || model.renderFamilyGroup?.(trigger.dataset.family, linkPlaces);
     if (!details) return;
     familyViewer.querySelector('h2').textContent = details.querySelector('summary').textContent;
-    familyBody.replaceChildren(details.querySelector(':scope > div').cloneNode(true));
+    const content = details.querySelector(':scope > div').cloneNode(true);
+    const family = model.familiesById?.get(trigger.dataset.family);
+    if (model.privateEdition && family && album?.hasCoupleMedia(family)) {
+      const openAlbumButton = htmlElement('button', ui('View album'), 'album-entry-action');
+      openAlbumButton.type = 'button';
+      openAlbumButton.onclick = () => {
+        familyViewer.close();
+        album.open({personId: family.partners[0] || family.children[0] || '', scope: 'family', trigger});
+      };
+      familyBody.replaceChildren(openAlbumButton, content);
+    } else {
+      familyBody.replaceChildren(content);
+    }
     trigger.focus({preventScroll:true});
     familyViewer.showModal();
     familyViewer.scrollTop = 0;
@@ -116,6 +130,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (!person) return;
     familyViewer.querySelector('h2').textContent = person.name;
     familyBody.replaceChildren();
+    if (model.privateEdition && album && (album.hasPersonMedia(id) || album.hasFamilyMedia(id))) {
+      const openAlbumButton = htmlElement('button', ui('View album'), 'album-entry-action');
+      openAlbumButton.type = 'button';
+      openAlbumButton.onclick = () => {
+        familyViewer.close();
+        album.open({personId: id, scope: album.hasPersonMedia(id) ? 'person' : 'family', trigger});
+      };
+      familyBody.append(openAlbumButton);
+    }
     if (trigger.classList.contains('fan-cell') && id !== branchOption?.value) {
       const recenter = htmlElement('button',ui('Center fan here'));
       recenter.type = 'button';
@@ -353,7 +376,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
         main.querySelector('.branch-collection')?.classList.remove('branch-collection');
         target.closest('.collection')?.classList.add('branch-collection');
       }
-      for (const dialog of [photoViewer,familyViewer]) if (dialog.open) dialog.close();
+      for (const dialog of [photoViewer,familyViewer,albumPanel]) if (dialog?.open) dialog.close();
       target.focus({preventScroll:true});
       target.scrollIntoView();
       if (location.hash !== '#'+target.id) location.hash = target.id;
@@ -2590,6 +2613,14 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const currentPeople = () => visiblePeople || allPersonIds;
   wireSelection(model,template,currentPeople,currentSettings,() => exportFilename('html','tree',false));
   const copyMap = wireExportCode(model,source,currentSettings);
+  album = typeof wireAlbum === 'function' ? wireAlbum({
+    model, fullGraph, getDiagramView: () => diagramView, getSelected: () => selected,
+    getBranchOption: () => branchOption, getScope: () => scope,
+    isComparison: () => Boolean(comparison), isLineage: () => Boolean(lineage),
+    currentPeople, allPersonIds, getExcludeInLaws: () => strictFilter.checked,
+    peopleOptions, peopleById, personName, birthYears, wirePersonPicker,
+    photoViewer, photoBody, enableScanZoom, linkPlaces
+  }) : null;
   const openMap = archive && wireArchive(archive, personName, wordSearch.select, currentPeople,
     () => branchOption?.value || selected, () => diagramView.graph, () => options, copyMap, setHideAddresses);
   // A generated page starts with the same controls and rendering paths as
@@ -2810,6 +2841,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     restoreFrame(frame);
     if (center) restoreCardOffset(center, offset);
     if (activeCollection) document.getElementById(activeCollection)?.classList.add('branch-collection');
+    album?.refreshLanguage();
     await tour?.translate();
   }
   return refreshViewer;
