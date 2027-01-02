@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 from xml.etree import ElementTree as ET
@@ -111,6 +112,71 @@ class TreeTests(unittest.TestCase):
             svg = target.read_text(encoding="utf-8")
             self.assertIn("Filiació dubtosa", svg)
             self.assertRegex(svg, r"\.link\.challenged\{[^}]*stroke:#c12b32[^}]*stroke-dasharray:8 5")
+
+    def test_utf16_and_ansel_match_a_utf8_export(self):
+        file = self.folder / "older.ged"
+        text = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR {}\n0 @A@ INDI\n1 NAME {}\n0 TRLR\n"
+        for label, encoding in (("UTF-8", "utf-8"), ("UNICODE", "utf-16"), ("ANSEL", "latin-1")):
+            with self.subTest(label=label):
+                name = "Zo\xe8e /M\xe8uller/" if label == "ANSEL" else "Zoë /Müller/"
+                file.write_bytes(text.format(label, name).encode(encoding))
+                choice = "ansel" if label == "ANSEL" else "auto"
+                self.assertEqual(genealib.tree_data(file, encoding=choice)["people"][0]["name"], "Zoë Müller")
+                self.assertEqual(genealib.validate(file, encoding=choice)["people"], 1)
+        file.write_bytes(text.format("ANSI", "Zoë /Müller/").encode("cp1252"))
+        for read in (genealib.tree_data, genealib.validate):
+            with self.assertRaisesRegex(ValueError, "Try a UTF-8 GEDCOM export"):
+                read(file)
+
+    def test_confirm_legacy_encodings_before_matching_or_export(self):
+        file = self.folder / "old.ged"
+        text = "\r\n  0 HEAD\r\n1 GEDC\r\n2 VERS 5.5.1\r\n1 CHAR ANSEL\r\n0 @A@ INDI\r\n1 NAME Anna /Muñoz/\r\n0 TRLR\r\n"
+        file.write_bytes(text.encode("cp1252"))
+        for read in (genealib.validate, genealib.tree_data, genealib.map_data):
+            with self.assertRaisesRegex(ValueError, "File 2 .*--encoding ansel"):
+                read([DEMO, file])
+            with self.assertRaisesRegex(ValueError, "one encoding per file"):
+                read([DEMO, file], encoding=["ansel"])
+        for encoding, name in (("ansel", "Anna Muǫz"), ("windows-1252", "Anna Muñoz")):
+            self.assertEqual(genealib.tree_data(file, encoding=encoding)["people"][0]["name"], name)
+        choices = ["auto", "windows-1252"]
+        self.assertEqual(genealib.validate([DEMO, file], encoding=choices)["people"], 9)
+        self.assertEqual(genealib.map_data(file, encoding="windows-1252")["people"][0]["name"], "Anna Muñoz")
+        for export in (genealib.export_tree, genealib.export_map):
+            target = self.folder / (export.__name__ + ".html")
+            with self.assertRaisesRegex(ValueError, "--encoding"):
+                export([DEMO, file], target)
+            self.assertFalse(target.exists())
+            page = export([DEMO, file], target, encoding=choices).read_text(encoding="utf-8")
+            preload = json.loads(re.search(r'<script id="preload" type="application/json">([^<]*)</script>', page)[1])
+            self.assertEqual(preload["source"]["encoding"], choices)
+            self.assertIn("Anna Muñoz", [p["name"] for p in preload["people"]])
+        file.write_bytes(text.encode("utf-8"))
+        with self.assertRaisesRegex(ValueError, "--encoding"):
+            genealib.tree_data(file)
+        self.assertEqual(genealib.tree_data(file, encoding="utf-8")["people"][0]["name"], "Anna Muñoz")
+        for codec in ("utf-8-sig", "utf-16"):
+            file.write_bytes(text.encode(codec))
+            self.assertEqual(genealib.tree_data(file)["people"][0]["name"], "Anna Muñoz")
+        file.write_bytes(text.replace("Muñoz", "Munoz").encode("ascii"))
+        self.assertEqual(genealib.validate(file)["people"], 1)
+        page = genealib.export_tree(file, self.folder / "auto.html", encoding="auto").read_text(encoding="utf-8")
+        preload = json.loads(re.search(r'<script id="preload" type="application/json">([^<]*)</script>', page)[1])
+        self.assertNotIn("encoding", preload["source"])
+        file.write_bytes(text.replace("Muñoz", "José").encode("cp1252"))
+        for read in (genealib.validate, genealib.tree_data, genealib.map_data):
+            with self.assertRaisesRegex(ValueError, "File 2 .*Try a UTF-8 GEDCOM export"):
+                read([DEMO, file], encoding=["auto", "ansel"])
+
+    @unittest.skipUnless(Path("/dev/stdin").exists(), "Requires a path for piped input")
+    def test_legacy_files_from_a_pipe_are_read_once(self):
+        text = "0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR {}\n0 @A@ INDI\n1 NAME {}\n0 TRLR\n"
+        for data, args in [(text.format("ANSEL", "Jos\xe2e").encode("latin-1"), ["--encoding", "ansel"]),
+                           (text.format("UNICODE", "José").encode("utf-16"), [])]:
+            result = subprocess.run([sys.executable, "-m", "genealib", "validate", "/dev/stdin", *args],
+                                    cwd=ROOT, input=data, capture_output=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn(b"Validated 1 people", result.stdout)
 
     def test_lineages_and_comparison_scopes_select_the_same_people_for_maps(self):
         lines = genealib.tree_data(KENNEDY, focus="Bobby Shriver", scope="chrY-chrMT")

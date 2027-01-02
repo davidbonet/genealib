@@ -3,11 +3,11 @@
 from contextlib import contextmanager
 from pathlib import Path
 
-from ._viewer import BASE
+from ._viewer import BASE, read_sources
 
 SCRIPTS = BASE / "scripts"
 VENDOR = SCRIPTS / "vendor"
-MODULES = ("language_es", "language_ca", "language_ru", "language_el", "language", "gedcom_merge",
+MODULES = ("language_es", "language_ca", "language_ru", "language_el", "language", "gedcom_ansel", "gedcom_merge",
            "gedcom", "gedcom_matches", "tree_search", "kinship_es_ca", "kinship_ru", "kinship_el",
            "tree_kinship", "map_places", "map_atlas", "map_core", "lineage", "tree_navigation", "tree_selection", "tree_batch", "map_batch")
 
@@ -37,6 +37,11 @@ def _paths(source):
     return paths
 
 
+def _js_error(exc):
+    # Never echo V8 source excerpts, which can contain personal records.
+    return ValueError(str(exc).splitlines()[0].split("Error: ")[-1])
+
+
 @contextmanager
 def _engine():
     from py_mini_racer import MiniRacer, JSEvalException
@@ -47,13 +52,19 @@ def _engine():
                 engine.eval((SCRIPTS / (module + ".js")).read_text(encoding="utf-8"))
             yield engine
         except JSEvalException as exc:
-            # Never echo V8 source excerpts, which can contain personal records.
-            message = str(exc).splitlines()[0].split("Error: ")[-1]
-            raise ValueError(message) from None
+            raise _js_error(exc) from None
 
 
-def _inputs(paths):
-    return [path.read_text(encoding="utf-8-sig") for path in paths]
+def _inputs(paths, encoding, engine):
+    from py_mini_racer import JSEvalException
+
+    def decode_ansel(text):
+        try:
+            return engine.call("decodeAnsel", text)
+        except JSEvalException as exc:
+            raise _js_error(exc) from None
+
+    return read_sources(paths, encoding, decode_ansel)
 
 
 LANGUAGES = ("en", "es", "ca", "ru", "el")

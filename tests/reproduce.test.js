@@ -74,3 +74,12 @@ test('copy code quotes file names, keywords and map titles as literals', () => {
   assert.match(command,/--search=--help --compare Kai Alex --through Cam/);
   assert.doesNotMatch(api.exportCode('tree',{files:['demo.ged']},settings,'selection').cli,/--search/);
 });
+
+test('copied commands preserve each file’s confirmed encoding in order', () => {
+  const source = {files:['new.ged','old.ged'],encoding:['auto','windows-1252']};
+  for (const kind of ['tree','map']) {
+    const {cli,python} = api.exportCode(kind,source,{},'html');
+    assert.match(cli,/--encoding auto --encoding windows-1252/);
+    assert.match(python,/encoding=\["auto","windows-1252"\]/);
+  }
+});

@@ -7,10 +7,17 @@ Use this page to translate a viewer setting, command or Python call. The first c
 | CLI | Python | Applies to and default |
 | --- | --- | --- |
 | `FILE [FILE ...]` | `source` | A path or an ordered sequence of paths. Required except for a map prompt. |
+| `--encoding` | `encoding` | All GEDCOM inputs. Omit for `auto` (Python `None`). Choose `ansel`, `windows-1252` or `utf-8` to confirm an encoding. For multiple files repeat the flag or pass a list in input order, using `auto` for the other files. |
 | `-o`, `--output` | `output` | Required by `export_tree`, `export_graphic` and `export_map`. Optional for `view`. CLI `tree` and `map` can write reports instead. |
 | `--data` | `tree_data` or `map_data` | Tree or map JSON destination. Python returns the report directly. |
 | `--no-open` | `open_browser=False` | `view` only. Opening defaults to true. |
 | `-h`, `--help` | `help(genealib.tree_data)` | Get usage or a function’s docstring. |
+
+### Legacy files
+
+Genealib opens UTF-8 automatically. UTF-16 requires a byte order mark. Some Windows exports declare `1 CHAR ANSEL` even though they use Windows-1252. The same bytes can spell different names. When a file with this label has non-ASCII text and no Unicode byte order mark, confirm the encoding before validation, matching or export. If unsure, check the spellings in the viewer or request a UTF-8 export.
+
+For example, use `genealib tree new.ged old.ged --encoding auto --encoding windows-1252` or `genealib.tree_data(["new.ged", "old.ged"], encoding=["auto", "windows-1252"])` when the second file is a confirmed Windows-1252 export. The `ansel` choice requires an ANSEL header. Encoding choices apply to the source files only.
 
 ## Selection
 

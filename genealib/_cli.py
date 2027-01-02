@@ -9,7 +9,7 @@ import webbrowser
 from ._graphic import GRAPHICS, export_graphic
 from ._map import export_map, map_coordinate_prompt, map_data
 from ._runtime import BRANCHES, COMPARISONS, COMPARE_DESCENDANTS, LANGUAGES
-from ._viewer import write_page
+from ._viewer import add_encoding_argument, write_page
 from ._tree import (CONTENTS, FONTS, LAYOUTS, PRINT_MODES, RECORD_LINKS, SEARCH_SCOPES, VIEWS,
                     export_tree, tree_data, validate, view)
 
@@ -34,7 +34,8 @@ def _json(path, payload):
 
 
 def _selection(args):
-    return dict(language=args.language, matches=args.match_mode or args.match, focus=args.focus, compare=args.compare,
+    return dict(encoding=args.encoding, language=args.language, matches=args.match_mode or args.match,
+                focus=args.focus, compare=args.compare,
                 compare_descendants=args.compare_descendants, compare_ancestors=args.compare_ancestors,
                 through=args.through, partners=args.partners, recent=args.recent, scope=args.scope,
                 exclude_in_laws=args.exclude_in_laws,
@@ -238,6 +239,7 @@ def _parser():
     graphics = commands.add_parser("graphic", help="Create a family graphic or reopen a draft using local Chrome or Chromium.")
     for command in (trees, pages, maps, check, graphics):
         command.add_argument("files", type=Path, nargs="*" if command == maps else "+", metavar="FILE", help="One or more GEDCOM files.")
+        add_encoding_argument(command)
         if command != check:
             _selectors(command)
     for command in (pages, trees):
@@ -290,7 +292,7 @@ def main(argv=None):
         elif args.command == "graphic":
             _graphic(args)
         elif args.command == "validate":
-            counts = validate(args.files)
+            counts = validate(args.files, encoding=args.encoding)
             print(f"Validated {counts['people']} people and {counts['families']} family groups.")
         else:
             _tree(args)

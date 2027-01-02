@@ -416,7 +416,8 @@ La germana del teu avi o de la teva àvia és la teva `bestia` (no confondre amb
 
 ## Obre el teu arbre
 
-- Arrossega a la vegada un o més fitxers `.ged` o `.gedcom` en UTF-8 o selecciona’ls amb **Tria fitxers**. L’importador reconeix els registres habituals de GEDCOM 7.0, 5.5.1 i 5.5. Primer descomprimeix les exportacions i converteix els fitxers amb codificacions antigues a UTF-8.
+- Arrossega a la vegada un o més fitxers `.ged` o `.gedcom` en UTF-8, UTF-16 o ANSEL, o selecciona’ls amb **Tria fitxers**. L’importador reconeix els registres habituals de GEDCOM 7.0, 5.5.1 i 5.5. Primer descomprimeix les exportacions i converteix els fitxers amb altres codificacions a UTF-8.
+- UTF-16 necessita una marca d’ordre de bytes. Si el fitxer indica ANSEL, comprova l’ortografia abans de triar la codificació. Alguns programes antics feien servir Windows-1252. Els modes de privadesa amaguen les previsualitzacions.
 - Per incloure fotos i documents, fes servir **Obre una carpeta** amb els fitxers GEDCOM i els fitxers multimèdia vinculats. Les rutes relatives es resolen a partir de la carpeta de cada GEDCOM, incloses les subcarpetes. Si selecciones fitxers solts, obre’ls junts i fes servir noms únics. Els fitxers amb noms ambigus no estaran disponibles. S’admeten JPEG, PNG, WebP, GIF i PDF. El visor no accedeix mai a enllaços externs ni a rutes absolutes.
 - Fes servir **Tanca l’arbre** per esborrar la sessió actual i triar un altre fitxer. El visor manté la navegació en memòria. No modifica els fitxers ni desa l’arbre al navegador.
 

@@ -233,6 +233,9 @@ const spanishText = {
   'Possible':'Posible',
   'Opening tree…':'Abriendo el árbol…',
   'Choose at least one .ged or .gedcom file.':'Elige al menos un archivo .ged o .gedcom.',
+  'Check the text encoding':'Comprueba la codificación del texto',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'El archivo indica ANSEL. Elige la codificación que muestre el texto correctamente. Si tienes dudas, cancela la importación.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':
     'No se ha podido abrir el archivo. Prueba a exportar el GEDCOM en UTF-8.',
   'Could not open this file.':'No se ha podido abrir el archivo.',

@@ -12,10 +12,12 @@ Run `genealib COMMAND --help` for the installed version's syntax. Use `python -m
 
 The [option tables](options.md) list every flag, default, allowed scope and Python equivalent. See [report fields](reports.md) for the JSON structure. Use `-h` or `--help` on the top-level command or any subcommand.
 
+For a legacy file labeled ANSEL, verify how the names are spelled and [confirm the encoding](options.md#legacy-files) with `--encoding ansel` or `--encoding windows-1252`. Use `--encoding utf-8` for a mislabeled UTF-8 file. The same flag works with every command that reads GEDCOM.
+
 ## validate
 
 ```text
-genealib validate FILE [FILE ...]
+genealib validate FILE [FILE ...] [--encoding ENCODING ...]
 ```
 
 ```sh

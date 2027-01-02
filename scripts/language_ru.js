@@ -231,6 +231,9 @@ const russianText = {
   'Possible':'Возможное совпадение',
   'Opening tree…':'Открываем древо…',
   'Choose at least one .ged or .gedcom file.':'Выберите хотя бы один файл .ged или .gedcom.',
+  'Check the text encoding':'Проверьте кодировку текста',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'В файле указана кодировка ANSEL. Выберите кодировку, в которой текст отображается правильно. Если сомневаетесь, отмените импорт.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':'Не удалось открыть файл. Экспортируйте GEDCOM в кодировке UTF-8.',
   'Could not open this file.':'Не удалось открыть файл.',
   'Invalid GEDCOM line.':'Недопустимая строка GEDCOM.',

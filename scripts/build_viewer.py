@@ -10,7 +10,7 @@ from shutil import copyfile
 import sys
 
 from validate import DEMO, ROOT, read_tree
-from genealib._viewer import script_json, source_filenames, write_page
+from genealib._viewer import add_encoding_argument, explicit_encoding, script_json, source_filenames, write_page
 
 SOURCE = ROOT / "scripts"
 VENDOR = SOURCE / "vendor"
@@ -29,7 +29,7 @@ PAGE_INFO = {
 }
 MODULES = (
     "language_es", "language_ca", "language_ru", "language_el", "language",
-    "gedcom_merge", "gedcom", "gedcom_matches", "match_dialog", "tree_export", "png_export", "tree_pdf", "family_sheet", "tree_print",
+    "gedcom_ansel", "gedcom_merge", "gedcom", "gedcom_matches", "match_dialog", "tree_export", "png_export", "tree_pdf", "family_sheet", "tree_print",
     "compact", "wildwood", "pedigree", "lineage", "kinship_es_ca", "kinship_ru", "kinship_el", "tree_kinship",
     "tree_search", "tree_navigation", "branch_book", "tree_history", "tree_selection", "reproduce", "map_places", "map_atlas", "map_core", "map_export", "map", "cards",
     "share_paths", "share_drawing", "share_config", "share_image", "tree_records", "viewer", "open",
@@ -194,14 +194,19 @@ def main():
     privacy = parser.add_mutually_exclusive_group()
     privacy.add_argument("--filtered", action="store_true", help="Embed only eligible names and links.")
     privacy.add_argument("--anonymize", action="store_true", help="Keep family links with private placeholders for living people.")
+    add_encoding_argument(parser)
     args = parser.parse_args()
+    if args.encoding and not args.input:
+        parser.error("--encoding requires --input")
     if (args.filtered or args.anonymize) and not args.input:
         parser.error("Privacy options require --input")
     if args.site:
         build_site(args.site)
     elif args.input:
-        tree = read_tree(args.input, filtered=args.filtered, anonymize=args.anonymize)
+        tree = read_tree(args.input, encoding=args.encoding, filtered=args.filtered, anonymize=args.anonymize)
         tree["source"] = {"files": source_filenames(args.input, tree["privateEdition"])}
+        if explicit_encoding(args.encoding):
+            tree["source"]["encoding"] = args.encoding
         name = "anonymized.html" if args.anonymize else "filtered.html" if args.filtered else "index.html"
         write_page(ROOT / "local" / name, build(tree))
         print(f"Built local/{name}. This file contains personal data. Review it before sharing.")

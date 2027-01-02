@@ -233,6 +233,9 @@ const catalanText = {
   'Possible':'Possible',
   'Opening tree…':'S’està obrint l’arbre…',
   'Choose at least one .ged or .gedcom file.':'Tria almenys un fitxer .ged o .gedcom.',
+  'Check the text encoding':'Comprova la codificació del text',
+  'This file says ANSEL. Choose the encoding that shows the text correctly, or cancel if unsure.':
+    'El fitxer indica ANSEL. Tria la codificació que mostri el text correctament. Si tens dubtes, cancel·la la importació.',
   'Unable to open this file. Try a UTF-8 GEDCOM export.':
     'No s’ha pogut obrir el fitxer. Prova d’exportar el GEDCOM en UTF-8.',
   'Could not open this file.':'No s’ha pogut obrir el fitxer.',
