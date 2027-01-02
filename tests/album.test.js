@@ -448,6 +448,26 @@ test('markdown stories stay isolated from photo/document album pages and collect
   assert.equal(stories.length, 2);
   assert.deepEqual(Array.from(stories, s => s.title), ['Old mill 1890', 'Harbor memoir 1940']);
   assert.equal(counter.reads, 0, 'lazy url getters must not be read while collecting stories');
+
+  const noteOnlyModel = {
+    people: [{
+      id: 'p3',
+      name: 'Eleanor',
+      media: [],
+      notes: [{text: 'Eleanor spent thirty winters keeping the harbor ledger and writing letters home to her cousins across the bay.', refs: ['Harbor ledger']}]
+    }],
+    families: [],
+    collections: [],
+    archive: {events: []}
+  };
+  const noteCatalog = ctx.buildAlbumCatalog(noteOnlyModel);
+  const noteMembers = {people: new Set(['p3']), families: new Set(), includeCollections: false};
+  assert.equal(ctx.collectAlbumStories(noteCatalog, noteMembers, {
+    scope: 'person', anchorId: 'p3', peopleById: new Map([['p3', noteOnlyModel.people[0]]]), includeSynthesized: false
+  }).length, 0, 'All memories only includes linked Markdown stories, not note-only fallbacks');
+  assert.equal(ctx.collectAlbumStories(noteCatalog, noteMembers, {
+    scope: 'person', anchorId: 'p3', peopleById: new Map([['p3', noteOnlyModel.people[0]]]), includeSynthesized: true
+  }).length, 1, 'Stories filter synthesizes a readable chapter from narrative biography notes when no Markdown file is linked');
 });
 
 test('GEDCOM parser tags _GENEALIB_ROLE STORY and text/markdown files as stories and keeps them off tree cards', () => {

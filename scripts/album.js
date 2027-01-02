@@ -1156,7 +1156,8 @@ function buildSynthesizedStory(person, catalog, {peopleById, personName, birthYe
 }
 
 function collectAlbumStories(catalog, members, {
-  scope = 'all', anchorId = '', peopleById = null, personName = null, birthYears = null
+  scope = 'all', anchorId = '', peopleById = null, personName = null, birthYears = null,
+  includeSynthesized = true
 } = {}) {
   const raw = [];
   for (const pid of members.people || []) {
@@ -1250,6 +1251,8 @@ function collectAlbumStories(catalog, members, {
     return stories;
   }
 
+  if (!includeSynthesized) return [];
+
   // Fallback when no linked Markdown stories exist in the current scope:
   // synthesize printed-book biography chapters from substantive GEDCOM notes.
   const orderedIds = [];
@@ -1334,6 +1337,7 @@ function wireAlbum({
   let pages = [];
   let currentSpread = 0;
   let hoveredButton = null;
+  let flipRaf = 0;
   let flipTimer = 0;
   let idleHandle = 0;
   let resizeTimer = 0;
@@ -1526,12 +1530,28 @@ function wireAlbum({
     const members = albumScopeMembers(scope, personId, scopeContext());
     if (filter === 'stories') {
       return collectAlbumStories(cat, members, {
-        scope, anchorId: personId, peopleById, personName, birthYears
+        scope, anchorId: personId, peopleById, personName, birthYears, includeSynthesized: true
       });
     }
     return collectAlbumEntries(cat, members, {
       scope, filter, peopleById, personName, birthYears
     });
+  }
+
+  function storiesFor(scope, personId, includeSynthesized = true) {
+    const cat = ensureCatalog();
+    const members = albumScopeMembers(scope, personId, scopeContext());
+    return collectAlbumStories(cat, members, {
+      scope, anchorId: personId, peopleById, personName, birthYears, includeSynthesized
+    });
+  }
+
+  function scopeItemCount(scope, personId, filter) {
+    if (filter === 'stories') return storiesFor(scope, personId, true).length;
+    if (filter === 'all') {
+      return storiesFor(scope, personId, false).length + entriesFor(scope, personId, 'all').length;
+    }
+    return entriesFor(scope, personId, filter).length;
   }
 
   function hasNarrativeBio(id) {
@@ -1618,7 +1638,7 @@ function wireAlbum({
     for (const option of scopeSelect.options) {
       const value = option.value;
       const needsPerson = value !== 'all' && value !== 'view';
-      const count = needsPerson && !anchorId ? 0 : entriesFor(value, anchorId, albumFilter).length;
+      const count = needsPerson && !anchorId ? 0 : scopeItemCount(value, anchorId, albumFilter);
       option.disabled = needsPerson && !anchorId;
       option.textContent = ui(scopeLabels[value]) + (needsPerson && !anchorId ? '' : ' (' + count + ')');
     }
@@ -1630,27 +1650,27 @@ function wireAlbum({
     const treeSelected = getSelected();
     const treeScope = getScope();
     if (isComparison() || isLineage()) {
-      return entriesFor('view', anchorId, albumFilter).length ? 'view' : 'all';
+      return scopeItemCount('view', anchorId, albumFilter) ? 'view' : 'all';
     }
     if (treeBranch && (!treeSelected || treeSelected === treeBranch.value)) {
-      if (treeScope === 'branch' && entriesFor('branch', anchorId, albumFilter).length) return 'branch';
+      if (treeScope === 'branch' && scopeItemCount('branch', anchorId, albumFilter)) return 'branch';
       if ((treeScope === 'direct' || treeScope === 'direct-expanded') &&
-          entriesFor('direct', anchorId, albumFilter).length) return 'direct';
+          scopeItemCount('direct', anchorId, albumFilter)) return 'direct';
       if ((treeScope === 'ancestors' || treeScope === 'descendants') &&
-          entriesFor('view', anchorId, albumFilter).length) return 'view';
+          scopeItemCount('view', anchorId, albumFilter)) return 'view';
     }
     if (anchorId) {
-      const personCount = entriesFor('person', anchorId, albumFilter).length;
+      const personCount = scopeItemCount('person', anchorId, albumFilter);
       if (personCount >= 2) return 'person';
-      const familyCount = entriesFor('family', anchorId, albumFilter).length;
+      const familyCount = scopeItemCount('family', anchorId, albumFilter);
       if (familyCount >= 2) return 'family';
       if (personCount >= 1) return 'person';
       if (familyCount >= 1) return 'family';
-      if (entriesFor('direct', anchorId, albumFilter).length) return 'direct';
-      if (entriesFor('branch', anchorId, albumFilter).length) return 'branch';
+      if (scopeItemCount('direct', anchorId, albumFilter)) return 'direct';
+      if (scopeItemCount('branch', anchorId, albumFilter)) return 'branch';
       return 'all';
     }
-    return entriesFor('view', '', albumFilter).length ? 'view' : 'all';
+    return scopeItemCount('view', '', albumFilter) ? 'view' : 'all';
   }
 
   function totalSpreads() {
@@ -2437,7 +2457,7 @@ function wireAlbum({
     const leaf = htmlElement('section', '', 'album-leaf leaf-' + side);
     if (!pageDescriptor) {
       leaf.classList.add('album-leaf-blank');
-      if (albumFilter === 'stories') leaf.classList.add('album-leaf-story');
+      if (pages.at(-1)?.kind === 'story') leaf.classList.add('album-leaf-story');
       return leaf;
     }
     const body = htmlElement('div', '', 'album-leaf-body');
@@ -2511,6 +2531,8 @@ function wireAlbum({
   }
 
   function clearFlipOverlay() {
+    if (flipRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(flipRaf);
+    flipRaf = 0;
     clearTimeout(flipTimer);
     flipTimer = 0;
     spread.querySelector('.album-flip-stage')?.remove();
@@ -2523,58 +2545,251 @@ function wireAlbum({
     return clone;
   }
 
+  function smoothFlipProgress(t) {
+    // C-infinity smootherstep with slightly quicker finger pickup and soft air-cushioned settle.
+    const x = Math.pow(Math.max(0, Math.min(1, t)), 0.86);
+    return x * x * x * (x * (x * 6 - 15) + 10);
+  }
+
   function runPageFlip(oldLeaves, newLeaves, direction, twoPage) {
     if (!direction || reducedMotionMedia.matches || !oldLeaves.length || !newLeaves.length) return;
+    const spreadW = spread.clientWidth;
+    const spreadH = spread.clientHeight;
+    if (spreadW < 60 || spreadH < 60) return;
+
+    const isSpreadTurn = twoPage && oldLeaves.length >= 2 && newLeaves.length >= 2;
+    const leafW = isSpreadTurn ? spreadW / 2 : spreadW;
+    const leafH = spreadH;
+    const N = 9;
+    const stripW = leafW / N;
+    const overlap = 0.85;
+
     const stage = htmlElement('div', '', 'album-flip-stage');
     stage.setAttribute('aria-hidden', 'true');
     stage.inert = true;
 
-    const flipLeaf = htmlElement('div', '', 'album-flip-leaf');
-    const front = htmlElement('div', '', 'album-flip-face album-flip-front');
-    const back = htmlElement('div', '', 'album-flip-face album-flip-back');
+    let frontSource = null;
+    let backSource = null;
+    let hingeSide = 'left';
+    const chain = htmlElement('div', '', 'album-flip-chain');
+    chain.style.height = leafH + 'px';
 
-    if (twoPage && oldLeaves.length >= 2 && newLeaves.length >= 2) {
+    let liftShadow = null;
+    let landShadow = null;
+
+    if (isSpreadTurn) {
       if (direction > 0) {
         const mask = htmlElement('div', '', 'album-flip-mask album-flip-mask-left');
         mask.append(inertSnapshot(oldLeaves[0]));
-        front.append(inertSnapshot(oldLeaves[1]));
-        back.append(inertSnapshot(newLeaves[0]));
-        flipLeaf.classList.add('flip-next');
-        flipLeaf.append(front, back);
-        stage.append(mask, flipLeaf);
+        stage.append(mask);
+        liftShadow = htmlElement('div', '', 'album-cast-shadow album-cast-right');
+        landShadow = htmlElement('div', '', 'album-cast-shadow album-cast-left');
+        stage.append(liftShadow, landShadow);
+        frontSource = oldLeaves[1];
+        backSource = newLeaves[0];
+        hingeSide = 'left';
+        chain.style.left = '50%';
+        chain.style.width = leafW + 'px';
       } else {
         const mask = htmlElement('div', '', 'album-flip-mask album-flip-mask-right');
         mask.append(inertSnapshot(oldLeaves[1]));
-        front.append(inertSnapshot(oldLeaves[0]));
-        back.append(inertSnapshot(newLeaves[1]));
-        flipLeaf.classList.add('flip-prev');
-        flipLeaf.append(front, back);
-        stage.append(mask, flipLeaf);
+        stage.append(mask);
+        liftShadow = htmlElement('div', '', 'album-cast-shadow album-cast-left');
+        landShadow = htmlElement('div', '', 'album-cast-shadow album-cast-right');
+        stage.append(liftShadow, landShadow);
+        frontSource = oldLeaves[0];
+        backSource = newLeaves[1];
+        hingeSide = 'right';
+        chain.style.left = '0';
+        chain.style.width = leafW + 'px';
       }
     } else {
+      hingeSide = 'left';
+      chain.style.left = '0';
+      chain.style.width = leafW + 'px';
       if (direction > 0) {
-        front.append(inertSnapshot(oldLeaves[0]));
-        flipLeaf.classList.add('flip-single-next');
-        flipLeaf.append(front);
-        stage.append(flipLeaf);
+        liftShadow = htmlElement('div', '', 'album-cast-shadow album-cast-full');
+        stage.append(liftShadow);
+        frontSource = oldLeaves[0];
       } else {
         const mask = htmlElement('div', '', 'album-flip-mask album-flip-mask-full');
         mask.append(inertSnapshot(oldLeaves[0]));
-        front.append(inertSnapshot(newLeaves[0]));
-        flipLeaf.classList.add('flip-single-prev');
-        flipLeaf.append(front);
-        stage.append(mask, flipLeaf);
+        stage.append(mask);
+        landShadow = htmlElement('div', '', 'album-cast-shadow album-cast-full');
+        stage.append(landShadow);
+        frontSource = newLeaves[0];
       }
     }
 
+    function makeSliceFace(sourceLeaf, sliceIndex, isBack, stripIndex) {
+      const face = htmlElement('div', '', 'album-flip-face ' + (isBack ? 'album-flip-back' : 'album-flip-front'));
+      const hasOuterSeam = stripIndex < N - 1;
+      const extra = hasOuterSeam ? overlap : 0;
+      face.style.width = (stripW + extra) + 'px';
+      if (hasOuterSeam && hingeSide === 'right') {
+        face.style.left = (-extra) + 'px';
+      }
+      const slice = inertSnapshot(sourceLeaf);
+      slice.classList.add('album-flip-slice');
+      slice.style.width = leafW + 'px';
+      slice.style.height = leafH + 'px';
+      const shiftX = -sliceIndex * stripW + (hasOuterSeam && hingeSide === 'right' && !isBack ? extra : 0);
+      slice.style.transform = 'translateX(' + shiftX + 'px)';
+      const shade = htmlElement('span', '', 'album-strip-shade');
+      face.append(slice, shade);
+      return {face, shade};
+    }
+
+    const strips = [];
+    let parent = chain;
+    for (let i = 0; i < N; i++) {
+      const strip = htmlElement('div', '',
+        'album-flip-strip hinge-' + hingeSide + (i === 0 ? ' strip-root' : ''));
+      strip.style.width = stripW + 'px';
+
+      const frontSliceIdx = hingeSide === 'left' ? i : (N - 1 - i);
+      const frontObj = makeSliceFace(frontSource, frontSliceIdx, false, i);
+      strip.append(frontObj.face);
+
+      let backObj = null;
+      if (backSource) {
+        const backSliceIdx = hingeSide === 'left' ? (N - 1 - i) : i;
+        backObj = makeSliceFace(backSource, backSliceIdx, true, i);
+        strip.append(backObj.face);
+      } else {
+        const blankBack = htmlElement('div', '', 'album-flip-face album-flip-back');
+        blankBack.style.width = (i < N - 1 ? stripW + overlap : stripW) + 'px';
+        blankBack.style.background = '#efe6d2';
+        const shade = htmlElement('span', '', 'album-strip-shade');
+        blankBack.append(shade);
+        strip.append(blankBack);
+        backObj = {face: blankBack, shade};
+      }
+
+      parent.append(strip);
+      parent = strip;
+      strips.push({el: strip, frontShade: frontObj.shade, backShade: backObj.shade, s: i / (N - 1)});
+    }
+
+    stage.append(chain);
+    spread.append(stage);
+
+    const duration = isSpreadTurn ? 780 : 640;
+    const sign = isSpreadTurn ? (direction > 0 ? -1 : 1) : -1;
+    const startTime = typeof performance !== 'undefined' ? performance.now() : Date.now();
+
     const cleanup = () => {
+      if (flipRaf && typeof cancelAnimationFrame === 'function') cancelAnimationFrame(flipRaf);
+      flipRaf = 0;
       clearTimeout(flipTimer);
       flipTimer = 0;
       stage.remove();
     };
-    flipLeaf.addEventListener('animationend', cleanup, {once: true});
-    flipTimer = setTimeout(cleanup, 520);
-    spread.append(stage);
+
+    function renderFrame(rawU) {
+      const u = Math.max(0, Math.min(1, rawU));
+      const p = isSpreadTurn
+        ? Math.max(0, Math.min(1, smoothFlipProgress(u)))
+        : (direction > 0 ? smoothFlipProgress(u) : 1 - smoothFlipProgress(u));
+      const maxDeg = isSpreadTurn ? 180 : 148;
+      const base = maxDeg * p;
+      const bell = Math.sin(Math.PI * p);
+      // Outer edge lifts and curls up first (wave > 0), then arches backward as it glides over the spine (wave < 0).
+      const wave = Math.cos(Math.PI * Math.pow(p, 0.74));
+      const curlAmp = (isSpreadTurn ? 56 : 46) * bell * wave;
+
+      const phis = new Array(N);
+      for (let i = 0; i < N; i++) {
+        const s = strips[i].s;
+        const flex = Math.pow(s, 1.28);
+        // Add a soft middle billow so the sheet holds a rounded belly across the turn.
+        const belly = 11 * bell * Math.sin(Math.PI * s);
+        phis[i] = Math.max(0, Math.min(maxDeg, base + curlAmp * flex + belly * (0.45 - p)));
+      }
+
+      const diagonalTilt = (isSpreadTurn ? -1.6 : -1.2) * sign * bell;
+      for (let i = 0; i < N; i++) {
+        const phi = phis[i];
+        const prevPhi = i === 0 ? 0 : phis[i - 1];
+        const localDeg = sign * (phi - prevPhi);
+        const bend = i === 0 ? (phis[1] - phi) : (phi - prevPhi);
+
+        if (i === 0) {
+          strips[i].el.style.transform =
+            'rotateZ(' + diagonalTilt.toFixed(3) + 'deg) rotateY(' + localDeg.toFixed(3) + 'deg)';
+        } else {
+          strips[i].el.style.transform = 'rotateY(' + localDeg.toFixed(3) + 'deg)';
+        }
+
+        // Cylindrical lighting across curved paper: specular ivory sheen on the rounded crest, warm shadow in concave fold.
+        const rad = (phi * Math.PI) / 180;
+        const grazing = Math.pow(Math.sin(rad), 1.35);
+        const spineAO = (1 - strips[i].s) * 0.18 * bell;
+        const curvatureLight = Math.max(-0.22, Math.min(0.24, bend * 0.022));
+
+        const frontDark = Math.min(0.42, grazing * 0.24 + spineAO + Math.max(0, -curvatureLight));
+        const frontSheen = Math.min(0.28, Math.sin(rad * 1.1) * 0.12 * bell + Math.max(0, curvatureLight));
+        strips[i].frontShade.style.background = frontSheen > frontDark * 0.85
+          ? 'rgba(255,252,243,' + (frontSheen * bell).toFixed(3) + ')'
+          : 'rgba(34,22,12,' + (frontDark * bell).toFixed(3) + ')';
+
+        const backDark = Math.min(0.42, grazing * 0.22 + spineAO + Math.max(0, curvatureLight));
+        const backSheen = Math.min(0.3, Math.sin((Math.PI - rad) * 1.15) * 0.14 * bell + Math.max(0, -curvatureLight));
+        strips[i].backShade.style.background = backSheen > backDark * 0.85
+          ? 'rgba(255,252,243,' + (backSheen * bell).toFixed(3) + ')'
+          : 'rgba(34,22,12,' + (backDark * bell).toFixed(3) + ')';
+      }
+
+      if (!isSpreadTurn) {
+        const fade = direction > 0
+          ? (u > 0.78 ? 1 - (u - 0.78) / 0.22 : 1)
+          : (u < 0.22 ? u / 0.22 : 1);
+        chain.style.opacity = fade.toFixed(3);
+      }
+
+      const tipRad = (phis[N - 1] * Math.PI) / 180;
+      const spineRad = (phis[0] * Math.PI) / 180;
+      if (liftShadow) {
+        const liftFade = Math.max(0, 1 - p * 1.48);
+        const reach = Math.max(18, Math.min(100, Math.cos(Math.min(Math.PI / 2, spineRad * 0.85)) * 100));
+        const alpha = (0.36 * liftFade * Math.pow(Math.min(1, p * 5.5), 0.6)).toFixed(3);
+        const dirGrad = hingeSide === 'left' ? '90deg' : '270deg';
+        liftShadow.style.background =
+          'linear-gradient(' + dirGrad + ',rgba(20,12,6,' + alpha + ') 0%,rgba(20,12,6,' +
+          (Number(alpha) * 0.42).toFixed(3) + ') ' + (reach * 0.55).toFixed(1) + '%,transparent ' +
+          reach.toFixed(1) + '%)';
+      }
+      if (landShadow) {
+        const landProgress = Math.max(0, (p - 0.34) / 0.66);
+        if (landProgress <= 0) {
+          landShadow.style.background = 'none';
+        } else {
+          const settleFade = Math.sin(Math.PI * Math.pow(landProgress, 0.78));
+          const proj = Math.max(12, Math.min(104, -Math.cos(Math.max(Math.PI / 2, tipRad)) * 104));
+          const alpha = (0.38 * settleFade).toFixed(3);
+          const dirGrad = hingeSide === 'left' ? '270deg' : '90deg';
+          landShadow.style.background =
+            'linear-gradient(' + dirGrad + ',rgba(18,11,5,' + alpha + ') 0%,rgba(18,11,5,' +
+            (Number(alpha) * 0.48).toFixed(3) + ') ' + (proj * 0.72).toFixed(1) + '%,transparent ' +
+            Math.min(100, proj + 14).toFixed(1) + '%)';
+        }
+      }
+    }
+
+    renderFrame(0.01);
+    if (typeof requestAnimationFrame === 'function') {
+      const tick = now => {
+        const elapsed = now - startTime;
+        if (elapsed >= duration) {
+          cleanup();
+          return;
+        }
+        renderFrame(elapsed / duration);
+        flipRaf = requestAnimationFrame(tick);
+      };
+      flipRaf = requestAnimationFrame(tick);
+    }
+    flipTimer = setTimeout(cleanup, duration + 140);
   }
 
   function prewarmNextSpread() {
@@ -2663,9 +2878,12 @@ function wireAlbum({
     spread.replaceChildren(...newLeaves);
 
     const subject = (albumScope !== 'all' && albumScope !== 'view' && anchorId) ? personName(anchorId) : '';
+    const countParts = [];
+    if (stories.length) countParts.push(countLabel(stories.length, 'story'));
+    if (entries.length || !stories.length) countParts.push(countLabel(entries.length, 'memory'));
     const countText = albumFilter === 'stories'
       ? countLabel(stories.length, 'story')
-      : countLabel(entries.length, 'memory');
+      : countParts.join(', ');
     summaryEl.textContent = [subject, countText].filter(Boolean).join(' – ');
     pageLabel.value = labelText;
     slider.max = String(Math.max(0, count - 1));
@@ -2689,26 +2907,22 @@ function wireAlbum({
   }
 
   function finishRebuild(preservePage, anchorKey, pageInChapter = 0) {
-    if (albumFilter === 'stories') {
-      pages = paginateStoryChapters(stories);
-      let targetPage = preservePage;
-      if (anchorKey) {
-        const idx = pages.findIndex(p => p.chapterKey === anchorKey);
-        if (idx >= 0) {
-          let chapterLen = 0;
-          while (idx + chapterLen < pages.length && pages[idx + chapterLen].chapterKey === anchorKey) chapterLen++;
-          targetPage = idx + Math.min(pageInChapter || 0, Math.max(0, chapterLen - 1));
-        }
-      }
-      currentSpread = isTwoPage() ? Math.floor(targetPage / 2) : targetPage;
-      renderSpread(0);
-      return;
-    }
-    pages = paginateAlbumEntries(entries, currentLeafAspect());
+    const storyPages = stories.length ? paginateStoryChapters(stories) : [];
+    const visualPages = entries.length ? paginateAlbumEntries(entries, currentLeafAspect()) : [];
+    pages = [...storyPages, ...visualPages];
     let targetPage = preservePage;
     if (anchorKey) {
-      const idx = pages.findIndex(p => p.entries?.some(e => e.fileKey === anchorKey));
-      if (idx >= 0) targetPage = idx;
+      const storyIdx = pages.findIndex(p => p.kind === 'story' && p.chapterKey === anchorKey);
+      if (storyIdx >= 0) {
+        let chapterLen = 0;
+        while (storyIdx + chapterLen < pages.length && pages[storyIdx + chapterLen].chapterKey === anchorKey) {
+          chapterLen++;
+        }
+        targetPage = storyIdx + Math.min(pageInChapter || 0, Math.max(0, chapterLen - 1));
+      } else {
+        const visualIdx = pages.findIndex(p => p.entries?.some(e => e.fileKey === anchorKey));
+        if (visualIdx >= 0) targetPage = visualIdx;
+      }
     }
     currentSpread = isTwoPage() ? Math.floor(targetPage / 2) : targetPage;
     renderSpread(0);
@@ -2723,32 +2937,37 @@ function wireAlbum({
 
     if (albumFilter === 'stories') {
       entries = [];
-      stories = entriesFor(albumScope, anchorId, 'stories');
-      if (!stories.length) {
-        finishRebuild(0, '');
+      stories = storiesFor(albumScope, anchorId, true);
+    } else if (albumFilter === 'all') {
+      stories = storiesFor(albumScope, anchorId, false);
+      entries = entriesFor(albumScope, anchorId, 'all');
+    } else {
+      stories = [];
+      entries = entriesFor(albumScope, anchorId, albumFilter);
+    }
+
+    if (!stories.length) {
+      let allReady = true;
+      for (const entry of entries) {
+        if (!probeEntrySync(entry)) allReady = false;
+      }
+      if (allReady) {
+        finishRebuild(preservePage, anchorKey, pageInChapter);
         return;
       }
-      prepareStoryChapters(stories).then(() => {
+      ensureEntryDimensions(entries).then(() => {
         if (token !== buildToken || !panel.open) return;
         finishRebuild(preservePage, anchorKey, pageInChapter);
       });
       return;
     }
 
-    stories = [];
-    entries = entriesFor(albumScope, anchorId, albumFilter);
-
-    let allReady = true;
-    for (const entry of entries) {
-      if (!probeEntrySync(entry)) allReady = false;
-    }
-    if (allReady) {
-      finishRebuild(preservePage, anchorKey);
-      return;
-    }
-    ensureEntryDimensions(entries).then(() => {
+    Promise.all([
+      prepareStoryChapters(stories),
+      entries.length ? ensureEntryDimensions(entries) : Promise.resolve()
+    ]).then(() => {
       if (token !== buildToken || !panel.open) return;
-      finishRebuild(preservePage, anchorKey);
+      finishRebuild(preservePage, anchorKey, pageInChapter);
     });
   }
 
