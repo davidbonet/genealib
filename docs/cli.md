@@ -63,6 +63,12 @@ genealib tree examples/demo.ged --focus "Leo Bellmere" --layout generations --hi
 genealib tree examples/demo.ged --focus "Leo Bellmere" --print-mode branches --paper a4 -o local/family-branches.pdf
 ```
 
+For a 360-degree four-color [fan chart](user_guide/trees.md#fan) of one person’s ancestors, combine `--focus` with `--layout fan`. Scope defaults to `ancestors`, partners default off and generations default to `all`.
+
+```sh
+genealib tree examples/royals/spain.ged --focus "Felipe VI of Spain" --layout fan --generations 6 -o local/fan.pdf
+```
+
 ## graphic
 
 ```text

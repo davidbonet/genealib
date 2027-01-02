@@ -83,3 +83,21 @@ test('copied commands preserve each file’s confirmed encoding in order', () =>
     assert.match(python,/encoding=\["auto","windows-1252"\]/);
   }
 });
+
+test('copy code emits concise Fan flags and omits rectangular defaults', () => {
+  const name = api.commandNames([{id:'person-0',name:'Felipe VI of Spain'}]);
+  const preset = {
+    language:'en', anchor:'person-0', scope:'ancestors', layout:'fan', generations:'all', expand:[],
+    partners:false, recent:false, view:'basic', content:'tree', compact:false, width:150,
+    kinship_colors:true, rounded:true, diagonal:true, align_tips:true, oldest_at_bottom:false,
+    mirror:true, white_background:true, junction_dots:true, all_relationships:true, appendix:false,
+    search:'', search_scope:'all'
+  };
+  const flags = api.treeFlags({privateEdition:true}, preset, name);
+  assert.deepEqual({...flags}, {focus:'Felipe VI of Spain', layout:'fan', mirror:true, white_background:true});
+  const limited = api.treeFlags({privateEdition:true}, {...preset, generations:6}, name);
+  assert.equal(limited.generations, 6);
+  const {cli, python} = api.exportCode('tree', {files:['spain.ged']}, limited, 'pdf');
+  assert.match(cli, /--focus 'Felipe VI of Spain' --generations 6 --layout fan --mirror --white-background/);
+  assert.match(python, /layout="fan"/);
+});

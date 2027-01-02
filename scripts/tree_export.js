@@ -165,8 +165,8 @@ function treeSvgElement(name, attributes = {}, text) {
 }
 
 const treeVectorAttributes = {
-  g: ['class', 'transform', 'id', 'data-connector', 'data-kinship', 'aria-label', 'data-pedigree-width', 'data-label-height'],
-  path: ['class', 'd', 'fill'],
+  g: ['class', 'transform', 'id', 'data-connector', 'data-kinship', 'aria-label', 'data-pedigree-width', 'data-label-height', 'data-branch', 'data-fan-width', 'data-occurrences'],
+  path: ['class', 'd', 'fill', 'stroke-width'],
   line: ['class', 'x1', 'y1', 'x2', 'y2'],
   rect: ['class', 'x', 'y', 'width', 'height', 'rx', 'fill', 'transform'],
   circle: ['class', 'cx', 'cy', 'r'],
@@ -445,9 +445,13 @@ function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth, image
 // Export drawings can be detached from the document. Read the translations
 // of the panel and person, including the card's own offset from its center.
 function treeLeftmostCard(source) {
+  if (source.classList.contains('fan-chart')) {
+    return {rect: source.querySelector('.fan-cells'), left: source.viewBox.baseVal.x + 36};
+  }
   let left = Infinity, rect = null;
   for (const card of source.querySelectorAll('.person')) {
     const box = card.querySelector('rect');
+    if (!box) continue;
     const x = card.parentNode.transform.baseVal.getItem(0).matrix.e
       + card.transform.baseVal.getItem(0).matrix.e + box.x.baseVal.value;
     if (x < left) {
@@ -471,9 +475,9 @@ function treeExportLayout(source, legend, family = 'Inter,sans-serif', minWidth 
   const pad = 20, gap = 22, swatch = 24;
   const sizes = legend.samples.map(sample => swatch + measure(sample.text));
   // Widen a very narrow page to the right, keeping both left edges aligned.
-  width = Math.max(width, legendX + Math.max(...sizes) + pad);
+  width = Math.max(width, legendX + (sizes.length ? Math.max(...sizes) : 0) + pad);
   const available = width - legendX - pad;
-  const row = sizes.reduce((sum, size) => sum + size, 0) + gap * (sizes.length - 1);
+  const row = sizes.length ? sizes.reduce((sum, size) => sum + size, 0) + gap * (sizes.length - 1) : 0;
   const stacked = row > available;
   const note = legend.note ? wrapTreeSvgText(legend.note, line => measure(line) <= available) : [];
   const entries = [];
@@ -483,7 +487,7 @@ function treeExportLayout(source, legend, family = 'Inter,sans-serif', minWidth 
     if (stacked) y += 22;
     else x += sizes[i] + gap;
   }
-  if (!stacked) y += 22;
+  if (sizes.length && !stacked) y += 22;
   for (const line of note) {
     entries.push({text: line, x: 0, y});
     y += 18;

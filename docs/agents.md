@@ -11,6 +11,7 @@ Start here when asked to inspect a GEDCOM, reproduce a viewer selection or prepa
 | “How are these two people related?” | Resolve each person, then `tree_data(source, compare=(a, b))` | `comparison.description` and any other recorded relationships, in the requested direction |
 | “Simplify this large branch.” | Check `collapse` and `highlight` with `tree_data` | [Aligned generations and linked branch pages](user_guide/trees.md#read-a-large-branch) |
 | “Draw this branch.” | `tree_data(source, **selection)` | `export_tree(source, output, **selection)` |
+| “Show how far back each ancestor line goes.” | Resolve the person with `tree_data(source, find=...)` | `export_tree(source, output, focus=..., layout="fan")` for a [360-degree four-color fan chart](user_guide/trees.md#fan) |
 | “Make a shareable graphic.” | Resolve the pair or branch with `tree_data` | [`export_graphic`](api.md#export-graphic) to PNG, SVG or PDF. Use a separate JSON draft for later editing. Review custom text, masks and scans. |
 | “Plot places.” | `map_data(source, **filters)` | `export_map(source, output, **filters)` if the format can represent the result |
 | “Connect these two files.” | `tree_data(files, matches="none")` | Counts of automatic links and unresolved suggestions, then a new import with reviewed choices |

@@ -118,7 +118,7 @@ if people:
     print(path, len(people))
 ```
 
-Pass `record_links="thumbnails"` or `record_links="icons"` with `media` to show [linked records](user_guide/trees.md#documents-on-family-branches) in a detailed diagram. See [tree exports](user_guide/trees.md) for print modes, image roots, compatible settings and output formats. See [sharing](user_guide/sharing.md) before sending HTML.
+Pass `record_links="thumbnails"` or `record_links="icons"` with `media` to show [linked records](user_guide/trees.md#documents-on-family-branches) in a detailed diagram. Use `layout="fan"` with `focus` for a 360-degree four-color [fan chart](user_guide/trees.md#fan) of one person’s ancestors (`scope="ancestors"`, `partners=False` and `generations="all"` by default). See [tree exports](user_guide/trees.md) for print modes, image roots, compatible settings and output formats. See [sharing](user_guide/sharing.md) before sending HTML.
 
 ## view
 

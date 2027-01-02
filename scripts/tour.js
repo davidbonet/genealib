@@ -25,6 +25,8 @@ function kennedySteps(byName) {
     {key:'branchBook',state:{id:id(jfk),scope:'branch',view:'basic',portraits:true},tools:['open-print']},
     {key:'wildwood',state:{...ancestors,layout:'wildwood'},tools:['layout','tree-width-control','flip-horizontal']},
     {key:'pedigree',state:{...ancestors,layout:'pedigree',diagonal:true},tools:['layout','diagonal-branches','oldest-at-bottom']},
+    {key:'fan',state:{id:id('Bobby Shriver'),scope:'ancestors',layout:'fan',generations:'all',partners:false},
+      tools:['layout','generation-control','kinship-colors']},
     {key:'nephew',state:compare(jfk,junior),tools:['swap','pair']},
     {key:'arnold',state:compare(junior,'Arnold Schwarzenegger'),tools:['show-partners','pair']},
     {key:'pratt',state:compare(jfk,'Chris Pratt'),tools:['pair','swap']},
@@ -69,6 +71,8 @@ async function startKennedyTour({byName, openMap, show, focus, fit, swap, leave}
   move(get('language'),canvas.querySelector('.tour-toolbar'),fixed);
   // The renderer puts this legend above or below the tree on every redraw.
   move(get('kinship-legend'),canvas,fixed);
+  move(get('fan-legend'),canvas,fixed);
+  move(get('fan-limit-note'),canvas,fixed);
   move(get('tree'),canvas,fixed);
   move(get('tree-overview'),canvas,fixed);
   move(get('lineage-legend'),canvas,fixed);

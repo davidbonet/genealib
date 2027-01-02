@@ -27,6 +27,9 @@ function paintTreePdfLabels(chart) {
     // Profile spans are positioned lines. Card spans are inline colors.
     const lines = text.firstElementChild?.hasAttribute('y') ? text.children : [text];
     const transform = text.getCTM();
+    const ctmScale = Math.hypot(transform.a, transform.b) || 1;
+    const angle = -Math.atan2(transform.b, transform.a) * 180 / Math.PI;
+    const rasterScale = Math.max(1, Math.min(scale, Math.ceil(scale * ctmScale)));
     const images = [];
     for (const line of lines) {
       const value = line.textContent;
@@ -37,11 +40,11 @@ function paintTreePdfLabels(chart) {
       const metrics = pen.measureText(value);
       const left = Math.ceil(metrics.actualBoundingBoxLeft)+1;
       const top = Math.ceil(metrics.actualBoundingBoxAscent)+1;
-      const width = left+Math.ceil(metrics.actualBoundingBoxRight)+1;
-      const height = top+Math.ceil(metrics.actualBoundingBoxDescent)+1;
-      canvas.width = width*scale;
-      canvas.height = height*scale;
-      pen.scale(scale,scale);
+      const width = Math.max(1, left+Math.ceil(metrics.actualBoundingBoxRight)+1);
+      const height = Math.max(1, top+Math.ceil(metrics.actualBoundingBoxDescent)+1);
+      canvas.width = width*rasterScale;
+      canvas.height = height*rasterScale;
+      pen.scale(rasterScale,rasterScale);
       pen.font = font;
       pen.fillStyle = fill;
       if (line.children.length) {
@@ -57,7 +60,7 @@ function paintTreePdfLabels(chart) {
       images.push(treeSvgElement('image',{x:x-left, y:y-top, width,height,href:canvas.toDataURL()}));
       // Keep the baseline in chart coordinates before replacing the SVG text.
       const origin = new DOMPoint(x,y).matrixTransform(transform);
-      labels.push({value, x:origin.x, y:origin.y, size:parseFloat(fontSize), width:metrics.width});
+      labels.push({value, x:origin.x, y:origin.y, size:parseFloat(fontSize)*ctmScale, width:metrics.width*ctmScale, angle});
     }
     replacements.push([text,images]);
   }
@@ -101,11 +104,13 @@ async function drawTreePdf(pdf, chart, font, box) {
   const scale = box ? box.width / chart.viewBox.baseVal.width : 1;
   const left = box?.x || 0, top = box?.y || 0;
   pdf.setFont('tree-sans', 'normal');
-  for (const {value, x, y, size, width} of labels) {
+  for (const {value, x, y, size, width, angle} of labels) {
+    if (size * scale < 0.2) continue;
     pdf.setFontSize(size * scale);
     const advance = pdf.getTextWidth(value);
     if (advance > 0) pdf.text(value, left + x * scale, top + y * scale, {
-      renderingMode:'invisible', horizontalScale:width * scale / advance
+      renderingMode:'invisible', horizontalScale:width * scale / advance,
+      ...(angle && Math.abs(angle) > 0.05 ? {angle} : {})
     });
   }
 }
@@ -115,14 +120,19 @@ function fitTreePdfCardText(chart) {
   const context = document.createElement('canvas').getContext('2d');
   context.fontKerning = 'none';
   for (const card of chart.querySelectorAll('.person')) {
-    const available = card.dataset?.pedigreeWidth
-      ? (Number(card.dataset.labelHeight) ? Number(card.dataset.pedigreeWidth)-8 : 32)
-      : Number(card.querySelector('rect').getAttribute('width')) - 16;
+    const box = card.querySelector('rect');
+    const available = card.dataset?.fanWidth ? Number(card.dataset.fanWidth)
+      : card.dataset?.pedigreeWidth
+        ? (Number(card.dataset.labelHeight) ? Number(card.dataset.pedigreeWidth)-8 : 32)
+        : box ? Number(box.getAttribute('width')) - 16 : 0;
+    if (!available) continue;
     for (const line of card.querySelectorAll('text[text-anchor="middle"]')) {
       const {fontSize, fontFamily} = getComputedStyle(line);
       context.font = fontSize + ' ' + fontFamily;
       const width = context.measureText(line.textContent).width;
-      if (width > available) line.style.fontSize = (parseFloat(fontSize) * available / width) + 'px';
+      const scaleMatch = line.parentElement?.getAttribute('transform')?.match(/scale\(([^)\s]+)/);
+      const labelScale = scaleMatch ? Number(scaleMatch[1]) : 1;
+      if (width * labelScale > available) line.style.fontSize = (parseFloat(fontSize) * available / (width * labelScale)) + 'px';
     }
   }
 }

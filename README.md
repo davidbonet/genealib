@@ -67,6 +67,7 @@ Download the viewer if you want to open it later without internet access. Your f
 | :---: | :---: | :---: |
 | [![Three relatives highlighted by a search for Mercer](docs/screenshots/bellmere-surname.en.webp) **Search by surname or keyword**](#search-the-whole-tree-for-a-surname-or-keyword) | [![Bobby Shriver’s paternal and maternal lines](docs/screenshots/shriver-branches.webp) **Trace Y and mitochondrial lines**](#trace-the-y-chromosome-and-mitochondrial-dna) | [![Births and deaths in the Spanish royal family in the 18th century](docs/screenshots/spanish-monarchy-map.webp) **Map your family history**](#map-the-spanish-monarchy) |
 | [![John’s biography with Magna Carta and his Great Seal](docs/screenshots/john-biography.en.webp) **Explore biographies and documents**](#explore-documents-in-biographies-and-marriages) | [![Leo Bellmere and his relatives as pedigree symbols](docs/screenshots/bellmere-pedigree.webp) **See one tree in four layouts**](#see-one-tree-in-four-layouts) | [![A print preview of 27 people grouped by family](docs/screenshots/kennedy-print.en.webp) **Export a branch to PDF**](#print-on-a4-or-a3) |
+| [![Charles II of Spain’s fan chart highlighting all 14 appearances of Joanna I of Castile](docs/screenshots/charles-fan-hover.en.webp) **Compare ancestor branches in a fan chart**](#compare-ancestor-branches-in-a-fan-chart) | [![Felipe VI and his father with their coats of arms](docs/screenshots/shields.en.webp) **Show coats of arms**](#coats-of-arms) | [![Two Kennedy cousins with both sets of parents](docs/screenshots/graphic-generations.en.webp) **Create a shareable graphic**](#create-a-graphic) |
 
 ## Start your family tree
 
@@ -244,6 +245,20 @@ Combinations with at least two royal trees open on Queen Victoria. Other combina
 ### Show just the parents and grandparents
 
 Open the [Spanish monarchy](https://genealib.com/en/?demo=spain) and select **Felipe VI of Spain**. Choose **Ancestors**, set **Generations** to **2** and switch to **Detailed** for portraits. You’ll see just seven of the 745 people in the tree. [View screenshot](docs/screenshots/felipe-ancestors.webp).
+
+### Compare ancestor branches in a fan chart
+
+Choose a person first, because **Fan** layout works on one person’s ancestors rather than the whole tree. Open the [Spanish monarchy](https://genealib.com/en/?demo=spain), select **Charles II of Spain** and choose **Fan** under **Layout**. The 360-degree circle divides into four 90-degree colored grandparent branches so you can see at a glance how far back each line goes.
+
+Repeated ancestors appear in every position without cross-links. Hover over **Joanna I of Castile (Joanna the Mad)** to read her relationship, expected shared autosomal DNA, dates, places and biography note while highlighting all 14 places where she appears across all four branches. Select any wedge to open the full record or choose **Center fan here** to rebuild the fan from that ancestor.
+
+![Charles II of Spain’s 360-degree fan chart hovering over Joanna I of Castile to highlight all 14 appearances across four grandparent branches](docs/screenshots/charles-fan-hover.en.webp)
+
+Fan mode has no fixed generation cap. In the [Romanov dynasty](https://genealib.com/en/?demo=romanov), select **Nicholas II of Russia** and choose **Fan** to view all 17 generations at once, then zoom deeply into the thin blue ray on ring 17 to read **Andrei Kobyla**. Only extreme pedigree collapse reaches a safety slot budget, as in Charles II’s 40 recorded generations, where the chart stops on the last complete ring under budget (13 generations, 5,339 positions) and invites you to continue from an outer ancestor.
+
+Use the **Generations** slider whenever you want a closer view of nearer rings, as in this 6-generation fan of **Felipe VI of Spain**. Fan charts also work with **Kinship colors** (monochrome), **Oldest at bottom**, **Flip horizontally**, **White background**, **Font**, **Print PDF**, SVG, PNG and HTML exports.
+
+![Felipe VI of Spain’s ancestors across 6 generations in a four-color 360-degree fan chart](docs/screenshots/felipe-fan.en.webp)
 
 ### Coats of arms
 
@@ -567,7 +582,7 @@ In **Generations**, Leo and Ruth share a row. Look up one row for their parents 
 
 ![The Bellmere family with one labeled row per generation](docs/screenshots/bellmere-generations.webp)
 
-Choose **Standard**, **Generations**, **Pedigree** or **Wildwood tree** under **Layout**. In all four layouts, **Oldest at bottom** puts earlier generations below their descendants, so branches grow upward.
+Choose **Standard**, **Generations**, **Pedigree** or **Wildwood tree** under **Layout** for whole trees and branches, or choose **Fan** after selecting a person to compare their ancestor branches in a [360-degree four-color fan chart](#compare-ancestor-branches-in-a-fan-chart). In all layouts, **Oldest at bottom** puts earlier generations below their descendants, so branches grow upward (or flips the fan vertically).
 
 Use **Flip horizontally** to swap the left and right sides of the whole tree while keeping text and photos upright. You can combine it with **Oldest at bottom**. SVG and PDF diagrams use the same orientation.
 
@@ -761,7 +776,7 @@ For a multi-page tree choose **Print PDF → Tree by branch (multiple pages)**. 
 
 In the [Kennedy family](https://genealib.com/en/?demo=kennedy), select **John F. Kennedy** and choose **Ancestors**. Set **Generations** to **4**. In **Print PDF**, choose **Tree by family (one page)**, select **A4** and include birth and death years. The preview shows all 27 people on one sheet. [View screenshot](docs/screenshots/kennedy-print.en.webp).
 
-**Print PDF** opens with **Current diagram** selected. The current diagram fits on one sheet in all four layouts.
+**Print PDF** opens with **Current diagram** selected. The current diagram fits on one sheet in all five layouts.
 
 - **Current diagram** fits the entire drawing, including its legend, on one sheet. Genealib chooses portrait or landscape automatically. For small type, try **Tree by family**, A3 or a smaller branch.
 - **Tree by family** groups parents, partners and children in numbered blocks. Each block stays in one column. An arrow beside a name gives the number of another family that includes that person. The preview shows the page and name size. You can add years of birth and death when available.
@@ -915,6 +930,7 @@ genealib tree examples/kennedy/kennedy.ged --find JFK --data results.json
 genealib tree examples/royals/britain.ged --search "Magna Carta"
 genealib tree examples/royals/spain.ged --focus "Felipe VI of Spain" --scope ancestors --generations 3 --selection-only -o branch.html
 genealib tree examples/kennedy/kennedy.ged --focus "John F. Kennedy" --layout pedigree --diagonal --align-tips --width 65 -o pedigree.pdf
+genealib tree examples/royals/spain.ged --focus "Felipe VI of Spain" --layout fan --generations 6 -o fan.pdf
 genealib tree examples/kennedy/kennedy.ged --focus "Bobby Shriver" --scope chrY-chrMT --view basic --no-compact --diagonal -o lines.svg
 genealib tree examples/royals/britain.ged examples/royals/spain.ged --compare "Felipe VI of Spain" "Charles III" --through "Queen Victoria" --no-partners -o paths.pdf
 ```
@@ -932,6 +948,7 @@ genealib.export_tree(royals[1], "branch.html", focus="Felipe VI of Spain",
 matches = genealib.tree_data(royals[0], search="Magna Carta")
 genealib.export_tree(kennedy, "pedigree.pdf", focus="John F. Kennedy", layout="pedigree",
                      diagonal=True, align_tips=True, width=65)
+genealib.export_tree(royals[1], "fan.pdf", focus="Felipe VI of Spain", layout="fan", generations=6)
 genealib.export_tree(kennedy, "lines.svg", focus="Bobby Shriver", scope="chrY-chrMT",
                      view="basic", compact=False, diagonal=True)
 genealib.export_tree(royals, "paths.pdf", compare=("Felipe VI of Spain", "Charles III"),

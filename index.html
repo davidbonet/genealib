@@ -97,6 +97,27 @@ svg.white-background .person,svg.monochrome .person,svg.monochrome .export-backg
 svg.monochrome .person rect{stroke:#555}
 svg.white-background .bridge-gap,svg.monochrome .bridge-gap{stroke:white}
 svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
+.fan-guide{fill:none;stroke:#d5dfd6;stroke-width:.9}
+.fan-divider{fill:none;stroke:#8aa090;stroke-width:1.3;stroke-dasharray:4 4}
+.fan-divider.fan-axis{stroke:#4e6c5a;stroke-width:1.6;stroke-dasharray:none}
+.fan-ring-labels{pointer-events:none}
+.fan-ring-bg{fill:#fffdf5;stroke:none}
+.fan-ring-label{font:600 10.5px Inter,sans-serif;fill:#3b5848}
+.fan-wedge{stroke:#67816f;stroke-linejoin:round}
+.fan-wedge:not([stroke-width]){stroke-width:1.15}
+.fan-ray > .fan-wedge{stroke-linejoin:miter}
+.fan-cell[data-branch="0"] > .fan-wedge{stroke:#5a84ab}
+.fan-cell[data-branch="1"] > .fan-wedge{stroke:#528c68}
+.fan-cell[data-branch="2"] > .fan-wedge{stroke:#b38232}
+.fan-cell[data-branch="3"] > .fan-wedge{stroke:#a85e79}
+.fan-cell.fan-root > .fan-wedge{stroke:#365d49;stroke-width:2.2}
+.fan-cell .name{fill:#24392c;pointer-events:none}
+svg.monochrome .fan-cell > .fan-wedge{fill:white;stroke:#555}
+svg.monochrome .fan-cell.fan-root > .fan-wedge{stroke:#222}
+svg.monochrome .fan-guide{stroke:#d2d2d2}
+svg.monochrome .fan-divider{stroke:#777}
+svg.monochrome .fan-ring-label{fill:#333}
+svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
 </style>
 <style>
 
@@ -311,8 +332,9 @@ border-block:1px solid #a8b9ac;background:white;font-variant-numeric:tabular-num
 #parentage-warning summary{cursor:pointer;font-weight:600}
 #parentage-warning :is(p,ul){margin:6px 0}
 #branch-status,#pdf-status,#svg-status{margin:0 0 8px;font-weight:600}
-#kinship-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;overflow-wrap:anywhere}
-#tree-scroll + #kinship-legend{margin-top:8px}
+#kinship-legend,#fan-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;overflow-wrap:anywhere}
+#tree-scroll + #kinship-legend,#tree-scroll + #fan-legend{margin-top:8px}
+#fan-limit-note{margin:0 0 8px;color:#7a431d;font-weight:500}
 .kinship-sample::before{content:"";display:inline-block;width:1em;margin-right:.4em;vertical-align:middle;
 border-top:5px solid var(--swatch);border-radius:2px}
 .kinship-ancestor{--swatch:#1e7546}
@@ -320,12 +342,16 @@ border-top:5px solid var(--swatch);border-radius:2px}
 .kinship-blood{--swatch:#285ca8}
 .kinship-challenged{--swatch:#c12b32}
 .kinship-challenged::before{width:1.55em;border-top:3px dashed var(--swatch);border-radius:0}
+.fan-branch-0{--swatch:#6a99c4}
+.fan-branch-1{--swatch:#5da077}
+.fan-branch-2{--swatch:#c8943e}
+.fan-branch-3{--swatch:#bd708c}
 main.filtered :is(.collection-nav,.full-tree-only),
 main:is(.filtered,.compact-view) .archive-general:not(:has(>.branch-collection)),
 main.compact-view :is(.collection-nav,#biographies,.full-tree-only){display:none}
 main:is(.filtered,.compact-view) .archive-general:has(>.branch-collection)>:not(.branch-collection){display:none}
 main.lineage-view #family-legend,main.comparison-view #family-legend{display:none}
-main.pedigree-view :is(#family-legend,.full-tree-only){display:none}
+main.pedigree-view :is(#family-legend,.full-tree-only),main.fan-view :is(#family-legend,.full-tree-only){display:none}
 .legend{color:#526659;font-size:.88rem;margin:0 auto 0 0}
 .viewport{height:clamp(340px,70vh,1000px);overflow:auto;overscroll-behavior:contain;border:1px solid #b6c6b5;
 background-color:#fffdf5;background-image:radial-gradient(#e1e4d9 .8px,transparent .8px);background-size:16px 16px}
@@ -339,6 +365,11 @@ svg{display:block;max-width:100%;height:auto}
 .relationship-tooltip{position:fixed;top:0;left:0;z-index:5;pointer-events:none;
 max-width:min(26rem,calc(100vw - 16px));padding:6px 10px;border:1px solid #b6c6b5;border-radius:6px;
 background:#fffdf6;color:#253b32;font-size:.88rem;box-shadow:0 3px 10px #253b3226;overflow-wrap:anywhere}
+.relationship-tooltip .tooltip-name{display:block;font-weight:650;font-size:.95rem;line-height:1.3;color:#24392c;margin-bottom:2px}
+.relationship-tooltip .tooltip-line{display:block;line-height:1.38}
+.relationship-tooltip .tooltip-repeat{display:block;margin-top:3px;color:#923e2d;font-weight:600;font-size:.82rem}
+.relationship-tooltip .tooltip-fact{display:block;margin-top:2px;color:#364c3e;font-size:.82rem}
+.relationship-tooltip .tooltip-note{display:block;margin-top:4px;padding-top:4px;border-top:1px solid #d5dfd6;color:#4a5f53;font-size:.8rem;line-height:1.35}
 .person .description{font-size:11px;fill:#364c3e}
 p.description{font-size:.94rem;line-height:1.5;max-width:76ch}
 p.description small{display:block;font-size:.84em;margin-top:.2em}
@@ -372,6 +403,18 @@ border:1px solid #a8b9ac;border-radius:5px;cursor:pointer;overflow-wrap:anywhere
 }
 .person.pedigree{cursor:pointer}
 .person.pedigree:is(:hover,:focus-visible) rect{stroke-width:4}
+@media screen{
+  #tree .fan-chart .fan-wedge{vector-effect:non-scaling-stroke}
+  #tree .fan-chart .fan-ray > .fan-wedge{stroke-width:.85px}
+  #tree .fan-cell{cursor:pointer}
+  #tree .person[data-word-match] > .fan-wedge{fill:#ffe28f;stroke:#a25900;stroke-width:2.5px}
+  #tree .person[data-word-match].selected > .fan-wedge{fill:#ffc85f;stroke:#743400;stroke-width:3.5px}
+  #tree .fan-chart .fan-cell:is(:hover,:focus-visible,.fan-hover) > .fan-wedge{stroke:#24392c;stroke-width:2.5px}
+  #tree .fan-chart.fan-repeat-hover .fan-cell:not(.fan-hover){opacity:.26}
+  #tree .fan-chart.fan-repeat-hover .fan-cell.fan-hover > .fan-wedge{stroke:#a94825;stroke-width:3px}
+  #tree .fan-cell.selected > .fan-wedge{stroke:#a94825;stroke-width:3px}
+  #tree .fan-chart.monochrome .fan-cell:is(.fan-hover,.selected) > .fan-wedge{stroke:#161616;fill:#eee}
+}
 .kinship-button{cursor:pointer}
 .person .kinship-button rect.kinship-hit{stroke:none;fill:transparent}
 .kinship-button:is(:hover,:focus-visible) rect.kinship-hit{fill:#67446f14}
@@ -1027,7 +1070,7 @@ main.touring{--control-height:2.75rem;--inset:clamp(.85rem,1.6vw,1.5rem);display
 #tour-result #compare-status{flex-wrap:wrap}
 #tour-canvas #tree{flex:1;min-height:0;height:0;border-radius:12px}
 #tour-canvas.tour-mapping{position:relative}
-#tour-canvas.tour-mapping :is(#tour-zoom,#kinship-legend){display:none}
+#tour-canvas.tour-mapping :is(#tour-zoom,#kinship-legend,#fan-legend,#fan-limit-note){display:none}
 #tour-canvas.tour-mapping #tree{visibility:hidden;position:absolute;inset:0;height:100%}
 #tour-canvas #archive-panel[open]{position:static;display:block;flex:1;max-width:none;max-height:none;
   min-height:0;width:100%;height:0;overflow:auto;margin:0}
@@ -2174,6 +2217,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
         <option value="standard" selected>Standard</option>
         <option value="generations">Generations</option>
         <option value="pedigree">Pedigree</option>
+        <option value="fan" title="Show one person’s ancestors in four colored grandparent branches." disabled>Fan</option>
         <option value="wildwood" title="Spread branches toward younger relatives using birth years when available.">Wildwood tree</option>
       </select>
     </label>
@@ -2280,6 +2324,14 @@ For more information on this, and how to apply and follow the GNU AGPL, see
   <span class="kinship-sample kinship-challenged" hidden>Uncertain parentage</span>
   <span>Darker green indicates more expected shared autosomal DNA</span>
 </p>
+<p class="legend" id="fan-legend" hidden>
+  <span class="kinship-sample fan-branch-0">Paternal grandfather</span>
+  <span class="kinship-sample fan-branch-1">Paternal grandmother</span>
+  <span class="kinship-sample fan-branch-2">Maternal grandfather</span>
+  <span class="kinship-sample fan-branch-3">Maternal grandmother</span>
+  <span>Repeated ancestors appear in each branch so you can compare how far each line goes.</span>
+</p>
+<p class="legend" id="fan-limit-note" role="status" hidden></p>
 <p id="pdf-status" role="status" hidden></p>
 <p id="svg-status" role="status" hidden></p>
 <p class="legend" id="recent-legend" hidden>Dashed borders mark deceased ancestors who connect recent relatives.</p>
@@ -2302,6 +2354,7 @@ For more information on this, and how to apply and follow the GNU AGPL, see
 <p class="legend" id="lineage-legend" hidden></p>
 <p class="legend full-tree-only">Select a person to zoom in. Drag to move around the tree.</p>
 <p class="legend" id="pedigree-hint" hidden>Select a symbol for details. A bridge indicates a crossing.</p>
+<p class="legend" id="fan-hint" hidden>Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.</p>
 <div id="archive-details">
   <div class="archive-general" id="collections"></div>
   <details id="biographies" hidden><summary>Photos, documents and biographies</summary></details>
@@ -3139,6 +3192,7 @@ const kennedyLessons = {
     branchBook: ["Print a tree by branch", "The first pages show the direct line and close family. Other branches follow, with shared cards to help you find your place.", "Open Print PDF, select Tree by branch (multiple pages) and try A4 or A3. Follow the branch index links in the PDF."],
     wildwood: ["Wildwood", "Birth years help position each person when dates are available.", "Try flipping the tree horizontally. You can switch back to Standard in the Layout menu."],
     pedigree: ["Read a pedigree", "Squares represent men and circles represent women. A diamond means other or unknown. It’s a way to fit many generations on one page.", "Select any symbol to open that person’s profile. Try turning off diagonal branches or putting the oldest generation at the bottom."],
+    fan: ["Compare ancestor branches", "A 360-degree fan puts one person at the center and gives each grandparent branch a 90-degree color. Repeated ancestors appear in every position so you can see at a glance how far each line goes.", "Hover over Andrew Shriver or James Fitzgerald to read their details and highlight every place they appear. Try the Generations slider or zoom into the outer rings."],
     nephew: ["Compare two people", "The first person is your point of reference. JFK’s brother Robert is RFK Jr.’s father, so the answer above the tree is nephew.", "Choose Swap people. How does the relationship above the tree change?"],
     arnold: ["Where does Arnold fit?", "RFK Jr. and Maria Shriver are first cousins. Maria was married to Arnold Schwarzenegger. That’s how he connects to the Kennedys.", "Follow the line from RFK Jr. up to his grandparents and back down to Maria. Try showing partners."],
     pratt: ["From JFK to Chris Pratt", "Follow JFK’s sister Eunice down to her daughter Maria Shriver, then to Maria’s daughter Katherine Schwarzenegger. Chris Pratt married Katherine.", "Try replacing JFK in Person 1. Type RFK Jr and choose his name. The tree and the answer will change together."],
@@ -3163,6 +3217,7 @@ const kennedyLessons = {
     branchBook: ["Imprime el árbol por ramas", "Las primeras páginas muestran la línea directa y la familia cercana. Las ramas siguientes repiten las personas que las conectan.", "Abre Imprimir en PDF, elige Árbol por ramas (varias páginas) y prueba A4 o A3. Sigue los enlaces del índice del PDF."],
     wildwood: ["Wildwood", "Si se conocen los años de nacimiento, Genealib los usa para situar a cada persona.", "Prueba a invertir el árbol de izquierda a derecha. Puedes volver a Estándar en el menú Distribución."],
     pedigree: ["Un árbol con símbolos", "Los cuadrados representan a los hombres y los círculos a las mujeres. El rombo indica otro sexo o que se desconoce. Así caben muchas generaciones en una página.", "Pulsa un símbolo para ver a quién representa. Prueba a desactivar las ramas diagonales o a poner a los antepasados abajo."],
+    fan: ["Compara las ramas de antepasados", "El abanico de 360 grados sitúa a una persona en el centro y asigna un color y 90 grados a cada rama de los abuelos. Los antepasados repetidos aparecen en cada posición para que veas de un vistazo hasta dónde llega cada línea.", "Pasa el cursor sobre Andrew Shriver o James Fitzgerald para ver sus datos y resaltar todas sus apariciones. Prueba el control de Generaciones o acércate a los anillos exteriores."],
     nephew: ["Compara dos personas", "Al comparar dos personas ves qué parentesco tiene la segunda con la primera. Robert, el hermano de JFK, es el padre de RFK Jr. Por eso RFK Jr. es sobrino de JFK.", "Pulsa Intercambiar personas. ¿Cómo cambia el parentesco que aparece encima del árbol?"],
     arnold: ["¿Y Arnold Schwarzenegger?", "RFK Jr. y Maria Shriver son primos hermanos. Maria estuvo casada con Arnold Schwarzenegger. Por ahí viene su relación con los Kennedy.", "Desde RFK Jr., sube hasta sus abuelos y baja hasta Maria. Prueba a marcar Mostrar parejas."],
     pratt: ["De JFK a Chris Pratt", "Desde Eunice, la hermana de JFK, baja hasta su hija Maria Shriver y de ahí a su nieta Katherine Schwarzenegger. Chris Pratt se casó con Katherine.", "Sustituye a JFK en Persona 1. Escribe RFK Jr y elige su nombre. Cambiarán tanto el árbol como el parentesco."],
@@ -3187,6 +3242,7 @@ const kennedyLessons = {
     branchBook: ["Imprimeix l’arbre per branques", "Les primeres pàgines mostren la línia directa i la família propera. Les branques següents repeteixen les persones que les connecten.", "Obre Imprimeix en PDF, tria Arbre per branques (diverses pàgines) i prova A4 o A3. Al PDF, segueix els enllaços de l’índex."],
     wildwood: ["Wildwood", "Si se saben els anys de naixement, Genealib els fa servir per situar cada persona.", "Prova d’invertir l’arbre d’esquerra a dreta. Pots tornar a Estàndard al menú Distribució."],
     pedigree: ["Un arbre amb símbols", "Els quadrats representen els homes i els cercles, les dones. El rombe indica un altre sexe o que es desconeix. Així hi caben moltes generacions en una pàgina.", "Fes clic en un símbol per veure qui és. Prova de desactivar les branques diagonals o de posar els avantpassats a baix."],
+    fan: ["Compara les branques d’avantpassats", "El ventall de 360 graus situa una persona al centre i assigna un color i 90 graus a cada branca dels avis. Els avantpassats repetits apareixen a cada posició perquè vegis d’un cop d’ull fins on arriba cada línia.", "Passa el cursor per sobre d’Andrew Shriver o James Fitzgerald per veure’n les dades i ressaltar totes les seves aparicions. Prova el control de Generacions o apropa’t als anells exteriors."],
     nephew: ["Compara dues persones", "Quan compares dues persones, veus quin parentiu té la segona amb la primera. En Robert, el germà d’en JFK, és el pare d’en RFK Jr. Per això en RFK Jr. és nebot d’en JFK.", "Prem Intercanvia les persones. Com canvia el parentiu que surt damunt de l’arbre?"],
     arnold: ["I l’Arnold Schwarzenegger?", "En RFK Jr. i la Maria Shriver són cosins germans. La Maria havia estat casada amb l’Arnold Schwarzenegger. D’aquí ve el seu lligam amb els Kennedy.", "Des d’en RFK Jr., puja fins als avis i baixa fins a la Maria. Prova de marcar Mostra les parelles."],
     pratt: ["D’en JFK a en Chris Pratt", "Des de l’Eunice, la germana d’en JFK, baixa fins a la seva filla Maria Shriver i després fins a la seva neta Katherine Schwarzenegger. En Chris Pratt es va casar amb la Katherine.", "Canvia en JFK al camp Persona 1. Escriu RFK Jr i tria el seu nom. Canviaran tant l’arbre com el parentiu."],
@@ -3211,6 +3267,7 @@ const kennedyLessons = {
     branchBook: ["Εκτύπωση ανά κλάδο", "Οι πρώτες σελίδες δείχνουν την ευθεία γραμμή και τη στενή οικογένεια. Οι επόμενες επαναλαμβάνουν τα άτομα που συνδέουν τους κλάδους.", "Στην εκτύπωση PDF επιλέξτε «Δέντρο ανά κλάδο (πολλές σελίδες)» και A4 ή A3. Ακολουθήστε τους συνδέσμους στο ευρετήριο."],
     wildwood: ["Wildwood", "Όταν γνωρίζουμε το έτος γέννησης, το χρησιμοποιούμε για να τοποθετήσουμε κάθε πρόσωπο.", "Δοκιμάστε την οριζόντια αναστροφή. Από το μενού «Διάταξη» μπορείτε να επιστρέψετε στην «Τυπική»."],
     pedigree: ["Διαβάστε τα σύμβολα", "Τα τετράγωνα παριστάνουν άνδρες και οι κύκλοι γυναίκες. Ο ρόμβος δηλώνει άλλο ή άγνωστο φύλο. Έτσι χωρούν πολλές γενιές σε μία σελίδα.", "Επιλέξτε ένα σύμβολο για να ανοίξετε το προφίλ του προσώπου. Δοκιμάστε να απενεργοποιήσετε τους διαγώνιους κλάδους ή να βάλετε την παλαιότερη γενιά κάτω."],
+    fan: ["Συγκρίνετε τους προγονικούς κλάδους", "Η βεντάλια 360 μοιρών τοποθετεί ένα πρόσωπο στο κέντρο και δίνει ένα χρώμα και 90 μοίρες σε κάθε κλάδο παππού ή γιαγιάς. Οι επαναλαμβανόμενοι πρόγονοι εμφανίζονται σε κάθε θέση, ώστε να φαίνεται με μια ματιά πόσο πίσω φτάνει κάθε γραμμή.", "Περάστε τον δείκτη πάνω από τον Andrew Shriver ή τον James Fitzgerald για να δείτε τα στοιχεία τους και να επισημάνετε όλες τις εμφανίσεις τους. Δοκιμάστε το ρυθμιστικό «Γενιές» ή κάντε μεγέθυνση στους εξωτερικούς δακτυλίους."],
     nephew: ["Συγκρίνετε δύο πρόσωπα", "Το πρώτο πρόσωπο είναι το σημείο αναφοράς. Ο Robert, αδελφός του JFK, είναι ο πατέρας του RFK Jr. Γι’ αυτό η απάντηση πάνω από το δέντρο είναι «ανιψιός».", "Επιλέξτε «Εναλλαγή προσώπων». Πώς αλλάζει η συγγένεια που αναγράφεται πάνω από το δέντρο;"],
     arnold: ["Πώς συνδέεται ο Arnold;", "Ο RFK Jr. και η Maria Shriver είναι πρώτα ξαδέλφια. Η Maria ήταν παντρεμένη με τον Arnold Schwarzenegger. Έτσι συνδέεται ο Arnold με τους Κένεντι.", "Ακολουθήστε τη γραμμή από τον RFK Jr. προς τον παππού και τη γιαγιά του και κατεβείτε στη Maria. Δοκιμάστε την «Εμφάνιση συντρόφων»."],
     pratt: ["Από τον JFK στον Chris Pratt", "Από την Eunice, αδελφή του JFK, κατεβείτε στην κόρη της, τη Maria, και έπειτα στην κόρη της Maria, την Katherine Schwarzenegger. Η Katherine παντρεύτηκε τον Chris Pratt.", "Στο «Πρόσωπο 1» αντικαταστήστε τον JFK. Πληκτρολογήστε RFK Jr και επιλέξτε το όνομά του. Θα αλλάξουν και το δέντρο και η απάντηση."],
@@ -3235,6 +3292,7 @@ const kennedyLessons = {
     branchBook: ["Печать по ветвям", "Сначала идут прямая линия и ближайшие родственники, затем другие ветви. Общие карточки помогают переходить от ветви к ветви.", "Откройте печать PDF, выберите «Дерево по ветвям (несколько страниц)» и формат A4 или A3. Перейдите по ссылкам в указателе."],
     wildwood: ["Wildwood", "Если известны годы рождения, Genealib учитывает их при размещении карточек.", "Попробуйте отразить древо по горизонтали. В меню «Макет» можно вернуться к стандартному виду."],
     pedigree: ["Как читать схему", "Квадраты обозначают мужчин, круги обозначают женщин. Ромб означает, что пол указан иначе или неизвестен. Так на странице умещается много поколений.", "Нажмите на символ, чтобы узнать, кто это. Попробуйте отключить диагональные ветви или расположить предков внизу."],
+    fan: ["Сравните ветви предков", "Веер на 360 градусов помещает одного человека в центр и выделяет по 90 градусов и свой цвет каждой из четырёх ветвей бабушек и дедушек. Повторяющиеся предки показаны на каждом своём месте, чтобы сразу видеть глубину каждой линии.", "Наведите курсор на Andrew Shriver или James Fitzgerald, чтобы увидеть их данные и подсветить все повторения. Попробуйте ползунок «Поколения» или приблизьте внешние кольца."],
     nephew: ["Сравните двух людей", "Функция «Сравнить двух людей» показывает, кем второй человек приходится первому. Брат Джона Роберт был отцом Роберта-младшего. Значит, Роберт-младший приходится Джону племянником.", "Нажмите «Поменять местами». Как изменилась подпись над древом?"],
     arnold: ["А при чём тут Шварценеггер?", "Мария Шрайвер приходится Роберту Кеннеди-младшему двоюродной сестрой. Она была замужем за Арнольдом Шварценеггером. Вот как он связан с семьёй Кеннеди.", "От Роберта поднимитесь к его бабушке и дедушке, затем спуститесь к Марии. Включите «Показывать партнёров»."],
     pratt: ["От Джона Кеннеди до Криса Пратта", "От сестры Джона, Юнис, спуститесь к её дочери Марии Шрайвер, а затем к внучке Кэтрин Шварценеггер. Крис Пратт женился на Кэтрин.", "Замените Джона в поле «Человек 1». Введите латиницей RFK Jr и выберите имя из списка. Изменятся и схема, и описание родства."],
@@ -3277,6 +3335,8 @@ function kennedySteps(byName) {
     {key:'branchBook',state:{id:id(jfk),scope:'branch',view:'basic',portraits:true},tools:['open-print']},
     {key:'wildwood',state:{...ancestors,layout:'wildwood'},tools:['layout','tree-width-control','flip-horizontal']},
     {key:'pedigree',state:{...ancestors,layout:'pedigree',diagonal:true},tools:['layout','diagonal-branches','oldest-at-bottom']},
+    {key:'fan',state:{id:id('Bobby Shriver'),scope:'ancestors',layout:'fan',generations:'all',partners:false},
+      tools:['layout','generation-control','kinship-colors']},
     {key:'nephew',state:compare(jfk,junior),tools:['swap','pair']},
     {key:'arnold',state:compare(junior,'Arnold Schwarzenegger'),tools:['show-partners','pair']},
     {key:'pratt',state:compare(jfk,'Chris Pratt'),tools:['pair','swap']},
@@ -3321,6 +3381,8 @@ async function startKennedyTour({byName, openMap, show, focus, fit, swap, leave}
   move(get('language'),canvas.querySelector('.tour-toolbar'),fixed);
   // The renderer puts this legend above or below the tree on every redraw.
   move(get('kinship-legend'),canvas,fixed);
+  move(get('fan-legend'),canvas,fixed);
+  move(get('fan-limit-note'),canvas,fixed);
   move(get('tree'),canvas,fixed);
   move(get('tree-overview'),canvas,fixed);
   move(get('lineage-legend'),canvas,fixed);
@@ -4172,6 +4234,19 @@ const spanishText = {
   'Results for “{0}”':'Resultados de «{0}»',
   'One sheet per visible family group or unlinked person.':
     'Una hoja por cada familia o persona sin vínculos en la vista actual.',
+  'Fan':'Abanico',
+  'Show one person’s ancestors in four colored grandparent branches.':'Muestra los antepasados de una persona en cuatro ramas de abuelos con colores distintos.',
+  'Paternal grandfather':'Abuelo paterno',
+  'Paternal grandmother':'Abuela paterna',
+  'Maternal grandfather':'Abuelo materno',
+  'Maternal grandmother':'Abuela materna',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Los antepasados repetidos aparecen en cada rama para que puedas comparar hasta dónde llega cada línea.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Pasa el cursor sobre un antepasado para ver sus datos y resaltar sus apariciones repetidas. Acércate para leer los anillos exteriores o selecciona un sector para ver su ficha completa.',
+  'Fit fan':'Ajustar abanico',
+  'Center fan here':'Centrar abanico aquí',
+  'Max':'Máx.',
+  'Appears {0} in this fan':'Aparece {0} en este abanico',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Mostrando {0} de {1} generaciones registradas ({2}) para mantener legible el colapso de pedigrí. Selecciona un antepasado exterior y elige «Centrar abanico aquí» para seguir hacia atrás.',
 };
 
 const catalanText = {
@@ -4838,6 +4913,19 @@ const catalanText = {
   'Results for “{0}”':'Resultats de «{0}»',
   'One sheet per visible family group or unlinked person.':
     'Un full per cada família o persona sense vincles a la vista actual.',
+  'Fan':'Ventall',
+  'Show one person’s ancestors in four colored grandparent branches.':'Mostra els avantpassats d’una persona en quatre branques d’avis amb colors diferents.',
+  'Paternal grandfather':'Avi patern',
+  'Paternal grandmother':'Àvia paterna',
+  'Maternal grandfather':'Avi matern',
+  'Maternal grandmother':'Àvia materna',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Els avantpassats repetits apareixen a cada branca perquè puguis comparar fins on arriba cada línia.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Passa el cursor per sobre d’un avantpassat per veure’n les dades i ressaltar les aparicions repetides. Apropa’t per llegir els anells exteriors o selecciona un sector per veure’n la fitxa completa.',
+  'Fit fan':'Ajusta el ventall',
+  'Center fan here':'Centra el ventall aquí',
+  'Max':'Màx.',
+  'Appears {0} in this fan':'Apareix {0} en aquest ventall',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Es mostren {0} de {1} generacions registrades ({2}) per mantenir llegible el col·lapse de pedigrí. Selecciona un avantpassat exterior i tria «Centra el ventall aquí» per continuar enrere.',
 };
 
 const russianText = {
@@ -5324,7 +5412,20 @@ const russianText = {
   'Century {0}':'{0}-й век', '{0} in this view':'{0} в текущем виде', 'Results for “{0}”':'Результаты поиска «{0}»',
   'One sheet per visible family group or unlinked person.':'Отдельная страница для каждой семьи или человека без связей в текущем виде.',
 
-  'Shared line':'Общая линия'
+  'Shared line':'Общая линия',
+  'Fan':'Веер',
+  'Show one person’s ancestors in four colored grandparent branches.':'Показывает предков одного человека в четырёх цветных ветвях бабушек и дедушек.',
+  'Paternal grandfather':'Дед по отцу',
+  'Paternal grandmother':'Бабушка по отцу',
+  'Maternal grandfather':'Дед по матери',
+  'Maternal grandmother':'Бабушка по матери',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Повторяющиеся предки показаны в каждой ветви, чтобы можно было сравнить глубину каждой линии.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Наведите курсор на предка, чтобы увидеть его данные и подсветить повторения. Приблизьте узкие внешние кольца или выберите сектор для полной карточки.',
+  'Fit fan':'Уместить веер',
+  'Center fan here':'Построить веер отсюда',
+  'Max':'Макс.',
+  'Appears {0} in this fan':'Встречается {0} на этом веере',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Показано {0} из {1} записанных поколений ({2}), чтобы схема при наложении ветвей оставалась читаемой. Выберите предка на внешнем кольце и нажмите «Построить веер отсюда», чтобы продолжить дальше вглубь.'
 };
 const genitiveMonths = {
   JAN:'января', FEB:'февраля', MAR:'марта', APR:'апреля', MAY:'мая', JUN:'июня',
@@ -5962,7 +6063,20 @@ const greekText = {
   '{0} in this view':'{0} σε αυτή την προβολή',
   'Results for “{0}”':'Αποτελέσματα για «{0}»',
   'One sheet per visible family group or unlinked person.':'Ένα φύλλο για κάθε ορατή οικογένεια ή ασύνδετο πρόσωπο.',
-  'Shared line':'Κοινή γραμμή'
+  'Shared line':'Κοινή γραμμή',
+  'Fan':'Βεντάλια',
+  'Show one person’s ancestors in four colored grandparent branches.':'Εμφανίζει τους προγόνους ενός προσώπου σε τέσσερις χρωματιστούς κλάδους παππούδων και γιαγιάδων.',
+  'Paternal grandfather':'Παππούς από πατέρα',
+  'Paternal grandmother':'Γιαγιά από πατέρα',
+  'Maternal grandfather':'Παππούς από μητέρα',
+  'Maternal grandmother':'Γιαγιά από μητέρα',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Οι επαναλαμβανόμενοι πρόγονοι εμφανίζονται σε κάθε κλάδο, ώστε να μπορείτε να συγκρίνετε πόσο πίσω φτάνει κάθε γραμμή.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Περάστε τον δείκτη πάνω από έναν πρόγονο για να δείτε στοιχεία και να επισημάνετε τις επαναλήψεις. Κάντε μεγέθυνση για να διαβάσετε τους στενούς εξωτερικούς δακτυλίους ή επιλέξτε έναν τομέα για την πλήρη καρτέλα.',
+  'Fit fan':'Προσαρμογή βεντάλιας',
+  'Center fan here':'Κεντράρισμα βεντάλιας εδώ',
+  'Max':'Μέγ.',
+  'Appears {0} in this fan':'Εμφανίζεται {0} σε αυτή τη βεντάλια',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Εμφανίζονται {0} από {1} καταγεγραμμένες γενιές ({2}) ώστε το διάγραμμα να παραμένει ευανάγνωστο παρά τη σύγκλιση γενεαλογικών γραμμών. Επιλέξτε έναν εξωτερικό πρόγονο και πατήστε «Κεντράρισμα βεντάλιας εδώ» για να συνεχίσετε πιο πίσω.'
 };
 
 // Calendar headings use the nominative. A numbered day takes the genitive,
@@ -6034,19 +6148,24 @@ const plurals = new Intl.PluralRules('ru');
 const countForms = {
   en: {pin:['pin','pins'], person:['person','people'], family:['family','families'], match:['match','matches'], path:['path','paths'],
     'connecting ancestor':['connecting ancestor','connecting ancestors'], record:['record','records'],
-    event:['event','events'], page:['page','pages'], sheet:['sheet','sheets']},
+    event:['event','events'], page:['page','pages'], sheet:['sheet','sheets'],
+    position:['position','positions'], time:['time','times']},
   es: {pin:['marca','marcas'], person:['persona','personas'], family:['familia','familias'], match:['coincidencia','coincidencias'], path:['vía','vías'],
     'connecting ancestor':['antepasado de enlace','antepasados de enlace'], record:['registro','registros'],
-    event:['evento','eventos'], page:['página','páginas'], sheet:['hoja','hojas']},
+    event:['evento','eventos'], page:['página','páginas'], sheet:['hoja','hojas'],
+    position:['posición','posiciones'], time:['vez','veces']},
   ca: {pin:['marca','marques'], person:['persona','persones'], family:['família','famílies'], match:['coincidència','coincidències'], path:['camí','camins'],
     'connecting ancestor':['avantpassat d’enllaç','avantpassats d’enllaç'], record:['registre','registres'],
-    event:['esdeveniment','esdeveniments'], page:['pàgina','pàgines'], sheet:['full','fulls']},
+    event:['esdeveniment','esdeveniments'], page:['pàgina','pàgines'], sheet:['full','fulls'],
+    position:['posició','posicions'], time:['vegada','vegades']},
   el: {pin:['πινέζα','πινέζες'], person:['πρόσωπο','πρόσωπα'], family:['οικογένεια','οικογένειες'], match:['αποτέλεσμα','αποτελέσματα'], path:['διαδρομή','διαδρομές'],
     'connecting ancestor':['συνδετικός πρόγονος','συνδετικοί πρόγονοι'], record:['εγγραφή','εγγραφές'],
-    event:['γεγονός','γεγονότα'], page:['σελίδα','σελίδες'], sheet:['φύλλο','φύλλα']},
+    event:['γεγονός','γεγονότα'], page:['σελίδα','σελίδες'], sheet:['φύλλο','φύλλα'],
+    position:['θέση','θέσεις'], time:['φορά','φορές']},
   ru: {pin:['метка','метки','меток'], person:['человек','человека','человек'], family:['семья','семьи','семей'], match:['совпадение','совпадения','совпадений'], path:['путь','пути','путей'],
     'connecting ancestor':['связующий предок','связующих предка','связующих предков'], record:['запись','записи','записей'],
-    event:['событие','события','событий'], page:['страница','страницы','страниц'], sheet:['лист','листа','листов']}
+    event:['событие','события','событий'], page:['страница','страницы','страниц'], sheet:['лист','листа','листов'],
+    position:['позиция','позиции','позиций'], time:['раз','раза','раз']}
 };
 function countLabel(n, unit) {
   const forms = countForms[viewerLanguage][unit];
@@ -8113,8 +8232,8 @@ function treeSvgElement(name, attributes = {}, text) {
 }
 
 const treeVectorAttributes = {
-  g: ['class', 'transform', 'id', 'data-connector', 'data-kinship', 'aria-label', 'data-pedigree-width', 'data-label-height'],
-  path: ['class', 'd', 'fill'],
+  g: ['class', 'transform', 'id', 'data-connector', 'data-kinship', 'aria-label', 'data-pedigree-width', 'data-label-height', 'data-branch', 'data-fan-width', 'data-occurrences'],
+  path: ['class', 'd', 'fill', 'stroke-width'],
   line: ['class', 'x1', 'y1', 'x2', 'y2'],
   rect: ['class', 'x', 'y', 'width', 'height', 'rx', 'fill', 'transform'],
   circle: ['class', 'cx', 'cy', 'r'],
@@ -8393,9 +8512,13 @@ function appendTreeSvgProfiles(drawing, width, top, profiles, columnWidth, image
 // Export drawings can be detached from the document. Read the translations
 // of the panel and person, including the card's own offset from its center.
 function treeLeftmostCard(source) {
+  if (source.classList.contains('fan-chart')) {
+    return {rect: source.querySelector('.fan-cells'), left: source.viewBox.baseVal.x + 36};
+  }
   let left = Infinity, rect = null;
   for (const card of source.querySelectorAll('.person')) {
     const box = card.querySelector('rect');
+    if (!box) continue;
     const x = card.parentNode.transform.baseVal.getItem(0).matrix.e
       + card.transform.baseVal.getItem(0).matrix.e + box.x.baseVal.value;
     if (x < left) {
@@ -8419,9 +8542,9 @@ function treeExportLayout(source, legend, family = 'Inter,sans-serif', minWidth 
   const pad = 20, gap = 22, swatch = 24;
   const sizes = legend.samples.map(sample => swatch + measure(sample.text));
   // Widen a very narrow page to the right, keeping both left edges aligned.
-  width = Math.max(width, legendX + Math.max(...sizes) + pad);
+  width = Math.max(width, legendX + (sizes.length ? Math.max(...sizes) : 0) + pad);
   const available = width - legendX - pad;
-  const row = sizes.reduce((sum, size) => sum + size, 0) + gap * (sizes.length - 1);
+  const row = sizes.length ? sizes.reduce((sum, size) => sum + size, 0) + gap * (sizes.length - 1) : 0;
   const stacked = row > available;
   const note = legend.note ? wrapTreeSvgText(legend.note, line => measure(line) <= available) : [];
   const entries = [];
@@ -8431,7 +8554,7 @@ function treeExportLayout(source, legend, family = 'Inter,sans-serif', minWidth 
     if (stacked) y += 22;
     else x += sizes[i] + gap;
   }
-  if (!stacked) y += 22;
+  if (sizes.length && !stacked) y += 22;
   for (const line of note) {
     entries.push({text: line, x: 0, y});
     y += 18;
@@ -8626,6 +8749,9 @@ function paintTreePdfLabels(chart) {
     // Profile spans are positioned lines. Card spans are inline colors.
     const lines = text.firstElementChild?.hasAttribute('y') ? text.children : [text];
     const transform = text.getCTM();
+    const ctmScale = Math.hypot(transform.a, transform.b) || 1;
+    const angle = -Math.atan2(transform.b, transform.a) * 180 / Math.PI;
+    const rasterScale = Math.max(1, Math.min(scale, Math.ceil(scale * ctmScale)));
     const images = [];
     for (const line of lines) {
       const value = line.textContent;
@@ -8636,11 +8762,11 @@ function paintTreePdfLabels(chart) {
       const metrics = pen.measureText(value);
       const left = Math.ceil(metrics.actualBoundingBoxLeft)+1;
       const top = Math.ceil(metrics.actualBoundingBoxAscent)+1;
-      const width = left+Math.ceil(metrics.actualBoundingBoxRight)+1;
-      const height = top+Math.ceil(metrics.actualBoundingBoxDescent)+1;
-      canvas.width = width*scale;
-      canvas.height = height*scale;
-      pen.scale(scale,scale);
+      const width = Math.max(1, left+Math.ceil(metrics.actualBoundingBoxRight)+1);
+      const height = Math.max(1, top+Math.ceil(metrics.actualBoundingBoxDescent)+1);
+      canvas.width = width*rasterScale;
+      canvas.height = height*rasterScale;
+      pen.scale(rasterScale,rasterScale);
       pen.font = font;
       pen.fillStyle = fill;
       if (line.children.length) {
@@ -8656,7 +8782,7 @@ function paintTreePdfLabels(chart) {
       images.push(treeSvgElement('image',{x:x-left, y:y-top, width,height,href:canvas.toDataURL()}));
       // Keep the baseline in chart coordinates before replacing the SVG text.
       const origin = new DOMPoint(x,y).matrixTransform(transform);
-      labels.push({value, x:origin.x, y:origin.y, size:parseFloat(fontSize), width:metrics.width});
+      labels.push({value, x:origin.x, y:origin.y, size:parseFloat(fontSize)*ctmScale, width:metrics.width*ctmScale, angle});
     }
     replacements.push([text,images]);
   }
@@ -8700,11 +8826,13 @@ async function drawTreePdf(pdf, chart, font, box) {
   const scale = box ? box.width / chart.viewBox.baseVal.width : 1;
   const left = box?.x || 0, top = box?.y || 0;
   pdf.setFont('tree-sans', 'normal');
-  for (const {value, x, y, size, width} of labels) {
+  for (const {value, x, y, size, width, angle} of labels) {
+    if (size * scale < 0.2) continue;
     pdf.setFontSize(size * scale);
     const advance = pdf.getTextWidth(value);
     if (advance > 0) pdf.text(value, left + x * scale, top + y * scale, {
-      renderingMode:'invisible', horizontalScale:width * scale / advance
+      renderingMode:'invisible', horizontalScale:width * scale / advance,
+      ...(angle && Math.abs(angle) > 0.05 ? {angle} : {})
     });
   }
 }
@@ -8714,14 +8842,19 @@ function fitTreePdfCardText(chart) {
   const context = document.createElement('canvas').getContext('2d');
   context.fontKerning = 'none';
   for (const card of chart.querySelectorAll('.person')) {
-    const available = card.dataset?.pedigreeWidth
-      ? (Number(card.dataset.labelHeight) ? Number(card.dataset.pedigreeWidth)-8 : 32)
-      : Number(card.querySelector('rect').getAttribute('width')) - 16;
+    const box = card.querySelector('rect');
+    const available = card.dataset?.fanWidth ? Number(card.dataset.fanWidth)
+      : card.dataset?.pedigreeWidth
+        ? (Number(card.dataset.labelHeight) ? Number(card.dataset.pedigreeWidth)-8 : 32)
+        : box ? Number(box.getAttribute('width')) - 16 : 0;
+    if (!available) continue;
     for (const line of card.querySelectorAll('text[text-anchor="middle"]')) {
       const {fontSize, fontFamily} = getComputedStyle(line);
       context.font = fontSize + ' ' + fontFamily;
       const width = context.measureText(line.textContent).width;
-      if (width > available) line.style.fontSize = (parseFloat(fontSize) * available / width) + 'px';
+      const scaleMatch = line.parentElement?.getAttribute('transform')?.match(/scale\(([^)\s]+)/);
+      const labelScale = scaleMatch ? Number(scaleMatch[1]) : 1;
+      if (width * labelScale > available) line.style.fontSize = (parseFloat(fontSize) * available / (width * labelScale)) + 'px';
     }
   }
 }
@@ -9200,8 +9333,8 @@ function wirePrintPanel(snapshot, content, save) {
     const request=++revision;
     const book=layout.value==='book', atlas=layout.value==='branches', branches=layout.value==='families' || atlas, grouped=layout.value==='groups';
     get('print-years-label').hidden=!grouped || !context.privateEdition;
-    const pedigree = context.pedigree && layout.value==='diagram';
-    get('print-content-label').hidden=grouped || book || pedigree || !context.privateEdition;
+    const compact = (context.pedigree || context.fan) && layout.value==='diagram';
+    get('print-content-label').hidden=grouped || book || compact || !context.privateEdition;
     choice.querySelector('[value="profiles"]').disabled=branches;
     if (branches && choice.value==='profiles') choice.value='portraits';
     const {view,people,families}=context;
@@ -9274,7 +9407,7 @@ function wirePrintPanel(snapshot, content, save) {
     try {
       await save('PDF',go,status,{
         paper:paper.value, mode:layout.value, orientation, sheet, font:context.font,
-        content:layout.value==='book'?'profiles':layout.value==='groups' || (context.pedigree && layout.value==='diagram')?'tree':choice.value,
+        content:layout.value==='book'?'profiles':layout.value==='groups' || ((context.pedigree || context.fan) && layout.value==='diagram')?'tree':choice.value,
         async progress(done,total) {
           bar.max=total;
           bar.value=done;
@@ -11397,6 +11530,465 @@ function pedigreeLayout(panels, cards, partners, familyCards, options) {
       ancestry:options.ancestry},families,familyCards);
   for (const id of relays) position.delete(id);
   return {...drawing,position,adjustable:position.size > 1};
+}
+
+// 360-degree Fan (abanico / ventall) ancestor layout. Places one person at the
+// center hub and divides the circle into four 90-degree colored grandparent
+// quadrants so differences in branch depth stand out immediately.
+// Repeated ancestors appear in every slot without cross-links, with no fixed
+// generation cap (only a safety wedge budget for extreme pedigree collapse).
+const FAN_ARC_DEGREES = 360;
+const FAN_MAX_SLOTS = 6000;
+
+// Four editorial tones matching Genealib's palette: paternal grandfather,
+// paternal grandmother, maternal grandfather, maternal grandmother.
+const fanBranches = [
+  {base:[207,228,247], outer:[234,244,253], stroke:'#5a84ab', swatch:'#6a99c4', label:'Paternal grandfather'},
+  {base:[205,235,216], outer:[233,247,238], stroke:'#528c68', swatch:'#5da077', label:'Paternal grandmother'},
+  {base:[248,225,176], outer:[252,242,218], stroke:'#b38232', swatch:'#c8943e', label:'Maternal grandfather'},
+  {base:[243,210,222], outer:[250,234,240], stroke:'#a85e79', swatch:'#bd708c', label:'Maternal grandmother'}
+];
+
+function fanParentLookup(people, families = [], challenged = null) {
+  const byId = new Map(people.map(person => [person.id, person]));
+  const fallback = new Map();
+  for (const [partners, children] of families) {
+    if (!partners.length) continue;
+    for (const child of children) {
+      if (fallback.has(child)) continue;
+      const blocked = challenged?.get(child);
+      const parents = partners.filter(id => byId.has(id) && !blocked?.has(id));
+      if (!parents.length) continue;
+      if (parents.length === 2) {
+        const sexes = parents.map(id => byId.get(id)?.sex);
+        if (sexes[0] === 'F' && sexes[1] === 'M') parents.reverse();
+      }
+      fallback.set(child, [parents[0] || null, parents[1] || null]);
+    }
+  }
+  return id => {
+    const person = byId.get(id);
+    if (!person) return [null, null];
+    if (person.father || person.mother) return [person.father || null, person.mother || null];
+    return fallback.get(id) || [null, null];
+  };
+}
+
+// Compute the deepest recorded ancestor distance without expanding repeated
+// slots, so extreme pedigree-collapse trees report their true total depth fast.
+function fanFullDepth(rootId, byId, parentsOf) {
+  const memo = new Map();
+  const active = new Set();
+  function depthOf(id) {
+    if (!id || !byId.has(id) || active.has(id)) return -1;
+    if (memo.has(id)) return memo.get(id);
+    active.add(id);
+    let best = 0;
+    for (const parent of parentsOf(id)) {
+      if (!parent || !byId.has(parent) || active.has(parent)) continue;
+      const sub = depthOf(parent);
+      if (sub >= 0 && sub + 1 > best) best = sub + 1;
+    }
+    active.delete(id);
+    memo.set(id, best);
+    return best;
+  }
+  return Math.max(0, depthOf(rootId));
+}
+
+// Build binary ancestor slots generation by generation. There is no fixed
+// generation cap: expansion stops only at options.generations or when the next
+// full ring would exceed maxSlots (extreme pedigree collapse).
+function buildFanSlots(rootId, people, families = [], options = {}) {
+  const byId = new Map(people.map(person => [person.id, person]));
+  if (!byId.has(rootId)) {
+    return {
+      slots: [], maxGen: 0, fullDepth: 0, branchDepths: [0, 0, 0, 0],
+      truncated: false, budgetCapped: false, uniquePeople: new Set(), occurrences: new Map()
+    };
+  }
+  const parentsOf = fanParentLookup(people, families, options.challenged);
+  const fullDepth = fanFullDepth(rootId, byId, parentsOf);
+  const requested = options.generations === 'all' || options.generations == null
+    ? Infinity : Math.max(0, Number(options.generations));
+  const maxSlots = Math.max(1, Number(options.maxSlots || FAN_MAX_SLOTS));
+
+  const root = {
+    id: rootId, person: byId.get(rootId), gen: 0, branch: -1,
+    deg0: -90, deg1: 270, path: new Set([rootId])
+  };
+  const slots = [root];
+  const branchDepths = [0, 0, 0, 0];
+  const uniquePeople = new Set([rootId]);
+  const occurrences = new Map([[rootId, 1]]);
+  let maxGen = 0, truncated = false, budgetCapped = false;
+  let frontier = [root];
+
+  while (frontier.length) {
+    const nextGen = maxGen + 1;
+    if (nextGen > requested) {
+      truncated = frontier.some(node => {
+        const [father, mother] = parentsOf(node.id);
+        return (father && byId.has(father) && !node.path.has(father))
+          || (mother && byId.has(mother) && !node.path.has(mother));
+      });
+      break;
+    }
+    const nextLayer = [];
+    let overflow = false;
+    for (const node of frontier) {
+      const [father, mother] = parentsOf(node.id);
+      const mid = (node.deg0 + node.deg1) / 2;
+      const pairs = [
+        [father, node.deg0, mid, 0],
+        [mother, mid, node.deg1, 1]
+      ];
+      for (const [parentId, deg0, deg1, side] of pairs) {
+        if (!parentId || !byId.has(parentId) || node.path.has(parentId)) continue;
+        if (slots.length + nextLayer.length >= maxSlots) {
+          overflow = true;
+          break;
+        }
+        const branch = node.gen === 0 ? -1
+          : node.gen === 1 ? (node.deg0 < 0 ? side : 2 + side)
+          : node.branch;
+        const nextPath = new Set(node.path);
+        nextPath.add(parentId);
+        nextLayer.push({
+          id: parentId, person: byId.get(parentId), gen: nextGen, branch, deg0, deg1, path: nextPath
+        });
+      }
+      if (overflow) break;
+    }
+    if (overflow) {
+      truncated = true;
+      budgetCapped = true;
+      break;
+    }
+    if (!nextLayer.length) break;
+    maxGen = nextGen;
+    for (const node of nextLayer) {
+      slots.push(node);
+      uniquePeople.add(node.id);
+      occurrences.set(node.id, (occurrences.get(node.id) || 0) + 1);
+      if (node.branch >= 0 && nextGen > branchDepths[node.branch]) branchDepths[node.branch] = nextGen;
+    }
+    frontier = nextLayer;
+  }
+
+  for (const node of slots) delete node.path;
+  return {slots, maxGen, fullDepth, branchDepths, truncated, budgetCapped, uniquePeople, occurrences};
+}
+
+// Keep ring spacing linear so deep sparse trees stay compact and fast, and
+// outer generations act as crisp zoom-to-read rays rather than huge canvases.
+function fanRadii(maxGen) {
+  const radii = [maxGen <= 3 ? 84 : 74];
+  for (let g = 1; g <= maxGen; g++) {
+    const step = g === 1 ? 60 : g === 2 ? 66 : g === 3 ? 72 : g <= 8 ? 112 : g <= 14 ? 100 : 90;
+    radii.push(radii[g - 1] + step);
+  }
+  return radii;
+}
+
+function fanBranchFill(branch, gen, maxGen) {
+  const spec = fanBranches[branch];
+  if (!spec) return '#f6f3e8';
+  const span = Math.max(1, maxGen - 2);
+  const t = Math.max(0, Math.min(1, (gen - 2) / span));
+  const rgb = spec.base.map((c, i) => Math.round(c + (spec.outer[i] - c) * t));
+  return 'rgb(' + rgb.join(',') + ')';
+}
+
+function fanUprightAngle(deg) {
+  let a = ((deg + 180) % 360 + 360) % 360 - 180;
+  if (a > 90) a -= 180;
+  if (a <= -90) a += 180;
+  return a;
+}
+
+function fanFormat(n) {
+  return Math.round(n * 1000) / 1000;
+}
+
+function fanMeasureContext() {
+  if (typeof document !== 'undefined' && document.createElement) {
+    const canvas = document.createElement('canvas');
+    if (canvas?.getContext) return canvas.getContext('2d');
+  }
+  return null;
+}
+
+function fanTextWidth(ctx, text, size, font) {
+  if (ctx) {
+    ctx.font = size + 'px ' + font;
+    return ctx.measureText(text).width;
+  }
+  return text.length * size * 0.56;
+}
+
+function fanFitLabel(name, maxWidth, maxHeight, maxFont, minFont, font, ctx, maxLines = 3) {
+  const widthOf = (value, size) => fanTextWidth(ctx, value, size, font);
+  const limitFor = typeof maxWidth === 'function' ? maxWidth : () => maxWidth;
+  for (let size = maxFont; size >= minFont; size -= 0.5) {
+    const leading = size * 1.18;
+    const allowedLines = Math.min(maxLines, Math.max(1, Math.floor(maxHeight / leading)));
+    for (let target = 1; target <= allowedLines; target++) {
+      const limit = Math.max(10, limitFor(target, size));
+      const lines = target === 1 ? [name] : wrapTreeSvgText(name, line => widthOf(line, size) <= limit);
+      if (lines.length <= target && lines.every(line => widthOf(line, size) <= limit)) {
+        return {lines, size, leading, scale: 1, limit};
+      }
+    }
+  }
+  // If minimum legible size still overflows, shrink uniformly via vector scale
+  // so long names stay complete and crisp when zoomed in.
+  const base = 10;
+  const fallbackLimit = Math.max(10, limitFor(maxLines, minFont));
+  const lines = maxLines === 1 ? [name] : wrapTreeSvgText(name, line => widthOf(line, base) <= fallbackLimit * (base / Math.max(0.1, minFont)));
+  const chosen = lines.length <= maxLines ? lines : [name];
+  const limit = Math.max(10, limitFor(chosen.length, minFont));
+  const widest = Math.max(...chosen.map(line => widthOf(line, base)), 1);
+  const scale = Math.min(maxFont / base, limit / widest, maxHeight / (chosen.length * base * 1.16));
+  return {lines: chosen, size: base, leading: base * 1.16, scale: Math.max(0.002, scale), limit};
+}
+
+function renderFanChart(rootId, people, families, title, options = {}) {
+  const inverted = Boolean(options.inverted);
+  const mirrored = Boolean(options.mirrored);
+  const font = options.font || 'Georgia, serif';
+  const result = buildFanSlots(rootId, people, families, options);
+  const {slots, maxGen, fullDepth, branchDepths, truncated, budgetCapped, occurrences} = result;
+  const radii = fanRadii(maxGen);
+  const outerR = radii[maxGen];
+  const pad = 36;
+  const size = Math.ceil((outerR + pad) * 2);
+  const cx = size / 2;
+  const cy = size / 2;
+
+  const point = (r, deg) => {
+    const rad = deg * Math.PI / 180;
+    return {x: cx + r * Math.sin(rad), y: cy + (inverted ? 1 : -1) * r * Math.cos(rad)};
+  };
+  const arcPath = (rIn, rOut, deg0, deg1) => {
+    const p0 = point(rOut, deg0), p1 = point(rOut, deg1);
+    const p2 = point(rIn, deg1), p3 = point(rIn, deg0);
+    const large = deg1 - deg0 > 180 ? 1 : 0;
+    const outerSweep = inverted ? 0 : 1;
+    const innerSweep = inverted ? 1 : 0;
+    return 'M' + fanFormat(p0.x) + ' ' + fanFormat(p0.y)
+      + ' A' + fanFormat(rOut) + ' ' + fanFormat(rOut) + ' 0 ' + large + ' ' + outerSweep + ' ' + fanFormat(p1.x) + ' ' + fanFormat(p1.y)
+      + ' L' + fanFormat(p2.x) + ' ' + fanFormat(p2.y)
+      + ' A' + fanFormat(rIn) + ' ' + fanFormat(rIn) + ' 0 ' + large + ' ' + innerSweep + ' ' + fanFormat(p3.x) + ' ' + fanFormat(p3.y)
+      + ' Z';
+  };
+  const circlePath = r =>
+    'M' + fanFormat(cx - r) + ' ' + fanFormat(cy)
+    + ' A' + fanFormat(r) + ' ' + fanFormat(r) + ' 0 1 0 ' + fanFormat(cx + r) + ' ' + fanFormat(cy)
+    + ' A' + fanFormat(r) + ' ' + fanFormat(r) + ' 0 1 0 ' + fanFormat(cx - r) + ' ' + fanFormat(cy) + ' Z';
+
+  const svg = treeSvgElement('svg', {
+    class: 'fan-chart',
+    viewBox: '0 0 ' + size + ' ' + size,
+    width: size, height: size,
+    role: 'group',
+    'aria-label': title
+  });
+  if (inverted) svg.setAttribute('data-inverted', '');
+  svg.dataset.fanDepth = String(maxGen);
+  svg.dataset.fanFullDepth = String(fullDepth);
+  svg.dataset.fanSlots = String(slots.length);
+  svg.dataset.fanBranches = branchDepths.join(',');
+  if (truncated) svg.dataset.fanTruncated = '1';
+  if (budgetCapped) svg.dataset.fanBudgetCapped = '1';
+
+  const panel = treeSvgElement('g', {transform: 'translate(0 0)'});
+  svg.append(panel);
+
+  // Full concentric generation rings and 90-degree quadrant dividers make
+  // branch depth immediately visible across all four directions.
+  const guideGroup = treeSvgElement('g', {class: 'fan-guides', 'aria-hidden': 'true'});
+  for (let g = 1; g <= maxGen; g++) {
+    guideGroup.append(treeSvgElement('circle', {
+      class: 'fan-guide', cx: fanFormat(cx), cy: fanFormat(cy), r: fanFormat(radii[g])
+    }));
+  }
+  if (maxGen >= 1) {
+    // Horizontal paternal/maternal axis crosses every generation ring from r0.
+    for (const deg of [-90, 90]) {
+      const p0 = point(radii[0], deg), p1 = point(outerR, deg);
+      guideGroup.append(treeSvgElement('line', {
+        class: 'fan-divider fan-axis',
+        x1: fanFormat(p0.x), y1: fanFormat(p0.y), x2: fanFormat(p1.x), y2: fanFormat(p1.y)
+      }));
+    }
+    // Vertical quadrant divider starts at r1 so generation 1 semicircles stay whole.
+    if (maxGen >= 2) {
+      for (const deg of [0, 180]) {
+        const p0 = point(radii[1], deg), p1 = point(outerR, deg);
+        guideGroup.append(treeSvgElement('line', {
+          class: 'fan-divider',
+          x1: fanFormat(p0.x), y1: fanFormat(p0.y), x2: fanFormat(p1.x), y2: fanFormat(p1.y)
+        }));
+      }
+    }
+  }
+  panel.append(guideGroup);
+
+  const ctx = fanMeasureContext();
+  const seenIds = new Set();
+  const cellsGroup = treeSvgElement('g', {class: 'fan-cells'});
+  panel.append(cellsGroup);
+  let minRenderedFont = 15;
+
+  for (const {id, person, gen, branch, deg0: raw0, deg1: raw1} of slots) {
+    const first = !seenIds.has(id);
+    seenIds.add(id);
+    const count = occurrences.get(id) || 1;
+    const deg0 = mirrored ? -raw1 : raw0;
+    const deg1 = mirrored ? -raw0 : raw1;
+    const spanDeg = deg1 - deg0;
+    const rIn = gen === 0 ? 0 : radii[gen - 1];
+    const rOut = radii[gen];
+    const spanRad = spanDeg * Math.PI / 180;
+    const innerChord = gen === 0 ? radii[0] * 2 : 2 * rIn * Math.sin(spanRad / 2);
+    const isRay = gen >= 4 && innerChord < 3.5;
+
+    const attrs = {
+      class: 'person compact fan-cell'
+        + (gen === 0 ? ' fan-root kinship-reference' : '')
+        + (isRay ? ' fan-ray' : ''),
+      'data-person': id,
+      'data-branch': gen === 0 ? 'root' : gen === 1 ? 'parent' : String(branch),
+      tabindex: '0',
+      role: 'button',
+      'aria-label': person.name
+    };
+    if (first) attrs.id = id;
+    if (count > 1) attrs['data-occurrences'] = String(count);
+    const cell = treeSvgElement('g', attrs);
+
+    let labelX = cx, labelY = cy, labelAngle = 0, maxW = radii[0] * 1.62, maxH = radii[0] * 1.5;
+    let widthFn = (lineCount, size) => {
+      const halfH = (lineCount * size * 1.18) / 2;
+      return 2 * Math.sqrt(Math.max(16, (rOut - 8) ** 2 - halfH ** 2));
+    };
+    let radial = false;
+
+    if (gen === 0) {
+      cell.append(treeSvgElement('path', {class: 'fan-wedge', d: circlePath(rOut), fill: '#fffdf6'}));
+    } else {
+      const midDeg = (deg0 + deg1) / 2;
+      const fill = gen === 1 ? '#f6f3e8' : fanBranchFill(branch, gen, maxGen);
+      const wedgeAttrs = {class: 'fan-wedge', d: arcPath(rIn, rOut, deg0, deg1), fill};
+      if (isRay) {
+        wedgeAttrs['stroke-width'] = String(fanFormat(Math.max(0.08, Math.min(1.1, innerChord * 0.25))));
+      }
+      cell.append(treeSvgElement('path', wedgeAttrs));
+
+      const midRad = midDeg * Math.PI / 180;
+      const rMid = gen <= 2 ? rIn + (rOut - rIn) * 0.46 : (rIn + rOut) / 2;
+      const pos = point(rMid, midDeg);
+      labelX = pos.x;
+      labelY = pos.y;
+      const outDeg = Math.atan2((inverted ? 1 : -1) * Math.cos(midRad), Math.sin(midRad)) * 180 / Math.PI;
+      radial = gen >= 4;
+      if (radial) {
+        labelAngle = fanUprightAngle(outDeg);
+        maxW = (rOut - rIn) - 10;
+        maxH = Math.max(0.04, 2 * (rIn + 6) * Math.sin(spanRad / 2) * 0.82);
+        widthFn = () => maxW;
+      } else {
+        labelAngle = fanUprightAngle(outDeg + 90);
+        maxH = (rOut - rIn) - 10;
+        widthFn = (lineCount, size) => {
+          const halfH = (lineCount * size * 1.18) / 2;
+          const arcBound = 2 * Math.sqrt(Math.max(16, (rOut - 6) ** 2 - (rMid + halfH) ** 2));
+          if (gen === 1) return arcBound;
+          const wallBound = 2 * Math.max(8, rMid - halfH) * Math.tan(spanRad / 2) - 12;
+          return Math.min(arcBound, wallBound);
+        };
+        maxW = widthFn(1, 12);
+      }
+    }
+    cell.dataset.cx = String(fanFormat(labelX));
+    cell.dataset.cy = String(fanFormat(labelY));
+
+    let lines, textSize, leading, scale = 1, fittedWidth = maxW;
+    if (radial && maxH < 7.2) {
+      // Narrow zoom-to-read ray: render canonical 10px glyphs under an SVG scale
+      // transform so browsers never hit minimum font-size quantization when zoomed in.
+      const base = 10;
+      const w10 = Math.max(1, fanTextWidth(ctx, person.name, base, font));
+      scale = Math.max(0.002, Math.min((maxH * 0.86) / base, maxW / w10));
+      lines = [person.name];
+      textSize = base;
+      leading = base * 1.16;
+    } else {
+      const maxFont = gen === 0 ? 15 : gen === 1 ? 14.5 : gen === 2 ? 13.5 : gen === 3 ? 12.5
+        : gen === 4 ? 12 : gen === 5 ? 11.5 : gen === 6 ? 10.5 : 9.5;
+      const minFont = gen <= 3 ? 7.5 : 5;
+      const maxLines = gen === 0 ? 3 : radial ? (maxH >= 36 ? 3 : maxH >= 20 ? 2 : 1) : 3;
+      const fitted = fanFitLabel(person.name, widthFn, maxH, Math.min(maxFont, maxH * 0.86), minFont, font, ctx, maxLines);
+      lines = fitted.lines;
+      textSize = fitted.size;
+      leading = fitted.leading;
+      scale = fitted.scale;
+      fittedWidth = fitted.limit;
+    }
+    cell.dataset.fanWidth = String(fanFormat(fittedWidth));
+    const effectiveFont = textSize * scale;
+    if (effectiveFont < minRenderedFont) minRenderedFont = effectiveFont;
+
+    const transform = 'translate(' + fanFormat(labelX) + ' ' + fanFormat(labelY) + ')'
+      + (Math.abs(labelAngle) > 0.05 ? ' rotate(' + fanFormat(labelAngle) + ')' : '')
+      + (Math.abs(scale - 1) > 0.001 ? ' scale(' + fanFormat(scale) + ')' : '');
+    const labelGroup = treeSvgElement('g', {transform});
+    const startY = -((lines.length - 1) * leading) / 2 + textSize * 0.34;
+    for (const [index, line] of lines.entries()) {
+      labelGroup.append(treeSvgElement('text', {
+        class: 'name fan-name',
+        x: 0,
+        y: fanFormat(startY + index * leading),
+        'text-anchor': 'middle',
+        style: 'font-size:' + fanFormat(textSize) + 'px'
+      }, line));
+    }
+    cell.append(labelGroup);
+    cellsGroup.append(cell);
+  }
+
+  // Place ring generation numbers along the horizontal paternal/maternal divider
+  // after cells so they stay legible on top without crossing any ancestor text.
+  if (maxGen >= 2) {
+    const ringLabels = treeSvgElement('g', {class: 'fan-ring-labels', 'aria-hidden': 'true'});
+    for (let g = 1; g <= maxGen; g++) {
+      const rMid = (radii[g - 1] + radii[g]) / 2;
+      for (const side of [-1, 1]) {
+        const x = fanFormat(cx + side * rMid);
+        ringLabels.append(
+          treeSvgElement('circle', {class: 'fan-ring-bg', cx: x, cy: fanFormat(cy), r: g >= 10 ? 9.5 : 8}),
+          treeSvgElement('text', {
+            class: 'fan-ring-label',
+            x,
+            y: fanFormat(cy + 3.5),
+            'text-anchor': 'middle'
+          }, String(g))
+        );
+      }
+    }
+    panel.append(ringLabels);
+  }
+
+  svg.dataset.fanMinFont = String(fanFormat(minRenderedFont));
+  return svg;
+}
+
+if (typeof module !== 'undefined') {
+  module.exports = {
+    FAN_ARC_DEGREES, FAN_MAX_SLOTS,
+    fanBranches, buildFanSlots, fanRadii, fanUprightAngle, renderFanChart
+  };
 }
 
 function cardTopExtent(card) {
@@ -16295,6 +16887,7 @@ function highlightKinship(drawing, highlights) {
   for (const card of drawing.querySelectorAll('.person')) {
     const relationship = highlights.get(card.dataset.person || card.id);
     const rect = card.querySelector('rect');
+    if (!rect) continue;
     if (relationship) {
       card.dataset.kinship = relationship.kind;
       shown.add(relationship.kind);
@@ -17035,12 +17628,24 @@ function treeOverview(viewport, control) {
       pen.clearRect(0,0,canvas.width,canvas.height);
       pen.fillStyle='#427259';
       const sx=(canvas.width-14)/view.width, sy=(canvas.height-14)/view.height;
-      for (const card of drawing.querySelectorAll('.person')) {
-        const p=card.transform.baseVal.getItem(0).matrix, panel=card.parentNode.transform.baseVal.getItem(0).matrix;
-        const rect=card.querySelector('rect');
-        const cw=Math.max(3,(+rect?.getAttribute('width')||18)*sx);
-        const ch=Math.max(3,(+rect?.getAttribute('height')||18)*sy);
-        pen.fillRect(7+(panel.e+p.e)*sx-cw/2,7+(panel.f+p.f)*sy-ch/2,cw,ch);
+      if (drawing.classList.contains('fan-chart')) {
+        const colors = ['#6a99c4','#5da077','#c8943e','#bd708c'];
+        for (const card of drawing.querySelectorAll('.fan-cell')) {
+          const cx = Number(card.dataset.cx), cy = Number(card.dataset.cy);
+          const branch = Number(card.dataset.branch);
+          pen.fillStyle = drawing.classList.contains('monochrome') ? '#555'
+            : Number.isInteger(branch) && colors[branch] ? colors[branch] : '#365d49';
+          const r = Math.max(2, Math.min(7, (Number(card.dataset.fanWidth) || 18) * sx * 0.25));
+          pen.fillRect(7 + cx * sx - r / 2, 7 + cy * sy - r / 2, r, r);
+        }
+      } else {
+        for (const card of drawing.querySelectorAll('.person')) {
+          const p=card.transform.baseVal.getItem(0).matrix, panel=card.parentNode.transform.baseVal.getItem(0).matrix;
+          const rect=card.querySelector('rect');
+          const cw=Math.max(3,(+rect?.getAttribute('width')||18)*sx);
+          const ch=Math.max(3,(+rect?.getAttribute('height')||18)*sy);
+          pen.fillRect(7+(panel.e+p.e)*sx-cw/2,7+(panel.f+p.f)*sy-ch/2,cw,ch);
+        }
       }
     }
     const b=canvas.getBoundingClientRect(), scale=b.width/canvas.width;
@@ -17081,6 +17686,7 @@ function applyZoomDetail(drawing, zoom, enabled) {
 function addZoomSummaries(drawing,years) {
   for (const card of drawing.querySelectorAll('.person:not(.pedigree)')) {
     const rect=card.querySelector('rect');
+    if (!rect) continue;
     const names=[...card.querySelectorAll('text.name')];
     const {BIRT,DEAT}=years?.[card.id] || {};
     const span=[BIRT && '✳ '+BIRT,DEAT && '† '+DEAT].filter(Boolean).join('   ');
@@ -17436,6 +18042,7 @@ function selectionPreset(preset, ids) {
     delete copy.exclude_in_laws;
     copy.scope = 'full';
     copy.recent = false;
+    if (copy.layout === 'fan') copy.layout = 'standard';
   }
   return copy;
 }
@@ -17570,28 +18177,30 @@ function commandNames(people) {
 
 function selectionFlags(preset, name) {
   const flags = {};
+  const fan = preset.layout === 'fan';
   if (preset.language !== 'en') flags.language = preset.language;
   if (preset.compare) flags.compare = preset.compare.map(name);
   else if (preset.anchor) flags.focus = name(preset.anchor);
   if (preset.compare_ancestors) flags.compare_ancestors = true;
   if (preset.compare_descendants) flags.compare_descendants = preset.compare_descendants;
   if (preset.scope.startsWith('via-')) flags.through = name(preset.scope.slice(4));
-  else if (preset.anchor) flags.scope = preset.scope;
+  else if (preset.anchor && !(fan && preset.scope === 'ancestors')) flags.scope = preset.scope;
   if (preset.recent) flags.recent = true;
   if (preset.exclude_in_laws) flags.exclude_in_laws = true;
-  const defaultPartners = !directionalScope(preset.scope) && !preset.scope.startsWith('chr');
+  const defaultPartners = !fan && !directionalScope(preset.scope) && !preset.scope.startsWith('chr');
   if ((preset.anchor || preset.recent) && preset.partners !== defaultPartners) flags.partners = preset.partners;
   if (directionalScope(preset.scope)) {
-    flags.generations = preset.generations;
-    flags.expand = preset.expand.map(name);
+    if (!fan || (preset.generations !== 'all' && preset.generations != null)) flags.generations = preset.generations;
+    if (!fan) flags.expand = (preset.expand || []).map(name);
   }
   return flags;
 }
 
 function treeFlags(model, preset, name, print) {
   const flags = selectionFlags(preset,name);
+  const fan = preset.layout === 'fan';
   if (!model.privateEdition) flags[model.anonymized ? 'anonymize' : 'filtered'] = true;
-  const defaults = {layout:'standard',view:'detailed',content:'shown',portraits:null,arms:true,width:100,compact:true,
+  const defaults = {layout:'standard',view:'detailed',content:fan ? 'tree' : 'shown',portraits:null,arms:true,width:100,compact:true,
     kinship_colors:true,rounded:false,diagonal:false,align_tips:false,oldest_at_bottom:false,
     mirror:false,white_background:false,junction_dots:false,all_relationships:false,appendix:false,
     search:'',search_scope:'all'};
@@ -17603,7 +18212,13 @@ function treeFlags(model, preset, name, print) {
   for (const [key,value] of Object.entries(display)) {
     if (preset[key] != null && preset[key] !== value) flags[key] = preset[key];
   }
-  if (!print && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
+  if (fan) {
+    for (const key of ['view','portraits','arms','width','compact','rounded','diagonal','align_tips',
+      'junction_dots','all_relationships','appendix','appendix_images','card_width','horizontal_gap',
+      'vertical_gap','text_size','max_photos','record_links','generation_labels','auto_detail',
+      'collapse','highlight']) delete flags[key];
+  }
+  if (!print && !fan && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
   if (preset.font) flags.font = preset.font.split(',')[0];
   if (print) {
     delete flags.appendix;
@@ -17664,7 +18279,7 @@ function wireExportCode(model, source, settings) {
   get('copy-print').onclick = () => {
     const mode = get('print-layout').value;
     const print = {print_mode:mode,paper:get('print-paper').value,content:get('print-content').value};
-    if (!model.privateEdition || mode === 'groups' || (mode === 'diagram' && settings().layout === 'pedigree')) print.content = 'tree';
+    if (!model.privateEdition || mode === 'groups' || (mode === 'diagram' && ['pedigree','fan'].includes(settings().layout))) print.content = 'tree';
     if (model.privateEdition && mode === 'groups' && get('print-years').checked) print.years = true;
     open(null,print);
   };
@@ -21183,6 +21798,19 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (!person) return;
     familyViewer.querySelector('h2').textContent = person.name;
     familyBody.replaceChildren();
+    if (trigger.classList.contains('fan-cell') && id !== branchOption?.value) {
+      const recenter = htmlElement('button',ui('Center fan here'));
+      recenter.type = 'button';
+      recenter.onclick = () => {
+        familyViewer.close();
+        const option = peopleOptions.get(id);
+        if (option) changeScope(option,id,'ancestors',null,0,{generations:'all',expand:[]});
+      };
+      familyBody.append(recenter);
+    }
+    if (trigger.classList.contains('fan-cell') && Number(trigger.dataset.occurrences) > 1) {
+      familyBody.append(htmlElement('p',uiMessage('Appears {0} in this fan',countLabel(Number(trigger.dataset.occurrences),'time'))));
+    }
     if (displayGraph?.direction?.frontier.has(id) && trigger.classList.contains('pedigree')) {
       const extend = htmlElement('button',ui('Expand here'));
       extend.onclick = () => { familyViewer.close(); expandLine.click(); };
@@ -21382,7 +22010,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     });
   }
   function openItem(trigger) {
-    if (trigger.classList.contains('pedigree')) openPedigreePerson(trigger);
+    if (trigger.classList.contains('pedigree') || trigger.classList.contains('fan-cell')) openPedigreePerson(trigger);
     else if (trigger.classList.contains('kinship-button')) {
       const card = trigger.closest('.person');
       const id = card.dataset.person || card.id;
@@ -21392,7 +22020,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }
   document.addEventListener('keydown', event => {
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const trigger = event.target.closest('image[data-photo], .record-link, [data-family], .kinship-button, .person.pedigree');
+    const trigger = event.target.closest('image[data-photo], .record-link, [data-family], .kinship-button, .person.pedigree, .person.fan-cell');
     if (!trigger) return;
     event.preventDefault();
     if (!event.repeat) openItem(trigger);
@@ -21548,9 +22176,24 @@ async function mountViewer(model, edition, source, template, guided = false) {
   const junctionDots = document.querySelector('#junction-dots');
   const compactLayout = document.querySelector('#compact-layout');
   const layoutPicker = document.querySelector('#tree-layout');
+  const fanOption = layoutPicker.querySelector('option[value="fan"]');
   const fontPicker = document.querySelector('#tree-font');
   const alignTips = document.querySelector('#align-tips');
   const isPedigree = () => layoutPicker.value === 'pedigree';
+  const isFan = () => layoutPicker.value === 'fan';
+  const fanLegend = document.getElementById('fan-legend');
+  const fanLimitNote = document.getElementById('fan-limit-note');
+  const fanHint = document.getElementById('fan-hint');
+  let fanLimitCache = null;
+  function fanLimitFor(rootId) {
+    if (!rootId) return null;
+    if (fanLimitCache?.id === rootId && fanLimitCache.view === diagramView) return fanLimitCache.info;
+    const info = buildFanSlots(rootId, model.people, diagramView.families, {
+      generations: 'all', challenged: diagramView.challenged
+    });
+    fanLimitCache = {id: rootId, view: diagramView, info};
+    return info;
+  }
   const widthControl = document.querySelector('#tree-width-control');
   const widthSlider = document.querySelector('#tree-width');
   const widthValue = document.querySelector('#tree-width-value');
@@ -21576,7 +22219,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return selectedBiographies(svg,model,displayGraph || (lineage && lineageGraph(lineage)));
   }
   function updateExportAppendix() {
-    const available = privateEdition && !isPedigree() && canAppendProfiles(exportContent.value, viewPicker.value);
+    const available = privateEdition && !isPedigree() && !isFan() && canAppendProfiles(exportContent.value, viewPicker.value);
     exportAppendix.parentElement.hidden = !available;
     if (!available) exportAppendix.checked = false;
     appendixImages.parentElement.hidden = !exportAppendix.checked ||
@@ -21622,6 +22265,10 @@ async function mountViewer(model, edition, source, template, guided = false) {
       comparison ? compareOptions.map(o=>o.value) : [],diagramView.challenged);
   }
   function updateFoldControls() {
+    if (isFan()) {
+      foldButton.hidden = unfoldAll.hidden = control('fold-actions').hidden = true;
+      return;
+    }
     const total=selected && (folds.has(selected) || selected!==branchOption?.value) && branchTools().ranges.get(selected)?.count;
     foldButton.hidden=!total;
     foldButton.textContent=folds.has(selected) ? ui('Unfold branch')
@@ -21696,16 +22343,22 @@ async function mountViewer(model, edition, source, template, guided = false) {
       * horizontalScroll.valueAsNumber / Number(horizontalScroll.max);
   };
   viewport.addEventListener('scroll', syncHorizontalScroll, {passive:true});
+  function maxZoom() {
+    if (!svg?.classList.contains('fan-chart')) return 3;
+    const minFont = Math.max(0.04, Number(svg.dataset.fanMinFont || 8));
+    return Math.max(6, Math.min(350, Math.ceil(16 / minFont)));
+  }
   function resize(scale) {
     const {width, height} = svg.viewBox.baseVal;
-    zoom = Math.max(fitScale()/2, Math.min(3, scale));
-    applyZoomDetail(svg,zoom,autoDetail.checked && !isPedigree());
+    const limit = maxZoom();
+    zoom = Math.max(fitScale()/2, Math.min(limit, scale));
+    applyZoomDetail(svg,zoom,autoDetail.checked && !isPedigree() && !isFan());
     mini.schedule();
     svg.style.width = (width*zoom)+'px';
     svg.style.height = (height*zoom)+'px';
     svg.style.maxWidth = 'none';
     document.querySelector('#level').value = Math.round(zoom*100)+' %';
-    minus.disabled = zoom <= fitScale()/2; plus.disabled = zoom >= 3;
+    minus.disabled = zoom <= fitScale()/2; plus.disabled = zoom >= limit;
     syncHorizontalScroll();
   }
   function fit() {
@@ -21981,7 +22634,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (centered) centerTree();
     else {
       fit();
-      if (!tour && branchOption && !comparison && card && fitScale() < 0.25) zoomToCard(card);
+      if (!tour && !isFan() && branchOption && !comparison && card && fitScale() < 0.25) zoomToCard(card);
     }
   }
   function applyBackground() {
@@ -21993,6 +22646,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
   function applyKinshipColors(skipAlign = false) {
     main.classList.toggle('kinship-colors', kinshipColors.checked);
     svg.classList.toggle('monochrome', !kinshipColors.checked);
+    if (isFan()) {
+      kinshipLegend.hidden = true;
+      legendAnchor = null;
+      fanLegend.hidden = false;
+      for (const sample of fanLegend.querySelectorAll('.kinship-sample')) sample.hidden = !kinshipColors.checked;
+      return;
+    }
+    fanLegend.hidden = true;
+    fanLimitNote.hidden = true;
     const shown = highlightKinship(svg, kinshipColors.checked ? highlights : noHighlights);
     if (svg.querySelector('.link.challenged')) shown.add('challenged');
     kinshipLegend.hidden = !shown.size;
@@ -22010,6 +22672,10 @@ async function mountViewer(model, edition, source, template, guided = false) {
   kinshipColors.checked = kinshipColors.defaultChecked;
   kinshipColors.onchange = applyKinshipColors;
   function traceConnections(enabled) {
+    if (isFan() || svg?.classList.contains('fan-chart')) {
+      tracing = false;
+      return;
+    }
     tracing = enabled && Boolean(selected);
     svg.classList.remove('reference-path');
     const path=tracing && tracePath.checked && branchOption
@@ -22028,12 +22694,20 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return hoverKinship;
   }
   function selectPerson(card, trace = tracing) {
-    const old = svg.querySelector('.selected');
-    if (old) old.classList.remove('selected');
-    if (card) card.classList.add('selected');
+    for (const old of svg.querySelectorAll('.selected')) old.classList.remove('selected');
     selected = card ? card.dataset.person || card.id : '';
+    if (card) {
+      if (svg.classList.contains('fan-chart')) {
+        for (const copy of svg.querySelectorAll('.fan-cell[data-person="' + CSS.escape(selected) + '"]')) {
+          copy.classList.add('selected');
+        }
+      } else {
+        card.classList.add('selected');
+      }
+    }
     traceConnections(trace);
     updateFoldControls();
+    fanOption.disabled = Boolean(comparison) || !(branchOption || selected);
     const anchor = branchOption || peopleOptions.get(selected);
     if (anchor !== relationshipAnchor) {
       hideRelationshipTooltip();
@@ -22157,6 +22831,21 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return relativeLabels.get(id);
   }
   function relationshipDrawing(view, images = visibleImages(view)) {
+    if (view === 'fan') {
+      const drawing = renderFanChart(branchOption.value, model.people, diagramView.families,
+        branchStatus.hidden ? ui('Family tree') : branchStatus.textContent, {
+          generations: generationLimit,
+          inverted: oldestAtBottom.checked,
+          mirrored: flipHorizontal.checked,
+          font: fontPicker.value,
+          challenged: diagramView.challenged
+        });
+      if (fontPicker.value) {
+        drawing.setAttribute('font-family', fontPicker.value);
+        drawing.classList.add('tree-font');
+      }
+      return drawing;
+    }
     const pedigree = view === 'pedigree';
     const font = fontPicker.value;
     const detailed = view === 'detailed';
@@ -22238,16 +22927,20 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const scoped = Boolean(branchOption || recent.checked || folds.size);
     wordInput.placeholder = ui(branchOption ? 'Name or relationship, e.g. cousin…'
       : privateEdition ? 'Name, place, occupation, note…' : 'Name or part of a name…');
-    const pedigree = isPedigree();
+    const pedigree = isPedigree(), fan = isFan();
     main.classList.toggle('pedigree-view',pedigree);
+    main.classList.toggle('fan-view',fan);
     const rows=layoutPicker.value==='generations';
-    compactLayout.parentElement.hidden=pedigree || rows;
-    generationLabels.parentElement.hidden=!rows;
-    control('reading-options').querySelector('.reading-sizes').hidden=pedigree;
-    autoDetail.parentElement.hidden=pedigree || !privateEdition;
-    roundedBranches.parentElement.hidden=pedigree;
-    for (const control of [viewPicker,exportContent]) control.parentElement.hidden = pedigree || !privateEdition;
-    allCardRelationships.parentElement.hidden = pedigree || !branchOption;
+    compactLayout.parentElement.hidden=pedigree || fan || rows;
+    generationLabels.parentElement.hidden=!rows || fan;
+    control('reading-options').querySelector('.reading-sizes').hidden=pedigree || fan;
+    tracePath.parentElement.hidden=fan;
+    autoDetail.parentElement.hidden=pedigree || fan || !privateEdition;
+    roundedBranches.parentElement.hidden=pedigree || fan;
+    diagonalBranches.parentElement.hidden=fan;
+    junctionDots.parentElement.hidden=fan;
+    for (const control of [viewPicker,exportContent]) control.parentElement.hidden = pedigree || fan || !privateEdition;
+    allCardRelationships.parentElement.hidden = pedigree || fan || !branchOption;
     alignTips.parentElement.hidden = !pedigree || Boolean(lineage && !displayGraph);
     if (lineage && !lineageLegend.hidden) {
       const mirrored = flipHorizontal.checked;
@@ -22261,16 +22954,17 @@ async function mountViewer(model, edition, source, template, guided = false) {
       if (mirrored) captions.reverse();
       lineageLegend.textContent = captions.map(ui).join(' – ');
     }
-    document.querySelector('.display-row .legend').hidden = pedigree;
+    document.querySelector('.display-row .legend').hidden = pedigree || fan;
     document.querySelector('#pedigree-legend').hidden = !pedigree;
     document.querySelector('#pedigree-hint').hidden = !pedigree;
-    for (const legend of document.querySelectorAll('.display-row .legend, #kinship-legend, #recent-legend, #lineage-legend')) {
+    fanHint.hidden = !fan;
+    for (const legend of document.querySelectorAll('.display-row .legend, #kinship-legend, #fan-legend, #fan-limit-note, #fan-hint, #recent-legend, #lineage-legend')) {
       legend.style.fontFamily = fontPicker.value;
     }
-    const view = pedigree ? 'pedigree' : viewPicker.value;
-    showPortraits.parentElement.hidden = pedigree || !imageTypes.has('portraits');
-    showArms.parentElement.hidden = pedigree || !imageTypes.has('arms');
-    showRecords.parentElement.hidden = view !== 'detailed' || !recordIndex.size;
+    const view = fan ? 'fan' : pedigree ? 'pedigree' : viewPicker.value;
+    showPortraits.parentElement.hidden = pedigree || fan || !imageTypes.has('portraits');
+    showArms.parentElement.hidden = pedigree || fan || !imageTypes.has('arms');
+    showRecords.parentElement.hidden = fan || view !== 'detailed' || !recordIndex.size;
     recordThumbnails.parentElement.hidden = showRecords.parentElement.hidden || !showRecords.checked;
     showPortraits.checked = visibleImages(view).portraits;
     const simplified = view !== 'detailed';
@@ -22342,11 +23036,21 @@ async function mountViewer(model, edition, source, template, guided = false) {
     tracing = false;
     relationshipAnchor = null;
     hideRelationshipTooltip();
+    if (isFan() && (!option || nextComparison || nextScope !== 'ancestors')) {
+      layoutPicker.value = 'standard';
+    }
     if (direction || scope !== nextScope || branchOption !== option) {
-      generationLimit = direction?.generations ?? (scope === nextScope ? generationLimit : 3);
+      generationLimit = direction?.generations ?? (scope === nextScope ? generationLimit : isFan() ? 'all' : 3);
       expandedLines = direction?.expand || [];
     }
-    folds=restoreFolds ?? (branchOption===option && scope===nextScope && comparison===nextComparison ? folds : new Set());
+    const fanMode = isFan();
+    if (fanMode) {
+      showPartners.checked = false;
+      recent.checked = false;
+      strictFilter.checked = false;
+      expandedLines = [];
+    }
+    folds=fanMode ? new Set() : (restoreFolds ?? (branchOption===option && scope===nextScope && comparison===nextComparison ? folds : new Set()));
     restoreFolds=null;
     unfoldedGraph=branchLookup=null;
     branchOption = option;
@@ -22393,19 +23097,32 @@ async function mountViewer(model, edition, source, template, guided = false) {
       cardPreviews.clear();
       relativeLabels.clear();
     }
-    const disableRecent = Boolean(lineage || comparison || expandedDirect || directionalScope(scope));
+    const disableRecent = Boolean(fanMode || lineage || comparison || expandedDirect || directionalScope(scope));
     recent.disabled = disableRecent;
     if (disableRecent) recent.checked = false;
     const scoped = Boolean(option || recent.checked);
-    showPartners.disabled = !scoped;
-    displayGraph = comparison ? withComparisonDescendants(comparison,compareOptions.map(o => o.value),
-      comparison.descendants,diagramView.graph,diagramView.families) : expandedDirect;
-    if (!displayGraph && scoped && !lineage) {
-      displayGraph = computeBranch(root, scope, recent.checked);
-    }
-    if (scoped && showPartners.checked) {
-      if (lineage) displayGraph = lineageGraph(lineage);
-      displayGraph = withDocumentedPartners(displayGraph, diagramView.families, recent.checked ? withoutDeathSet : null);
+    showPartners.disabled = !scoped || fanMode;
+    let fanLimit = null, fanData = null;
+    if (fanMode) {
+      fanLimit = fanLimitFor(option.value);
+      fanData = generationLimit === 'all' ? fanLimit
+        : buildFanSlots(option.value, model.people, diagramView.families, {
+          generations: generationLimit, challenged: diagramView.challenged
+        });
+      displayGraph = branchKinshipScope(option.value, fullGraph, familyView.families, {
+        mode: 'ancestors', excludeInLaws: false, generations: fanData.maxGen, expand: [],
+        allPeople: allPersonIds, withoutDeath: null
+      });
+    } else {
+      displayGraph = comparison ? withComparisonDescendants(comparison,compareOptions.map(o => o.value),
+        comparison.descendants,diagramView.graph,diagramView.families) : expandedDirect;
+      if (!displayGraph && scoped && !lineage) {
+        displayGraph = computeBranch(root, scope, recent.checked);
+      }
+      if (scoped && showPartners.checked) {
+        if (lineage) displayGraph = lineageGraph(lineage);
+        displayGraph = withDocumentedPartners(displayGraph, diagramView.families, recent.checked ? withoutDeathSet : null);
+      }
     }
     if (folds.size) {
       const index=branchTools();
@@ -22413,15 +23130,38 @@ async function mountViewer(model, edition, source, template, guided = false) {
       if (folds.size) displayGraph=index.fold(folds);
     }
     const range = displayGraph?.direction;
-    generationControl.hidden = !range;
-    if (range) {
-      generationSlider.max = Math.max(range.depth,1);
-      generationSlider.disabled = range.depth < 2;
-      generationSlider.value = generationLimit === 'all' ? generationSlider.max : generationLimit;
-      const value = generationSlider.value === generationSlider.max ? ui('All')+' ('+range.depth+')' : generationSlider.value;
-      document.getElementById('generation-value').value = value;
-      generationSlider.setAttribute('aria-valuetext',value);
-      document.getElementById('generation-hint').hidden = expandLine.hidden = !range.frontier.size;
+    if (fanMode) {
+      generationControl.hidden = !fanLimit.maxGen;
+      if (fanLimit.maxGen) {
+        generationSlider.max = Math.max(fanLimit.maxGen, 1);
+        generationSlider.disabled = fanLimit.maxGen < 2;
+        const numeric = generationLimit === 'all' ? fanLimit.maxGen : Math.min(Number(generationLimit) || 1, fanLimit.maxGen);
+        generationSlider.value = numeric;
+        const value = generationLimit === 'all' || numeric >= fanLimit.maxGen
+          ? ui(fanLimit.budgetCapped ? 'Max' : 'All') + ' (' + fanLimit.maxGen + ')' : String(numeric);
+        document.getElementById('generation-value').value = value;
+        generationSlider.setAttribute('aria-valuetext', value);
+        document.getElementById('generation-hint').hidden = expandLine.hidden = true;
+      }
+      fanLimitNote.hidden = !fanData.budgetCapped;
+      if (fanData.budgetCapped) {
+        fanLimitNote.textContent = uiMessage(
+          'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.',
+          fanData.maxGen, fanData.fullDepth, countLabel(fanData.slots.length, 'position')
+        );
+      }
+    } else {
+      fanLimitNote.hidden = true;
+      generationControl.hidden = !range;
+      if (range) {
+        generationSlider.max = Math.max(range.depth,1);
+        generationSlider.disabled = range.depth < 2;
+        generationSlider.value = generationLimit === 'all' ? generationSlider.max : generationLimit;
+        const value = generationSlider.value === generationSlider.max ? ui('All')+' ('+range.depth+')' : generationSlider.value;
+        document.getElementById('generation-value').value = value;
+        generationSlider.setAttribute('aria-valuetext',value);
+        document.getElementById('generation-hint').hidden = expandLine.hidden = !range.frontier.size;
+      }
     }
     if (focusedGraph || comparison?.through) {
       relativeLabels.clear();
@@ -22442,7 +23182,13 @@ async function mountViewer(model, edition, source, template, guided = false) {
     main.classList.toggle('filtered', scoped);
     main.classList.toggle('lineage-view', Boolean(lineage));
     main.classList.toggle('comparison-view', Boolean(comparison || expandedDirect));
-    if (scoped || folds.size) {
+    if (fanMode) {
+      visiblePeople = fanData.uniquePeople;
+      branchStatus.textContent = ui('Fan') + uiBeforeName(' of ', option.dataset.name);
+      count.textContent = fanData.slots.length > fanData.uniquePeople.size
+        ? countLabel(fanData.uniquePeople.size, 'person') + ' (' + countLabel(fanData.slots.length, 'position') + ')'
+        : countLabel(fanData.uniquePeople.size, 'person');
+    } else if (scoped || folds.size) {
       const graph = displayGraph;
       const people = new Set(graph ? Array.from(graph.people).filter(id => peopleOptions.has(id))
         : [lineage.anchor, ...lineage.paternal, ...lineage.maternal]);
@@ -22476,7 +23222,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     selected = selection;
     branchStatus.hidden = !scoped;
     clear.hidden = !scoped;
-    fitButton.textContent = ui(comparison ? 'Fit comparison' : lineage?.combined ? 'Fit lineages'
+    fitButton.textContent = ui(fanMode ? 'Fit fan' : comparison ? 'Fit comparison' : lineage?.combined ? 'Fit lineages'
       : lineage || expandedDirect || scope === 'direct' ? 'Fit line' : scoped ? 'Fit branch' : 'Fit tree');
     await showView({centered: !scoped,sliding:direction?.sliding});
   }
@@ -22626,7 +23372,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
     const targetScope = !branchOption ? 'direct' : (comparison ? 'branch' : scope);
     if (recent.checked && !computeBranch(option, targetScope, true).people.has(option.value)) recent.checked = false;
-    await changeScope(option, option.value, targetScope);
+    await changeScope(option, option.value, targetScope, null, 0, isFan() ? {generations: 'all', expand: []} : null);
   }, option => !visiblePeople || visiblePeople.has(option.value),
   searching => viewPicker.value === 'detailed' && (searching || !visiblePeople));
 
@@ -22803,7 +23549,24 @@ async function mountViewer(model, edition, source, template, guided = false) {
     }
   }
   layoutPicker.value = 'standard';
-  layoutPicker.onchange = changeLayout;
+  layoutPicker.onchange = function () {
+    if (isFan()) {
+      const anchor = (!comparison && branchOption) ? branchOption : (peopleOptions.get(selected) || branchOption);
+      if (!anchor) {
+        layoutPicker.value = 'standard';
+        return;
+      }
+      showPartners.checked = false;
+      recent.checked = false;
+      strictFilter.checked = false;
+      const keepLimit = scope === 'ancestors' && branchOption === anchor ? generationLimit : 'all';
+      return changeScope(anchor, anchor.value, 'ancestors', null, 0, {generations: keepLimit, expand: []});
+    }
+    if (svg?.classList.contains('fan-chart') && branchOption) {
+      return changeScope(branchOption, selected || branchOption.value, scope, null, 0, {generations: generationLimit, expand: []});
+    }
+    return changeLayout.call(this);
+  };
   fontPicker.value = '';
   fontPicker.onchange = changeLayout;
   showPortraits.onchange = function () {
@@ -22842,10 +23605,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
       people: comparison ? compareOptions : branchOption ? [branchOption] : [],
       scope: comparison ? compareScope.value : scope,
       through: comparison?.through && peopleOptions.get(comparison.through),
-      degree: directionalScope(scope) ? generationLimit : directDegree,
+      degree: isFan() ? (generationLimit === 'all' ? '' : generationLimit)
+        : directionalScope(scope) ? generationLimit : directDegree,
       partners: showPartners.checked && !showPartners.disabled,
       recent: recent.checked, excludeInLaws:strictFilter.checked,
-      view: content === 'tree' || content === 'shown' ? (isPedigree() ? 'pedigree' : viewPicker.value) : 'detailed',
+      view: content === 'tree' || content === 'shown' ? (isFan() ? 'fan' : isPedigree() ? 'pedigree' : viewPicker.value) : 'detailed',
       edition: privateEdition ? '' : 'filtered',
       monochrome: !kinshipColors.checked,
       content, appendix
@@ -22866,6 +23630,16 @@ async function mountViewer(model, edition, source, template, guided = false) {
     return copy;
   }
   function exportKinshipLegend() {
+    if (isFan()) {
+      const note = [
+        ui('Repeated ancestors appear in each branch so you can compare how far each line goes.'),
+        !fanLimitNote.hidden && fanLimitNote.textContent
+      ].filter(Boolean).join(' ');
+      return {
+        samples: kinshipColors.checked ? fanBranches.map(({label, swatch}) => ({text: ui(label), color: swatch})) : [],
+        note
+      };
+    }
     if (kinshipLegend.hidden) return null;
     return {
       samples: Array.from(kinshipLegend.querySelectorAll('.kinship-sample:not([hidden])'), sample => ({
@@ -22876,6 +23650,11 @@ async function mountViewer(model, edition, source, template, guided = false) {
     };
   }
   function drawingForExport(content, book) {
+    if (isFan()) {
+      if (book || content === 'profiles') return relationshipDrawing('detailed', {portraits:true, arms:true});
+      if (content === 'portraits') return relationshipDrawing('svg', {portraits:true, arms:false});
+      return svg;
+    }
     // Size static cards without reserving a blank row for the Details button.
     if (content === 'shown') {
       if (book || isPedigree() || viewPicker.value !== 'detailed' || !svg.querySelector('.card-info')) return svg;
@@ -22896,7 +23675,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
   }
   async function saveTree(format, button, status, print = null, deliver = downloadTree) {
     const isPdf = format === 'PDF';
-    const content = privateEdition ? print?.content || (isPedigree() ? 'tree' : exportContent.value) : 'tree';
+    const content = privateEdition ? print?.content || (isPedigree() || isFan() ? 'tree' : exportContent.value) : 'tree';
     const {portraitMode, inCards, appendix} = treeExportOptions(format, content, viewPicker.value,
       !print && privateEdition && exportAppendix.checked);
     const base = exportFilename(isPdf ? 'pdf-vector' : format.toLowerCase(), content, appendix);
@@ -22997,7 +23776,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     title: exportTitle(), people:visiblePeople || allPersonIds,
     view: treeExportLayout(svg, exportKinshipLegend(), fontPicker.value || undefined), font:fontPicker.value,
     families:diagramView.families, records:model.families, name:personName, archive, enabled:!exporting && !saveAs.disabled, privateEdition,
-    pedigree:isPedigree()
+    pedigree:isPedigree(), fan:isFan()
   });
   wirePrintPanel(printSnapshot, exportContent, saveTree);
   const renderGraphic = wireShareImages(model,fullGraph,peopleOptions,wirePersonPicker,() => ({
@@ -23039,12 +23818,59 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if(dragged) return;
     if(!card) return traceConnections(false);
     if(e.target.closest('.fold-count')) return toggleFold(card.id);
-    if(card.classList.contains('pedigree')) return openPedigreePerson(card);
+    if(card.classList.contains('pedigree') || card.classList.contains('fan-cell')) return openPedigreePerson(card);
     if(!e.target.closest('.card-info') || (overview && e.target.closest('summary'))) focusPerson(card);
   };
+  function clearFanHover() {
+    if (!svg) return;
+    svg.classList.remove('fan-repeat-hover');
+    for (const el of svg.querySelectorAll('.fan-cell.fan-hover')) el.classList.remove('fan-hover');
+  }
+  function highlightFanHover(id) {
+    clearFanHover();
+    if (!svg?.classList.contains('fan-chart') || !id) return [];
+    const copies = Array.from(svg.querySelectorAll('.fan-cell[data-person="' + CSS.escape(id) + '"]'));
+    for (const el of copies) el.classList.add('fan-hover');
+    svg.classList.toggle('fan-repeat-hover', copies.length > 1);
+    return copies;
+  }
+  function fillFanTooltip(id, copies) {
+    const person = model.people.find(p => p.id === id);
+    const {value: anchor, dataset} = relationshipAnchor;
+    const fragment = document.createDocumentFragment();
+    if (person?.name) fragment.append(htmlElement('strong', person.name, 'tooltip-name'));
+    const labels = labelsFor(anchor, id, true);
+    const relation = labels[0]?.description;
+    let relText = '';
+    if (id === anchor) {
+      relText = ui('Branch reference');
+    } else if (relation) {
+      relText = relation[0].toLocaleUpperCase(viewerLanguage) + relation.slice(1) + ui(' relative to ') + dataset.name;
+      const more = labels[0]?.more ?? labels.length - 1;
+      if (more > 0) relText += ' (+' + more + ')';
+      const expected = ensureHoverKinship().get(id)?.expected;
+      if (expected !== undefined) relText += ui(' – Expected shared autosomal DNA – ') + dnaPercent.format(expected);
+    }
+    if (relText) fragment.append(htmlElement('span', relText, 'tooltip-line'));
+    if (copies.length > 1) {
+      fragment.append(htmlElement('span', uiMessage('Appears {0} in this fan', countLabel(copies.length, 'time')), 'tooltip-repeat'));
+    }
+    if (person) {
+      const bio = model.biographies.get(id);
+      for (const fact of person.facts.slice(0, 5)) fragment.append(htmlElement('span', fact, 'tooltip-fact'));
+      const note = bio?.notes.find(n => !n.attachment && !n.eventFact && n.text?.trim());
+      if (note) {
+        const clean = note.text.trim().replace(/\s+/g, ' ');
+        const preview = clean.length > 205 ? clean.slice(0, 204).trimEnd() + '…' : clean;
+        fragment.append(htmlElement('span', preview, 'tooltip-note'));
+      }
+    }
+    relationshipTooltip.replaceChildren(fragment);
+  }
   function hideRelationshipTooltip() {
     hoveredCard = null;
     relationshipTooltip.hidden = true;
+    clearFanHover();
   }
   viewport.addEventListener('pointermove', event => {
     const card = relationshipAnchor && !event.buttons && event.pointerType !== 'touch'
@@ -23056,23 +23882,30 @@ async function mountViewer(model, edition, source, template, guided = false) {
     if (card !== hoveredCard) {
       hoveredCard = card;
       const id = card.dataset.person || card.id;
-      const {value: anchor, dataset} = relationshipAnchor;
-      const labels = labelsFor(anchor, id, true);
-      const relation = labels[0]?.description;
-      if (id !== anchor && !relation) {
-        relationshipTooltip.hidden = true;
-        return;
+      if (card.classList.contains('fan-cell')) {
+        const copies = highlightFanHover(id);
+        fillFanTooltip(id, copies);
+        relationshipTooltip.hidden = false;
+      } else {
+        clearFanHover();
+        const {value: anchor, dataset} = relationshipAnchor;
+        const labels = labelsFor(anchor, id, true);
+        const relation = labels[0]?.description;
+        if (id !== anchor && !relation) {
+          relationshipTooltip.hidden = true;
+          return;
+        }
+        const name = dataset.name;
+        relationshipTooltip.textContent = id === anchor ? ui(branchOption ? 'Branch reference' : 'Selected person')
+          : relation[0].toLocaleUpperCase(viewerLanguage) + relation.slice(1) + ui(' relative to ') + name;
+        const more = labels[0]?.more ?? labels.length - 1;
+        if (more > 0) relationshipTooltip.textContent += ' (+' + more + ')';
+        const expected = id === anchor ? 1 : ensureHoverKinship().get(id)?.expected;
+        relationshipTooltip.textContent += expected === undefined
+          ? ui(' – No recorded blood relationship')
+          : ui(' – Expected shared autosomal DNA – ') + dnaPercent.format(expected);
+        relationshipTooltip.hidden = false;
       }
-      const name = dataset.name;
-      relationshipTooltip.textContent = id === anchor ? ui(branchOption ? 'Branch reference' : 'Selected person')
-        : relation[0].toLocaleUpperCase(viewerLanguage) + relation.slice(1) + ui(' relative to ') + name;
-      const more = labels[0]?.more ?? labels.length - 1;
-      if (more > 0) relationshipTooltip.textContent += ' (+' + more + ')';
-      const expected = id === anchor ? 1 : ensureHoverKinship().get(id)?.expected;
-      relationshipTooltip.textContent += expected === undefined
-        ? ui(' – No recorded blood relationship')
-        : ui(' – Expected shared autosomal DNA – ') + dnaPercent.format(expected);
-      relationshipTooltip.hidden = false;
     }
     const {clientX: x, clientY: y} = event;
     const right = window.innerWidth - relationshipTooltip.offsetWidth - 8;
@@ -23080,6 +23913,15 @@ async function mountViewer(model, edition, source, template, guided = false) {
     const left = Math.max(8, Math.min(x + 14, right));
     const top = y + 16 <= bottom ? y + 16 : Math.max(8, y - relationshipTooltip.offsetHeight - 10);
     relationshipTooltip.style.transform = 'translate(' + left + 'px,' + top + 'px)';
+  });
+  viewport.addEventListener('focusin', event => {
+    const cell = event.target.closest('.fan-cell');
+    if (cell) highlightFanHover(cell.dataset.person || cell.id);
+  });
+  viewport.addEventListener('focusout', event => {
+    if (event.target.closest?.('.fan-cell') && !event.relatedTarget?.closest?.('.fan-cell')) {
+      clearFanHover();
+    }
   });
   viewport.addEventListener('pointerleave', hideRelationshipTooltip);
   viewport.addEventListener('scroll', hideRelationshipTooltip, {passive:true});
@@ -23157,6 +23999,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     diagonalBranches.checked = state.diagonal;
     junctionDots.checked = state.junctionDots;
     compactLayout.checked = state.compact;
+    if (state.layout === 'fan') fanOption.disabled = false;
     layoutPicker.value = state.layout;
     fontPicker.value = state.font;
     alignTips.checked = state.alignTips;
@@ -23238,7 +24081,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
       rounded:roundedBranches.checked, diagonal:diagonalBranches.checked, junction_dots:junctionDots.checked,
       align_tips:alignTips.checked, oldest_at_bottom:oldestAtBottom.checked, mirror:flipHorizontal.checked,
       white_background:whiteBackground.checked, kinship_colors:kinshipColors.checked,
-      all_relationships:allCardRelationships.checked, content:privateEdition && !isPedigree() ? exportContent.value : 'tree',
+      all_relationships:allCardRelationships.checked, content:privateEdition && !isPedigree() && !isFan() ? exportContent.value : 'tree',
       appendix:exportAppendix.checked, appendix_images:appendixImages.checked,
       search:wordInput.value, search_scope:wordVisible.checked ? 'visible' : 'all'
     };
@@ -23274,6 +24117,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     setReading(preset);
     restoreFolds=new Set(preset.collapse || []);
     strictFilter.checked = Boolean(preset.exclude_in_laws || preset.scope === 'blood-branch');
+    if (preset.layout === 'fan') fanOption.disabled = false;
     layoutPicker.value = preset.layout;
     viewPicker.value = preset.view;
     portraitPreference = preset.portraits ?? null;
@@ -23374,6 +24218,7 @@ async function mountViewer(model, edition, source, template, guided = false) {
     comparePickers.forEach(picker => picker.sync());
     dnaPercent = percentFormat();
     originalCards = model.cards('detailed');
+    fanLimitCache = null;
     comparePairCache = null;
     relativeLabels.clear();
     cardPreviews.clear();

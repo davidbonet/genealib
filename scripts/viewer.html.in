@@ -52,6 +52,27 @@ svg.white-background .person,svg.monochrome .person,svg.monochrome .export-backg
 svg.monochrome .person rect{stroke:#555}
 svg.white-background .bridge-gap,svg.monochrome .bridge-gap{stroke:white}
 svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
+.fan-guide{fill:none;stroke:#d5dfd6;stroke-width:.9}
+.fan-divider{fill:none;stroke:#8aa090;stroke-width:1.3;stroke-dasharray:4 4}
+.fan-divider.fan-axis{stroke:#4e6c5a;stroke-width:1.6;stroke-dasharray:none}
+.fan-ring-labels{pointer-events:none}
+.fan-ring-bg{fill:#fffdf5;stroke:none}
+.fan-ring-label{font:600 10.5px Inter,sans-serif;fill:#3b5848}
+.fan-wedge{stroke:#67816f;stroke-linejoin:round}
+.fan-wedge:not([stroke-width]){stroke-width:1.15}
+.fan-ray > .fan-wedge{stroke-linejoin:miter}
+.fan-cell[data-branch="0"] > .fan-wedge{stroke:#5a84ab}
+.fan-cell[data-branch="1"] > .fan-wedge{stroke:#528c68}
+.fan-cell[data-branch="2"] > .fan-wedge{stroke:#b38232}
+.fan-cell[data-branch="3"] > .fan-wedge{stroke:#a85e79}
+.fan-cell.fan-root > .fan-wedge{stroke:#365d49;stroke-width:2.2}
+.fan-cell .name{fill:#24392c;pointer-events:none}
+svg.monochrome .fan-cell > .fan-wedge{fill:white;stroke:#555}
+svg.monochrome .fan-cell.fan-root > .fan-wedge{stroke:#222}
+svg.monochrome .fan-guide{stroke:#d2d2d2}
+svg.monochrome .fan-divider{stroke:#777}
+svg.monochrome .fan-ring-label{fill:#333}
+svg.white-background .fan-ring-bg,svg.monochrome .fan-ring-bg{fill:white}
 </style>
 <style>
 {{styles}}
@@ -471,6 +492,7 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
         <option value="standard" selected>Standard</option>
         <option value="generations">Generations</option>
         <option value="pedigree">Pedigree</option>
+        <option value="fan" title="Show one person’s ancestors in four colored grandparent branches." disabled>Fan</option>
         <option value="wildwood" title="Spread branches toward younger relatives using birth years when available.">Wildwood tree</option>
       </select>
     </label>
@@ -577,6 +599,14 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
   <span class="kinship-sample kinship-challenged" hidden>Uncertain parentage</span>
   <span>Darker green indicates more expected shared autosomal DNA</span>
 </p>
+<p class="legend" id="fan-legend" hidden>
+  <span class="kinship-sample fan-branch-0">Paternal grandfather</span>
+  <span class="kinship-sample fan-branch-1">Paternal grandmother</span>
+  <span class="kinship-sample fan-branch-2">Maternal grandfather</span>
+  <span class="kinship-sample fan-branch-3">Maternal grandmother</span>
+  <span>Repeated ancestors appear in each branch so you can compare how far each line goes.</span>
+</p>
+<p class="legend" id="fan-limit-note" role="status" hidden></p>
 <p id="pdf-status" role="status" hidden></p>
 <p id="svg-status" role="status" hidden></p>
 <p class="legend" id="recent-legend" hidden>Dashed borders mark deceased ancestors who connect recent relatives.</p>
@@ -599,6 +629,7 @@ svg.monochrome .joint,svg.monochrome text,svg.monochrome .approximate{fill:#222}
 <p class="legend" id="lineage-legend" hidden></p>
 <p class="legend full-tree-only">Select a person to zoom in. Drag to move around the tree.</p>
 <p class="legend" id="pedigree-hint" hidden>Select a symbol for details. A bridge indicates a crossing.</p>
+<p class="legend" id="fan-hint" hidden>Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.</p>
 <div id="archive-details">
   <div class="archive-general" id="collections"></div>
   <details id="biographies" hidden><summary>Photos, documents and biographies</summary></details>

@@ -32,7 +32,7 @@ Use these with `tree`, `view`, `graphic` and `map` and the corresponding Python 
 | `--compare-descendants FIRST SECOND` | `compare_descendants=(first, second)` | For each person in `compare` order, add `none` (default), `children` or `all` descendants. The comparison and path counts stay the same. |
 | `--scope` | `scope` | Explicit selection from the table below. |
 | `--through PERSON` | `through` | For a comparison, trace both paths to a specific shared ancestor. Omit scope. |
-| `--generations N` | `generations` | Positive integer or `"all"`. Only for ancestors or descendants. Defaults to 3. |
+| `--generations N` | `generations` | Positive integer or `"all"`. Only for ancestors or descendants. Defaults to 3, or `"all"` in `fan` layout. |
 | `--expand PERSON` | `expand` | Expand one visible person in the chosen direction. Repeat in order or pass a string, list or tuple. Default empty. |
 | `--partners`, `--no-partners` | `partners=True` or `False` | `None` lets the scope decide. Off for directional and chromosome views, on otherwise. |
 | `--exclude-in-laws` | `exclude_in_laws=True` | Off. Hide branches connected only through partners. Keeps the selected `branch`, `direct` or `direct-1` through `direct-5` scope. Use `--no-partners` to omit the partners too. |
@@ -93,7 +93,7 @@ Use these with `tree -o`, `view`, `export_tree` and `view()`. They do not change
 
 | CLI | Python | Meaning and default |
 | --- | --- | --- |
-| `--layout` | `layout` | `standard`, `generations`, `pedigree` or `wildwood`. Default `standard`. Generations keeps each row together. |
+| `--layout` | `layout` | `standard`, `generations`, `pedigree`, `fan` or `wildwood`. Default `standard`. Generations keeps each row together. Fan requires a single `focus` person, defaults to `scope="ancestors"`, `partners=False` and `generations="all"`, and draws a 360-degree four-color ancestor chart. |
 | `--generation-labels`, `--no-generation-labels` | `generation_labels` | True. Show row labels in Generations. |
 | `--auto-detail` | `auto_detail` | False. Reduce detail when zooming out in interactive HTML. Static Python and CLI exports use the requested card view. |
 | `--minimap`, `--no-minimap` | `minimap` | True. Show a draggable overview when the tree overflows the HTML viewport. |
@@ -105,7 +105,7 @@ Use these with `tree -o`, `view`, `export_tree` and `view()`. They do not change
 | `--width` | `width` | Integer percent from 60 to 500 in steps of 5. Default 100. |
 | `--font` | `font` | `default`, `Arial`, `Georgia`, `"Times New Roman"` or `Verdana`. |
 | `--compact`, `--no-compact` | `compact` | True. Wrap and pack branches in Standard. |
-| `--kinship-colors`, `--no-kinship-colors` | `kinship_colors` | True. Color cards by kinship when available. |
+| `--kinship-colors`, `--no-kinship-colors` | `kinship_colors` | True. Color cards by kinship (or grandparent branches in Fan) when available. |
 | `--rounded` | `rounded` | False. Curve connections. |
 | `--diagonal` | `diagonal` | False. Allow sloping branches. |
 | `--junction-dots` | `junction_dots` | False. Mark line junctions. |
@@ -115,11 +115,11 @@ Use these with `tree -o`, `view`, `export_tree` and `view()`. They do not change
 | `--white-background` | `white_background` | False. Remove the dotted background. |
 | `--all-relationships` | `all_relationships` | False. Show every relationship on cards. |
 | `--media DIR` | `media` | No external media directory by default. Resolve referenced files under this root. |
-| `--content` | `content` | Defaults to `shown` for ordinary exports, preserving the view and visible card images. `tree` omits images from the diagram and is the default for privacy editions, pedigree diagrams and grouped sheets. `portraits` uses detailed cards with ordinary images. `profiles` includes both image types and biographies. |
+| `--content` | `content` | Defaults to `shown` for ordinary exports, preserving the view and visible card images. `tree` omits images from the diagram and is the default for privacy editions, pedigree diagrams, fan charts and grouped sheets. `portraits` uses detailed cards with ordinary images. `profiles` includes both image types and biographies. |
 | `--portraits`, `--no-portraits` | `portraits` | Default `None` shows ordinary card images in Detailed only. Override in any card view. |
 | `--arms`, `--no-arms` | `arms` | `True` by default. Show [tagged coats of arms](user_guide/trees.md#coats-of-arms) on person and partner cards. |
 | `--record-links` | `record_links` | `off` by default. Use `icons` or `thumbnails` for [documents on family branches](user_guide/trees.md#documents-on-family-branches) and death events in Detailed view and As shown exports. |
-| `--appendix` | `appendix` | False. Append biographies to a detailed diagram with `shown` or `tree` outside Pedigree and print mode. |
+| `--appendix` | `appendix` | False. Append biographies to a detailed diagram with `shown` or `tree` outside Pedigree, Fan and print mode. |
 | `--appendix-images`, `--no-appendix-images` | `appendix_images` | True. Include illustrations and document captions in the appendix. Use `False` for text only. Independent of portraits and shields on the diagram. |
 
 ### Print layouts

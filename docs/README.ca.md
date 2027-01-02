@@ -67,6 +67,7 @@ Baixa el visor si el vols obrir més endavant sense connexió a internet. Els fi
 | :---: | :---: | :---: |
 | [![Tres parents ressaltats en cercar Mercer](screenshots/bellmere-surname.ca.webp) **Busca un cognom o una paraula clau**](#busca-un-cognom-o-una-paraula-a-tot-larbre) | [![Les línies paterna i materna de Bobby Shriver](screenshots/shriver-branches.ca.webp) **Segueix el cromosoma Y i l’ADN mitocondrial**](#segueix-el-cromosoma-y-i-ladn-mitocondrial) | [![Naixements i defuncions de la família reial espanyola al segle XVIII](screenshots/spanish-monarchy-map.ca.webp) **Recorre la història familiar al mapa**](#mapa-de-la-monarquia-espanyola) |
 | [![Biografia de Joan sense Terra amb la Carta Magna i el gran segell reial](screenshots/john-biography.ca.webp) **Explora biografies i documents**](#explora-documents-en-biografies-i-matrimonis) | [![Leo Bellmere i la família al diagrama de pedigrí](screenshots/bellmere-pedigree.ca.webp) **Mira el mateix arbre de quatre maneres**](#mira-el-mateix-arbre-de-quatre-maneres) | [![Previsualització de 27 persones agrupades per famílies](screenshots/kennedy-print.ca.webp) **Exporta una branca en PDF**](#imprimeix-en-a4-o-a3) |
+| [![Ventall de Carles II de Castella ressaltant les 14 aparicions de Joana I de Castella](screenshots/charles-fan-hover.ca.webp) **Compara les branques en mode ventall**](#compara-les-branques-en-mode-ventall) | [![Felip VI i el seu pare amb els escuts d’armes](screenshots/shields.ca.webp) **Mostra escuts d’armes**](#escuts-darmes) | [![Dos cosins Kennedy amb tots dos parells de pares](screenshots/graphic-generations.ca.webp) **Crea un gràfic per compartir**](#crea-un-gràfic) |
 
 ## Comença el teu arbre genealògic
 
@@ -246,6 +247,20 @@ Si combines almenys dos arbres de cases reials, la vista se centra en la reina V
 ### Mostra només els pares i els avis
 
 Obre la [monarquia espanyola](https://genealib.com/ca/?demo=spain) i selecciona **Felip VI d’Espanya**. Tria **Avantpassats**, posa **2** a **Generacions** i tria la vista **Detallada** per veure els retrats. De les 745 persones de l’arbre, només en veuràs set. [Veure la captura](screenshots/felipe-ancestors.ca.webp).
+
+### Compara les branques en mode ventall
+
+Primer tria una persona, perquè la distribució **Ventall** mostra els avantpassats d’una sola persona i no l’arbre sencer. Obre la [monarquia espanyola](https://genealib.com/ca/?demo=spain), selecciona **Carles II de Castella** i tria **Ventall** a **Distribució**. El cercle de 360 graus es divideix en quatre branques d’avis de 90 graus amb colors diferents perquè vegis d’un cop d’ull fins on arriba cada línia.
+
+Els avantpassats repetits apareixen a cada posició sense línies creuades. Passa el cursor per sobre de **Joana I de Castella (Joana la Boja)** per veure’n el parentiu, l’ADN autosòmic compartit estimat, les dates, els llocs i la nota biogràfica mentre es ressalten totes 14 aparicions a les quatre branques. Selecciona qualsevol sector per obrir la fitxa completa o tria **Centra el ventall aquí** per continuar des d’aquell avantpassat.
+
+![Ventall de 360 graus de Carles II de Castella en passar el cursor per sobre de Joana I de Castella i ressaltar-ne les 14 aparicions a les quatre branques](screenshots/charles-fan-hover.ca.webp)
+
+El mode ventall no fixa cap límit de generacions. A la [dinastia Romànov](https://genealib.com/ca/?demo=romanov), selecciona **Nicolau II de Rússia** i tria **Ventall** per veure totes 17 generacions alhora, i apropa’t al raig blau de l’anell 17 per llegir **Andrei Kobila**. Només el col·lapse de pedigrí extrem arriba a un límit de seguretat de posicions, com en les 40 generacions registrades de Carles II, on el diagrama s’atura a l’últim anell complet (13 generacions, 5339 posicions) i et convida a continuar des d’un avantpassat exterior.
+
+Fes servir el control **Generacions** quan vulguis una vista més propera dels primers anells, com en aquest ventall de 6 generacions de **Felip VI d’Espanya**. També funciona amb **Colors de parentiu** (monocrom), **Avantpassats a baix**, **Capgira horitzontalment**, **Fons blanc**, **Tipus de lletra**, **Imprimeix en PDF**, SVG, PNG i HTML.
+
+![Avantpassats de Felip VI al llarg de 6 generacions en un ventall de 360 graus amb quatre colors](screenshots/felipe-fan.ca.webp)
 
 ### Escuts d’armes
 
@@ -557,7 +572,7 @@ A **Generacions**, en Leo i la Ruth comparteixen fila. A la fila de sobre hi tro
 
 ![La família Bellmere amb una fila etiquetada per generació](screenshots/bellmere-generations.ca.webp)
 
-A **Distribució**, tria **Estàndard**, **Generacions**, **Diagrama de pedigrí** o **Arbre Wildwood**. En totes quatre distribucions, **Avantpassats a baix** situa les generacions anteriors sota els descendents perquè les branques creixin cap amunt.
+A **Distribució**, tria **Estàndard**, **Generacions**, **Diagrama de pedigrí** o **Arbre Wildwood** per a arbres sencers i branques, o tria **Ventall** després de seleccionar una persona per comparar les seves branques d’avantpassats en un [ventall de 360 graus](#compara-les-branques-en-mode-ventall). En totes les distribucions, **Avantpassats a baix** situa les generacions anteriors sota els descendents (o inverteix el ventall verticalment).
 
 Fes servir **Capgira horitzontalment** per intercanviar els costats esquerre i dret de tot l’arbre sense invertir el text ni les fotos. Pots combinar aquesta opció amb **Avantpassats a baix**. Els diagrames SVG i PDF conserven l’orientació triada.
 

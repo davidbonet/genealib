@@ -482,7 +482,20 @@ const russianText = {
   'Century {0}':'{0}-й век', '{0} in this view':'{0} в текущем виде', 'Results for “{0}”':'Результаты поиска «{0}»',
   'One sheet per visible family group or unlinked person.':'Отдельная страница для каждой семьи или человека без связей в текущем виде.',
 
-  'Shared line':'Общая линия'
+  'Shared line':'Общая линия',
+  'Fan':'Веер',
+  'Show one person’s ancestors in four colored grandparent branches.':'Показывает предков одного человека в четырёх цветных ветвях бабушек и дедушек.',
+  'Paternal grandfather':'Дед по отцу',
+  'Paternal grandmother':'Бабушка по отцу',
+  'Maternal grandfather':'Дед по матери',
+  'Maternal grandmother':'Бабушка по матери',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Повторяющиеся предки показаны в каждой ветви, чтобы можно было сравнить глубину каждой линии.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Наведите курсор на предка, чтобы увидеть его данные и подсветить повторения. Приблизьте узкие внешние кольца или выберите сектор для полной карточки.',
+  'Fit fan':'Уместить веер',
+  'Center fan here':'Построить веер отсюда',
+  'Max':'Макс.',
+  'Appears {0} in this fan':'Встречается {0} на этом веере',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Показано {0} из {1} записанных поколений ({2}), чтобы схема при наложении ветвей оставалась читаемой. Выберите предка на внешнем кольце и нажмите «Построить веер отсюда», чтобы продолжить дальше вглубь.'
 };
 const genitiveMonths = {
   JAN:'января', FEB:'февраля', MAR:'марта', APR:'апреля', MAY:'мая', JUN:'июня',

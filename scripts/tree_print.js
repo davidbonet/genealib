@@ -246,8 +246,8 @@ function wirePrintPanel(snapshot, content, save) {
     const request=++revision;
     const book=layout.value==='book', atlas=layout.value==='branches', branches=layout.value==='families' || atlas, grouped=layout.value==='groups';
     get('print-years-label').hidden=!grouped || !context.privateEdition;
-    const pedigree = context.pedigree && layout.value==='diagram';
-    get('print-content-label').hidden=grouped || book || pedigree || !context.privateEdition;
+    const compact = (context.pedigree || context.fan) && layout.value==='diagram';
+    get('print-content-label').hidden=grouped || book || compact || !context.privateEdition;
     choice.querySelector('[value="profiles"]').disabled=branches;
     if (branches && choice.value==='profiles') choice.value='portraits';
     const {view,people,families}=context;
@@ -320,7 +320,7 @@ function wirePrintPanel(snapshot, content, save) {
     try {
       await save('PDF',go,status,{
         paper:paper.value, mode:layout.value, orientation, sheet, font:context.font,
-        content:layout.value==='book'?'profiles':layout.value==='groups' || (context.pedigree && layout.value==='diagram')?'tree':choice.value,
+        content:layout.value==='book'?'profiles':layout.value==='groups' || ((context.pedigree || context.fan) && layout.value==='diagram')?'tree':choice.value,
         async progress(done,total) {
           bar.max=total;
           bar.value=done;

@@ -128,28 +128,30 @@ function commandNames(people) {
 
 function selectionFlags(preset, name) {
   const flags = {};
+  const fan = preset.layout === 'fan';
   if (preset.language !== 'en') flags.language = preset.language;
   if (preset.compare) flags.compare = preset.compare.map(name);
   else if (preset.anchor) flags.focus = name(preset.anchor);
   if (preset.compare_ancestors) flags.compare_ancestors = true;
   if (preset.compare_descendants) flags.compare_descendants = preset.compare_descendants;
   if (preset.scope.startsWith('via-')) flags.through = name(preset.scope.slice(4));
-  else if (preset.anchor) flags.scope = preset.scope;
+  else if (preset.anchor && !(fan && preset.scope === 'ancestors')) flags.scope = preset.scope;
   if (preset.recent) flags.recent = true;
   if (preset.exclude_in_laws) flags.exclude_in_laws = true;
-  const defaultPartners = !directionalScope(preset.scope) && !preset.scope.startsWith('chr');
+  const defaultPartners = !fan && !directionalScope(preset.scope) && !preset.scope.startsWith('chr');
   if ((preset.anchor || preset.recent) && preset.partners !== defaultPartners) flags.partners = preset.partners;
   if (directionalScope(preset.scope)) {
-    flags.generations = preset.generations;
-    flags.expand = preset.expand.map(name);
+    if (!fan || (preset.generations !== 'all' && preset.generations != null)) flags.generations = preset.generations;
+    if (!fan) flags.expand = (preset.expand || []).map(name);
   }
   return flags;
 }
 
 function treeFlags(model, preset, name, print) {
   const flags = selectionFlags(preset,name);
+  const fan = preset.layout === 'fan';
   if (!model.privateEdition) flags[model.anonymized ? 'anonymize' : 'filtered'] = true;
-  const defaults = {layout:'standard',view:'detailed',content:'shown',portraits:null,arms:true,width:100,compact:true,
+  const defaults = {layout:'standard',view:'detailed',content:fan ? 'tree' : 'shown',portraits:null,arms:true,width:100,compact:true,
     kinship_colors:true,rounded:false,diagonal:false,align_tips:false,oldest_at_bottom:false,
     mirror:false,white_background:false,junction_dots:false,all_relationships:false,appendix:false,
     search:'',search_scope:'all'};
@@ -161,7 +163,13 @@ function treeFlags(model, preset, name, print) {
   for (const [key,value] of Object.entries(display)) {
     if (preset[key] != null && preset[key] !== value) flags[key] = preset[key];
   }
-  if (!print && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
+  if (fan) {
+    for (const key of ['view','portraits','arms','width','compact','rounded','diagonal','align_tips',
+      'junction_dots','all_relationships','appendix','appendix_images','card_width','horizontal_gap',
+      'vertical_gap','text_size','max_photos','record_links','generation_labels','auto_detail',
+      'collapse','highlight']) delete flags[key];
+  }
+  if (!print && !fan && preset.appendix && preset.appendix_images === false) flags.appendix_images = false;
   if (preset.font) flags.font = preset.font.split(',')[0];
   if (print) {
     delete flags.appendix;
@@ -222,7 +230,7 @@ function wireExportCode(model, source, settings) {
   get('copy-print').onclick = () => {
     const mode = get('print-layout').value;
     const print = {print_mode:mode,paper:get('print-paper').value,content:get('print-content').value};
-    if (!model.privateEdition || mode === 'groups' || (mode === 'diagram' && settings().layout === 'pedigree')) print.content = 'tree';
+    if (!model.privateEdition || mode === 'groups' || (mode === 'diagram' && ['pedigree','fan'].includes(settings().layout))) print.content = 'tree';
     if (model.privateEdition && mode === 'groups' && get('print-years').checked) print.years = true;
     open(null,print);
   };

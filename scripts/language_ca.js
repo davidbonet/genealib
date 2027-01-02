@@ -662,4 +662,17 @@ const catalanText = {
   'Results for “{0}”':'Resultats de «{0}»',
   'One sheet per visible family group or unlinked person.':
     'Un full per cada família o persona sense vincles a la vista actual.',
+  'Fan':'Ventall',
+  'Show one person’s ancestors in four colored grandparent branches.':'Mostra els avantpassats d’una persona en quatre branques d’avis amb colors diferents.',
+  'Paternal grandfather':'Avi patern',
+  'Paternal grandmother':'Àvia paterna',
+  'Maternal grandfather':'Avi matern',
+  'Maternal grandmother':'Àvia materna',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Els avantpassats repetits apareixen a cada branca perquè puguis comparar fins on arriba cada línia.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Passa el cursor per sobre d’un avantpassat per veure’n les dades i ressaltar les aparicions repetides. Apropa’t per llegir els anells exteriors o selecciona un sector per veure’n la fitxa completa.',
+  'Fit fan':'Ajusta el ventall',
+  'Center fan here':'Centra el ventall aquí',
+  'Max':'Màx.',
+  'Appears {0} in this fan':'Apareix {0} en aquest ventall',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Es mostren {0} de {1} generacions registrades ({2}) per mantenir llegible el col·lapse de pedigrí. Selecciona un avantpassat exterior i tria «Centra el ventall aquí» per continuar enrere.',
 };

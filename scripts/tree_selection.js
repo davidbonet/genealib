@@ -64,6 +64,7 @@ function selectionPreset(preset, ids) {
     delete copy.exclude_in_laws;
     copy.scope = 'full';
     copy.recent = false;
+    if (copy.layout === 'fan') copy.layout = 'standard';
   }
   return copy;
 }

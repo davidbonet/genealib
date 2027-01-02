@@ -21,6 +21,7 @@ DEMO = ROOT / "examples/demo.ged"
 KENNEDY = ROOT / "examples/kennedy/kennedy.ged"
 MYTHOLOGY = ROOT / "examples/mythology/mythology.ged"
 ROYALS = [ROOT / "examples/royals" / file for file in ("britain.ged", "spain.ged")]
+ROMANOV = ROOT / "examples/royals/romanov.ged"
 
 
 class TreeTests(unittest.TestCase):
@@ -479,3 +480,57 @@ class TreeTests(unittest.TestCase):
                                             years=mode == "groups", appendix=mode is None)
                 self.assertTrue(path.read_bytes().startswith(b"%PDF-"))
                 self.assertTrue(path.read_bytes().rstrip().endswith(b"%%EOF"))
+
+    def test_fan_layout_validation_and_html_preset(self):
+        with self.assertRaisesRegex(ValueError, "single focus person"):
+            genealib.export_tree(DEMO, self.folder / "fan.html", layout="fan")
+        with self.assertRaisesRegex(ValueError, "single focus person"):
+            genealib.export_tree(DEMO, self.folder / "fan.html",
+                                 compare=("Leo Bellmere", "Ruth Mercer"), layout="fan")
+        with self.assertRaisesRegex(ValueError, "ancestors scope"):
+            genealib.export_tree(DEMO, self.folder / "fan.html",
+                                 focus="Leo Bellmere", scope="descendants", layout="fan")
+        with self.assertRaisesRegex(ValueError, "extra partners"):
+            genealib.export_tree(DEMO, self.folder / "fan.html",
+                                 focus="Leo Bellmere", layout="fan", partners=True)
+        with self.assertRaisesRegex(ValueError, "recent or exclude_in_laws"):
+            genealib.export_tree(DEMO, self.folder / "fan.html",
+                                 focus="Leo Bellmere", layout="fan", recent=True)
+        with self.assertRaisesRegex(ValueError, "expand, collapse or highlight"):
+            genealib.export_tree(DEMO, self.folder / "fan.html",
+                                 focus="Leo Bellmere", layout="fan", collapse=["Martin Bellmere"])
+        with self.assertRaisesRegex(ValueError, "Append biographies"):
+            genealib.export_tree(DEMO, self.folder / "fan.html",
+                                 focus="Leo Bellmere", layout="fan", appendix=True)
+        page = genealib.export_tree(ROMANOV, self.folder / "nicholas-fan.html",
+                                    focus="Nicholas II of Russia", layout="fan")
+        preload = json.loads(re.search(r'<script id="preload" type="application/json">([^<]*)</script>',
+                                       page.read_text(encoding="utf-8"))[1])
+        self.assertEqual(preload["preset"]["layout"], "fan")
+        self.assertEqual(preload["preset"]["scope"], "ancestors")
+        self.assertEqual(preload["preset"]["generations"], "all")
+        self.assertEqual(preload["preset"]["partners"], False)
+        self.assertEqual(preload["preset"]["content"], "tree")
+        # Deep numeric generation counts above 10 are accepted without artificial caps.
+        deep = genealib.export_tree(ROMANOV, self.folder / "nicholas-17.html",
+                                    focus="Nicholas II of Russia", layout="fan", generations=17)
+        deep_preload = json.loads(re.search(r'<script id="preload" type="application/json">([^<]*)</script>',
+                                            deep.read_text(encoding="utf-8"))[1])
+        self.assertEqual(deep_preload["preset"]["generations"], 17)
+
+    @unittest.skipUnless(os.getenv("GENEALIB_TEST_RENDER"), "Set GENEALIB_TEST_RENDER=1 with local Chrome or Chromium")
+    def test_fan_svg_and_pdf_rendering(self):
+        svg_path = genealib.export_tree(ROYALS[1], self.folder / "felipe-fan.svg",
+                                        focus="Felipe VI of Spain", layout="fan", generations=6, language="es")
+        svg_text = svg_path.read_text(encoding="utf-8")
+        self.assertIn("fan-cell", svg_text)
+        self.assertIn("Abuelo paterno", svg_text)
+        self.assertEqual(svg_text.count('aria-label="Victoria del Reino Unido"'), 3)
+        pdf_path = genealib.export_tree(ROMANOV, self.folder / "nicholas-fan.pdf",
+                                        focus="Nicholas II of Russia", layout="fan")
+        pdf_bytes = pdf_path.read_bytes()
+        self.assertTrue(pdf_bytes.startswith(b"%PDF-"))
+        self.assertTrue(pdf_bytes.rstrip().endswith(b"%%EOF"))
+        custom_pdf = genealib.export_tree(ROYALS[1], self.folder / "felipe-georgia.pdf",
+                                          focus="Felipe VI of Spain", layout="fan", generations=6, font="Georgia")
+        self.assertTrue(custom_pdf.read_bytes().startswith(b"%PDF-"))

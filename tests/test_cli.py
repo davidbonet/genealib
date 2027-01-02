@@ -252,3 +252,16 @@ class CommandTests(unittest.TestCase):
                               "--focus", "Bobby Shriver", "--scope", "chrY-chrMT")
         self.assertEqual(len(json.loads(actual)["people"]), 13)
         self.run_cli("tree", SPAIN, "--width", 505, "-o", self.folder / "x.svg", code=1)
+
+    @unittest.skipUnless(find_spec("py_mini_racer"), "Install the package to test fan exports.")
+    def test_fan_cli_options(self):
+        target = self.folder / "fan.html"
+        self.run_cli("tree", SPAIN, "--focus", "Felipe VI of Spain", "--layout", "fan",
+                     "--generations", "6", "-o", target)
+        preload = json.loads(re.search(r'<script id="preload" type="application/json">(.*?)</script>',
+                                       target.read_text(encoding="utf-8"))[1])
+        self.assertEqual(preload["preset"]["layout"], "fan")
+        self.assertEqual(preload["preset"]["scope"], "ancestors")
+        self.assertEqual(preload["preset"]["generations"], 6)
+        self.assertEqual(preload["preset"]["partners"], False)
+        self.run_cli("tree", SPAIN, "--layout", "fan", "-o", target, code=1)

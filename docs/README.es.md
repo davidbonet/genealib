@@ -67,6 +67,7 @@ Descarga el visor si quieres abrirlo más tarde sin conexión a internet. Tus ar
 | :---: | :---: | :---: |
 | [![Tres familiares resaltados al buscar Mercer](screenshots/bellmere-surname.es.webp) **Busca un apellido o una palabra clave**](#busca-un-apellido-o-una-palabra-en-todo-el-árbol) | [![Las líneas paterna y materna de Bobby Shriver](screenshots/shriver-branches.es.webp) **Sigue el cromosoma Y y el ADN mitocondrial**](#sigue-el-cromosoma-y-y-el-adn-mitocondrial) | [![Nacimientos y defunciones de la familia real española en el siglo XVIII](screenshots/spanish-monarchy-map.es.webp) **Recorre tu historia familiar en el mapa**](#mapa-de-la-monarquía-española) |
 | [![Biografía de Juan sin Tierra con la Carta Magna y el gran sello real](screenshots/john-biography.es.webp) **Explora biografías y documentos**](#explora-documentos-en-biografías-y-matrimonios) | [![Leo Bellmere y su familia en el diagrama de pedigrí](screenshots/bellmere-pedigree.es.webp) **Mira el mismo árbol de cuatro formas**](#mira-el-mismo-árbol-de-cuatro-formas) | [![Vista previa de 27 personas agrupadas por familias](screenshots/kennedy-print.es.webp) **Exporta una rama en PDF**](#imprime-en-a4-o-a3) |
+| [![Abanico de Carlos II resaltando las 14 apariciones de Juana I de Castilla](screenshots/charles-fan-hover.es.webp) **Compara las ramas en modo abanico**](#compara-las-ramas-en-modo-abanico) | [![Felipe VI y su padre con sus escudos de armas](screenshots/shields.es.webp) **Muestra escudos de armas**](#escudos-de-armas) | [![Dos primos Kennedy con ambos pares de padres](screenshots/graphic-generations.es.webp) **Crea un gráfico para compartir**](#crea-un-gráfico) |
 
 ## Empieza tu árbol genealógico
 
@@ -246,6 +247,20 @@ Si combinas al menos dos árboles reales, la vista se centra en la reina Victori
 ### Muestra solo a los padres y abuelos
 
 Abre la [monarquía española](https://genealib.com/es/?demo=spain) y selecciona a **Felipe VI**. Elige **Antepasados**, pon **2** en **Generaciones** y cambia a la vista **Detallada** para ver los retratos. De las 745 personas del árbol, solo verás a siete. [Ver captura](screenshots/felipe-ancestors.es.webp).
+
+### Compara las ramas en modo abanico
+
+Primero elige a una persona, porque la distribución **Abanico** muestra los antepasados de una sola persona y no el árbol completo. Abre la [monarquía española](https://genealib.com/es/?demo=spain), selecciona a **Carlos II** y elige **Abanico** en **Distribución**. El círculo de 360 grados se divide en cuatro ramas de abuelos de 90 grados con colores distintos para que veas de un vistazo hasta dónde llega cada línea.
+
+Los antepasados repetidos aparecen en cada posición sin líneas cruzadas. Pasa el cursor sobre **Juana I de Castilla (Juana la Loca)** para ver su parentesco, el ADN autosómico compartido estimado, sus fechas, lugares y nota biográfica mientras se resaltan sus 14 apariciones en las cuatro ramas. Selecciona cualquier sector para abrir la ficha completa o elige **Centrar abanico aquí** para continuar desde ese antepasado.
+
+![Abanico de 360 grados de Carlos II al pasar el cursor sobre Juana I de Castilla y resaltar sus 14 apariciones en las cuatro ramas](screenshots/charles-fan-hover.es.webp)
+
+El modo abanico no fija un límite de generaciones. En la [dinastía Románov](https://genealib.com/es/?demo=romanov), selecciona a **Nicolás II** y elige **Abanico** para ver las 17 generaciones a la vez, y acércate al rayo azul del anillo 17 para leer **Andréi Kobyla**. Solo el colapso de pedigrí extremo alcanza un límite de seguridad de posiciones, como en las 40 generaciones registradas de Carlos II, donde el diagrama se detiene en el último anillo completo (13 generaciones, 5339 posiciones) y te invita a continuar desde un antepasado exterior.
+
+Usa el control **Generaciones** cuando prefieras una vista más cercana de los primeros anillos, como en este abanico de 6 generaciones de **Felipe VI**. También funciona con **Colores de parentesco** (monocromo), **Antepasados abajo**, **Voltear horizontalmente**, **Fondo blanco**, **Fuente**, **Imprimir en PDF**, SVG, PNG y HTML.
+
+![Antepasados de Felipe VI a lo largo de 6 generaciones en un abanico de 360 grados con cuatro colores](screenshots/felipe-fan.es.webp)
 
 ### Escudos de armas
 
@@ -555,7 +570,7 @@ En **Generaciones**, Leo y Ruth comparten fila. Una fila más arriba verás a su
 
 ![La familia Bellmere con una fila etiquetada por generación](screenshots/bellmere-generations.es.webp)
 
-En **Distribución**, elige **Estándar**, **Generaciones**, **Diagrama de pedigrí** o **Árbol Wildwood**. En las cuatro distribuciones, **Antepasados abajo** sitúa las generaciones anteriores debajo de sus descendientes y las ramas crecen hacia arriba.
+En **Distribución**, elige **Estándar**, **Generaciones**, **Diagrama de pedigrí** o **Árbol Wildwood** para árboles completos y ramas, o elige **Abanico** tras seleccionar a una persona para comparar sus ramas de antepasados en un [abanico de 360 grados](#compara-las-ramas-en-modo-abanico). En todas las distribuciones, **Antepasados abajo** sitúa las generaciones anteriores debajo de sus descendientes (o invierte el abanico verticalmente).
 
 Usa **Voltear horizontalmente** para intercambiar los lados izquierdo y derecho de todo el árbol sin invertir el texto ni las fotos. Puedes combinarlo con **Antepasados abajo**. Los diagramas SVG y PDF mantienen la orientación elegida.
 

@@ -141,10 +141,10 @@ test('the home page and all READMEs link to the manual and each README opens its
   }
 });
 
-test('all README galleries link the nine manual examples to local walkthroughs', () => {
+test('all README galleries link the twelve manual examples to local walkthroughs', () => {
   const cards = text => Array.from(text.matchAll(/\[!\[[^\]]+\]\(([^)]+\.webp)\) \*\*[^*]+\*\*\]\(([^)]+)\)/g));
   const examples = cards(read('../docs/README.md'));
-  assert.equal(examples.length, 9);
+  assert.equal(examples.length, 12);
   for (const language of ['en', ...Object.keys(vm.runInContext('translations', ru))]) {
     const file = language === 'en' ? 'README.md' : `docs/README.${language}.md`;
     const text = read('../' + file);

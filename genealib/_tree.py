@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 from ._runtime import _engine, _inputs, _paths, _selection
 from ._viewer import check_output, _source_options, read_tree, standalone_page, write_page
 
-LAYOUTS = ("standard", "generations", "pedigree", "wildwood")
+LAYOUTS = ("standard", "generations", "pedigree", "fan", "wildwood")
 VIEWS = ("basic", "dates-places", "detailed")
 CONTENTS = ("tree", "shown", "portraits", "profiles")
 RECORD_LINKS = ("off", "icons", "thumbnails")
@@ -267,7 +267,14 @@ def export_tree(source, output, *, encoding=None, focus=None, compare=None, thro
     arms appear on cards by default. Portraits follow the detailed view
     unless you set ``portraits`` explicitly. PDF and SVG use the displayed
     card images by default. Set ``content="tree"`` to omit them. Privacy
-    editions, pedigree diagrams and grouped sheets default to tree only.
+    editions, pedigree diagrams, fan charts and grouped sheets default to
+    tree only. Use ``layout="fan"`` with ``focus`` to draw one person's
+    ancestors in a 360-degree chart split into four 90-degree colored
+    grandparent branches. Repeated ancestors appear in every slot so
+    differences in branch depth stand out immediately. Fan layout defaults
+    to ``scope="ancestors"``, ``partners=False`` and ``generations="all"``,
+    with no fixed generation cap and a safety slot budget only for extreme
+    pedigree collapse.
     Set ``appendix=True`` to add biographies below a detailed diagram.
     Set ``appendix_images=False`` for a text-only appendix. Card portraits
     and coats of arms follow the diagram settings independently.
@@ -299,17 +306,34 @@ def export_tree(source, output, *, encoding=None, focus=None, compare=None, thro
     if selection_only and fmt != "HTML":
         raise ValueError("Use selection_only for interactive HTML trees.")
     if content is None:
-        tree_only = filtered or anonymize or layout == "pedigree" or print_mode == "groups"
+        tree_only = filtered or anonymize or layout in ("pedigree", "fan") or print_mode == "groups"
         content = "tree" if tree_only else "shown"
     if layout not in LAYOUTS or view not in VIEWS or font not in FONTS or content not in CONTENTS:
         raise ValueError("Unsupported layout, view, font or export content.")
+    if layout == "fan":
+        if not focus or compare:
+            raise ValueError("Fan layout requires a single focus person.")
+        if scope is None:
+            scope = "ancestors"
+        elif scope != "ancestors":
+            raise ValueError("Fan layout only supports the ancestors scope.")
+        if partners is None:
+            partners = False
+        elif partners:
+            raise ValueError("Fan layout does not include extra partners.")
+        if generations is None:
+            generations = "all"
+        if recent or exclude_in_laws:
+            raise ValueError("Fan layout does not support recent or exclude_in_laws.")
+        if expand or collapse or highlight:
+            raise ValueError("Fan layout does not support expand, collapse or highlight.")
     if record_links not in RECORD_LINKS:
         raise ValueError("Choose off, icons or thumbnails for record_links.")
     if type(width) is not int or width not in range(60, 501, 5):
         raise ValueError("Use a tree width from 60 to 500 in steps of 5.")
     if print_mode and (fmt != "PDF" or print_mode not in PRINT_MODES or paper not in ("a3", "a4")):
         raise ValueError("Print layouts require a PDF and A3 or A4 paper.")
-    if appendix and (print_mode or view != "detailed" or content not in ("tree", "shown") or layout == "pedigree"):
+    if appendix and (print_mode or view != "detailed" or content not in ("tree", "shown") or layout in ("pedigree", "fan")):
         raise ValueError("Append biographies to a detailed diagram with content set to shown or tree.")
     if (filtered or anonymize) and (content != "tree" or media or appendix or years):
         raise ValueError("Media, biographies and dates require the full edition.")

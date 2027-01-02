@@ -154,12 +154,24 @@ function treeOverview(viewport, control) {
       pen.clearRect(0,0,canvas.width,canvas.height);
       pen.fillStyle='#427259';
       const sx=(canvas.width-14)/view.width, sy=(canvas.height-14)/view.height;
-      for (const card of drawing.querySelectorAll('.person')) {
-        const p=card.transform.baseVal.getItem(0).matrix, panel=card.parentNode.transform.baseVal.getItem(0).matrix;
-        const rect=card.querySelector('rect');
-        const cw=Math.max(3,(+rect?.getAttribute('width')||18)*sx);
-        const ch=Math.max(3,(+rect?.getAttribute('height')||18)*sy);
-        pen.fillRect(7+(panel.e+p.e)*sx-cw/2,7+(panel.f+p.f)*sy-ch/2,cw,ch);
+      if (drawing.classList.contains('fan-chart')) {
+        const colors = ['#6a99c4','#5da077','#c8943e','#bd708c'];
+        for (const card of drawing.querySelectorAll('.fan-cell')) {
+          const cx = Number(card.dataset.cx), cy = Number(card.dataset.cy);
+          const branch = Number(card.dataset.branch);
+          pen.fillStyle = drawing.classList.contains('monochrome') ? '#555'
+            : Number.isInteger(branch) && colors[branch] ? colors[branch] : '#365d49';
+          const r = Math.max(2, Math.min(7, (Number(card.dataset.fanWidth) || 18) * sx * 0.25));
+          pen.fillRect(7 + cx * sx - r / 2, 7 + cy * sy - r / 2, r, r);
+        }
+      } else {
+        for (const card of drawing.querySelectorAll('.person')) {
+          const p=card.transform.baseVal.getItem(0).matrix, panel=card.parentNode.transform.baseVal.getItem(0).matrix;
+          const rect=card.querySelector('rect');
+          const cw=Math.max(3,(+rect?.getAttribute('width')||18)*sx);
+          const ch=Math.max(3,(+rect?.getAttribute('height')||18)*sy);
+          pen.fillRect(7+(panel.e+p.e)*sx-cw/2,7+(panel.f+p.f)*sy-ch/2,cw,ch);
+        }
       }
     }
     const b=canvas.getBoundingClientRect(), scale=b.width/canvas.width;
@@ -200,6 +212,7 @@ function applyZoomDetail(drawing, zoom, enabled) {
 function addZoomSummaries(drawing,years) {
   for (const card of drawing.querySelectorAll('.person:not(.pedigree)')) {
     const rect=card.querySelector('rect');
+    if (!rect) continue;
     const names=[...card.querySelectorAll('text.name')];
     const {BIRT,DEAT}=years?.[card.id] || {};
     const span=[BIRT && '✳ '+BIRT,DEAT && '† '+DEAT].filter(Boolean).join('   ');

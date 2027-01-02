@@ -629,7 +629,20 @@ const greekText = {
   '{0} in this view':'{0} σε αυτή την προβολή',
   'Results for “{0}”':'Αποτελέσματα για «{0}»',
   'One sheet per visible family group or unlinked person.':'Ένα φύλλο για κάθε ορατή οικογένεια ή ασύνδετο πρόσωπο.',
-  'Shared line':'Κοινή γραμμή'
+  'Shared line':'Κοινή γραμμή',
+  'Fan':'Βεντάλια',
+  'Show one person’s ancestors in four colored grandparent branches.':'Εμφανίζει τους προγόνους ενός προσώπου σε τέσσερις χρωματιστούς κλάδους παππούδων και γιαγιάδων.',
+  'Paternal grandfather':'Παππούς από πατέρα',
+  'Paternal grandmother':'Γιαγιά από πατέρα',
+  'Maternal grandfather':'Παππούς από μητέρα',
+  'Maternal grandmother':'Γιαγιά από μητέρα',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Οι επαναλαμβανόμενοι πρόγονοι εμφανίζονται σε κάθε κλάδο, ώστε να μπορείτε να συγκρίνετε πόσο πίσω φτάνει κάθε γραμμή.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Περάστε τον δείκτη πάνω από έναν πρόγονο για να δείτε στοιχεία και να επισημάνετε τις επαναλήψεις. Κάντε μεγέθυνση για να διαβάσετε τους στενούς εξωτερικούς δακτυλίους ή επιλέξτε έναν τομέα για την πλήρη καρτέλα.',
+  'Fit fan':'Προσαρμογή βεντάλιας',
+  'Center fan here':'Κεντράρισμα βεντάλιας εδώ',
+  'Max':'Μέγ.',
+  'Appears {0} in this fan':'Εμφανίζεται {0} σε αυτή τη βεντάλια',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Εμφανίζονται {0} από {1} καταγεγραμμένες γενιές ({2}) ώστε το διάγραμμα να παραμένει ευανάγνωστο παρά τη σύγκλιση γενεαλογικών γραμμών. Επιλέξτε έναν εξωτερικό πρόγονο και πατήστε «Κεντράρισμα βεντάλιας εδώ» για να συνεχίσετε πιο πίσω.'
 };
 
 // Calendar headings use the nominative. A numbered day takes the genitive,

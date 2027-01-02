@@ -664,4 +664,17 @@ const spanishText = {
   'Results for “{0}”':'Resultados de «{0}»',
   'One sheet per visible family group or unlinked person.':
     'Una hoja por cada familia o persona sin vínculos en la vista actual.',
+  'Fan':'Abanico',
+  'Show one person’s ancestors in four colored grandparent branches.':'Muestra los antepasados de una persona en cuatro ramas de abuelos con colores distintos.',
+  'Paternal grandfather':'Abuelo paterno',
+  'Paternal grandmother':'Abuela paterna',
+  'Maternal grandfather':'Abuelo materno',
+  'Maternal grandmother':'Abuela materna',
+  'Repeated ancestors appear in each branch so you can compare how far each line goes.':'Los antepasados repetidos aparecen en cada rama para que puedas comparar hasta dónde llega cada línea.',
+  'Hover over an ancestor to see details and highlight repeated appearances. Zoom in to read narrow outer rings, or select a wedge for the full record.':'Pasa el cursor sobre un antepasado para ver sus datos y resaltar sus apariciones repetidas. Acércate para leer los anillos exteriores o selecciona un sector para ver su ficha completa.',
+  'Fit fan':'Ajustar abanico',
+  'Center fan here':'Centrar abanico aquí',
+  'Max':'Máx.',
+  'Appears {0} in this fan':'Aparece {0} en este abanico',
+  'Showing {0} of {1} recorded generations ({2}) to keep pedigree collapse readable. Select an outer ancestor and choose “Center fan here” to continue further back.':'Mostrando {0} de {1} generaciones registradas ({2}) para mantener legible el colapso de pedigrí. Selecciona un antepasado exterior y elige «Centrar abanico aquí» para seguir hacia atrás.',
 };

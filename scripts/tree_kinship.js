@@ -2053,6 +2053,7 @@ function highlightKinship(drawing, highlights) {
   for (const card of drawing.querySelectorAll('.person')) {
     const relationship = highlights.get(card.dataset.person || card.id);
     const rect = card.querySelector('rect');
+    if (!rect) continue;
     if (relationship) {
       card.dataset.kinship = relationship.kind;
       shown.add(relationship.kind);

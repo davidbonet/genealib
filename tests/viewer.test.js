@@ -114,6 +114,7 @@ test('the bundled page has no preload or remote dependencies', () => {
   const layout = page.match(/<select id="tree-layout"[^>]*>([^]*?)<\/select>/)[1];
   assert.match(layout, /value="standard" selected>Standard</);
   assert.match(layout, /value="pedigree">Pedigree</);
+  assert.match(layout, /value="fan"[^>]*disabled>Fan</);
   assert.match(layout, /value="wildwood"[^>]*>Wildwood tree</);
   assert.match(page, /id="align-tips"[^>]*> Align branch tips</);
   assert.match(page, /<label for="tree-width">Tree width<\/label>/);

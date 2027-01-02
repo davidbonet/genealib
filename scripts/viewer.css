@@ -210,8 +210,9 @@ border-block:1px solid #a8b9ac;background:white;font-variant-numeric:tabular-num
 #parentage-warning summary{cursor:pointer;font-weight:600}
 #parentage-warning :is(p,ul){margin:6px 0}
 #branch-status,#pdf-status,#svg-status{margin:0 0 8px;font-weight:600}
-#kinship-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;overflow-wrap:anywhere}
-#tree-scroll + #kinship-legend{margin-top:8px}
+#kinship-legend,#fan-legend{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0 0 8px;overflow-wrap:anywhere}
+#tree-scroll + #kinship-legend,#tree-scroll + #fan-legend{margin-top:8px}
+#fan-limit-note{margin:0 0 8px;color:#7a431d;font-weight:500}
 .kinship-sample::before{content:"";display:inline-block;width:1em;margin-right:.4em;vertical-align:middle;
 border-top:5px solid var(--swatch);border-radius:2px}
 .kinship-ancestor{--swatch:#1e7546}
@@ -219,12 +220,16 @@ border-top:5px solid var(--swatch);border-radius:2px}
 .kinship-blood{--swatch:#285ca8}
 .kinship-challenged{--swatch:#c12b32}
 .kinship-challenged::before{width:1.55em;border-top:3px dashed var(--swatch);border-radius:0}
+.fan-branch-0{--swatch:#6a99c4}
+.fan-branch-1{--swatch:#5da077}
+.fan-branch-2{--swatch:#c8943e}
+.fan-branch-3{--swatch:#bd708c}
 main.filtered :is(.collection-nav,.full-tree-only),
 main:is(.filtered,.compact-view) .archive-general:not(:has(>.branch-collection)),
 main.compact-view :is(.collection-nav,#biographies,.full-tree-only){display:none}
 main:is(.filtered,.compact-view) .archive-general:has(>.branch-collection)>:not(.branch-collection){display:none}
 main.lineage-view #family-legend,main.comparison-view #family-legend{display:none}
-main.pedigree-view :is(#family-legend,.full-tree-only){display:none}
+main.pedigree-view :is(#family-legend,.full-tree-only),main.fan-view :is(#family-legend,.full-tree-only){display:none}
 .legend{color:#526659;font-size:.88rem;margin:0 auto 0 0}
 .viewport{height:clamp(340px,70vh,1000px);overflow:auto;overscroll-behavior:contain;border:1px solid #b6c6b5;
 background-color:#fffdf5;background-image:radial-gradient(#e1e4d9 .8px,transparent .8px);background-size:16px 16px}
@@ -238,6 +243,11 @@ svg{display:block;max-width:100%;height:auto}
 .relationship-tooltip{position:fixed;top:0;left:0;z-index:5;pointer-events:none;
 max-width:min(26rem,calc(100vw - 16px));padding:6px 10px;border:1px solid #b6c6b5;border-radius:6px;
 background:#fffdf6;color:#253b32;font-size:.88rem;box-shadow:0 3px 10px #253b3226;overflow-wrap:anywhere}
+.relationship-tooltip .tooltip-name{display:block;font-weight:650;font-size:.95rem;line-height:1.3;color:#24392c;margin-bottom:2px}
+.relationship-tooltip .tooltip-line{display:block;line-height:1.38}
+.relationship-tooltip .tooltip-repeat{display:block;margin-top:3px;color:#923e2d;font-weight:600;font-size:.82rem}
+.relationship-tooltip .tooltip-fact{display:block;margin-top:2px;color:#364c3e;font-size:.82rem}
+.relationship-tooltip .tooltip-note{display:block;margin-top:4px;padding-top:4px;border-top:1px solid #d5dfd6;color:#4a5f53;font-size:.8rem;line-height:1.35}
 .person .description{font-size:11px;fill:#364c3e}
 p.description{font-size:.94rem;line-height:1.5;max-width:76ch}
 p.description small{display:block;font-size:.84em;margin-top:.2em}
@@ -271,6 +281,18 @@ border:1px solid #a8b9ac;border-radius:5px;cursor:pointer;overflow-wrap:anywhere
 }
 .person.pedigree{cursor:pointer}
 .person.pedigree:is(:hover,:focus-visible) rect{stroke-width:4}
+@media screen{
+  #tree .fan-chart .fan-wedge{vector-effect:non-scaling-stroke}
+  #tree .fan-chart .fan-ray > .fan-wedge{stroke-width:.85px}
+  #tree .fan-cell{cursor:pointer}
+  #tree .person[data-word-match] > .fan-wedge{fill:#ffe28f;stroke:#a25900;stroke-width:2.5px}
+  #tree .person[data-word-match].selected > .fan-wedge{fill:#ffc85f;stroke:#743400;stroke-width:3.5px}
+  #tree .fan-chart .fan-cell:is(:hover,:focus-visible,.fan-hover) > .fan-wedge{stroke:#24392c;stroke-width:2.5px}
+  #tree .fan-chart.fan-repeat-hover .fan-cell:not(.fan-hover){opacity:.26}
+  #tree .fan-chart.fan-repeat-hover .fan-cell.fan-hover > .fan-wedge{stroke:#a94825;stroke-width:3px}
+  #tree .fan-cell.selected > .fan-wedge{stroke:#a94825;stroke-width:3px}
+  #tree .fan-chart.monochrome .fan-cell:is(.fan-hover,.selected) > .fan-wedge{stroke:#161616;fill:#eee}
+}
 .kinship-button{cursor:pointer}
 .person .kinship-button rect.kinship-hit{stroke:none;fill:transparent}
 .kinship-button:is(:hover,:focus-visible) rect.kinship-hit{fill:#67446f14}
@@ -926,7 +948,7 @@ main.touring{--control-height:2.75rem;--inset:clamp(.85rem,1.6vw,1.5rem);display
 #tour-result #compare-status{flex-wrap:wrap}
 #tour-canvas #tree{flex:1;min-height:0;height:0;border-radius:12px}
 #tour-canvas.tour-mapping{position:relative}
-#tour-canvas.tour-mapping :is(#tour-zoom,#kinship-legend){display:none}
+#tour-canvas.tour-mapping :is(#tour-zoom,#kinship-legend,#fan-legend,#fan-limit-note){display:none}
 #tour-canvas.tour-mapping #tree{visibility:hidden;position:absolute;inset:0;height:100%}
 #tour-canvas #archive-panel[open]{position:static;display:block;flex:1;max-width:none;max-height:none;
   min-height:0;width:100%;height:0;overflow:auto;margin:0}

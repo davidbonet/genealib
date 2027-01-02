@@ -91,6 +91,36 @@ Static exports use the same summaries. To include the full passages beneath the 
 
 Squares, circles and diamonds represent male, female and other or unknown recorded sex. Names sit next to the symbols. Short codes can fit inside them. Horizontal bars connect siblings. `align_tips=True` spreads the extra space on shorter branches while keeping the last descendants on a common row. Where available, birth decades guide the spacing. Turn it off when rows should represent generations.
 
+### Fan
+
+Choose a single `focus` person first, because `layout="fan"` shows one person’s ancestors rather than a full tree or comparison. The 360-degree circle places that person in the center, their father and mother in the first ring, and divides the remaining rings into four 90-degree colored grandparent branches so differences in branch depth stand out immediately.
+
+Repeated ancestors appear in every position without cross-links. In the interactive viewer, hovering over any ancestor shows their relationship, expected shared autosomal DNA, dates, places and note preview while highlighting every place they appear across the chart. For example, opening **Charles II of Spain** in the [Spanish monarchy](https://genealib.com/en/?demo=spain) and hovering over **Joanna I of Castile (Joanna the Mad)** lights up all 14 of her appearances across all four branches. Selecting a wedge opens the full record and offers **Center fan here** to rebuild the fan from that ancestor.
+
+![Charles II of Spain’s 360-degree fan chart hovering over Joanna I of Castile to highlight all 14 appearances across four grandparent branches](../screenshots/charles-fan-hover.en.webp)
+
+Fan mode defaults to `scope="ancestors"`, `partners=False`, `generations="all"` and `content="tree"`, with no fixed generation cap. Narrow outer generations render as colored zoom-to-read rays whose vector labels remain sharp when you zoom deeply in (for example, all 17 generations of **Nicholas II of Russia** back to Andrei Kobyla). Only extreme pedigree collapse reaches a safety slot budget of 6,000 positions, stopping on the last complete ring under budget (such as 13 of Charles II’s 40 recorded generations, or 16 of Felipe VI’s 52) so the chart stays fast and readable. Pass a smaller integer to `generations` whenever you want a closer view of the inner rings, as in this 6-generation fan of **Felipe VI of Spain**. Use `kinship_colors=False` for monochrome, `oldest_at_bottom=True` or `mirror=True` to flip the circle, and `white_background=True` or `font=` as in other layouts.
+
+![Felipe VI of Spain’s ancestors across 6 generations in a four-color 360-degree fan chart](../screenshots/felipe-fan.en.webp)
+
+```sh
+genealib tree examples/royals/spain.ged --focus "Felipe VI of Spain" \
+  --layout fan --generations 6 -o local/felipe-fan.svg
+genealib tree examples/royals/romanov.ged --focus "Nicholas II of Russia" \
+  --layout fan -o local/nicholas-fan.html
+```
+
+```python
+import genealib
+
+svg = genealib.export_tree("examples/royals/spain.ged", "local/felipe-fan.svg",
+                           focus="Felipe VI of Spain", layout="fan", generations=6)
+assert svg.read_text(encoding="utf-8").startswith("<svg")
+page = genealib.export_tree("examples/royals/romanov.ged", "local/nicholas-fan.html",
+                            focus="Nicholas II of Russia", layout="fan")
+assert page.is_file()
+```
+
 ### Wildwood
 
 Wildwood uses birth decades to place branches. People born in a crowded decade can span several rows. Partners stay together. Family links guide placement when dates are missing. This is useful when branches have very different generation lengths.
@@ -121,7 +151,7 @@ An illustration stays with the first note that cites it, then with the relevant 
 
 The default, `content="shown"`, preserves the view and visible card images. Use `"tree"` for the diagram alone, `"portraits"` for ordinary images, or `"profiles"` for images and biographies in the cards.
 
-To put biographies and family notes below the diagram, use `appendix=True` with `view="detailed"` and either `content="shown"` or `content="tree"` in Standard or Wildwood. In the viewer, choose **Detailed** and either **As shown** or **Tree only**, open **Save as**, check **Append biographies** and select **PDF**, **SVG** or **PNG**. The full tree includes all family notes, even for a family with one recorded parent. A branch includes notes for the selected relationships.
+To put biographies and family notes below the diagram, use `appendix=True` with `view="detailed"` and either `content="shown"` or `content="tree"` in Standard, Generations or Wildwood. In the viewer, choose **Detailed** and either **As shown** or **Tree only**, open **Save as**, check **Append biographies** and select **PDF**, **SVG** or **PNG**. The full tree includes all family notes, even for a family with one recorded parent. A branch includes notes for the selected relationships.
 
 **Include images and documents** appears when the selection has linked media for the appendix. It starts on, even when **Tree only** hides card images in the diagram. Clear it for a smaller, text-only appendix, or use `--no-appendix-images` in the CLI or `appendix_images=False` in Python. For local scans, use **Open folder** or pass the media directory with `--media` or `media=`. PDF attachments and download-only files keep their captions in the illustrated appendix. Open the interactive viewer for the original files.
 
